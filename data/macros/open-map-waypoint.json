@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "note": "打开地图 -> 缩小 -> 点选目标点 -> 关闭。坐标是客户端归一化占位值，实跑前需按实际分辨率标定。",
+  "steps": [
+    {"op": "tap", "keys": ["M"]},
+    {"op": "wait", "ms": 900},
+    {"op": "scroll", "notches": -3},
+    {"op": "wait", "ms": 400},
+    {"op": "drag", "at": [0.55, 0.5], "to": [0.45, 0.48], "steps": 10},
+    {"op": "wait", "ms": 300},
+    {"op": "click", "at": [0.55, 0.5]},
+    {"op": "wait", "ms": 700},
+    {"op": "click", "at": [0.62, 0.55]},
+    {"op": "wait", "ms": 1200},
+    {"op": "tap", "keys": ["Esc"]},
+    {"op": "wait", "ms": 500}
+  ]
+}

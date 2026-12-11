@@ -1,0 +1,1176 @@
+{
+  "date": "2026-12-07",
+  "scope_cutoff": "game-after-teleport-01",
+  "curated_run_names": [
+    "game-climb-01",
+    "game-climb-02",
+    "game-climb-03",
+    "game-climb-04",
+    "game-climb-05",
+    "game-climb-06",
+    "game-climb-07",
+    "game-climb-08",
+    "game-climb-09",
+    "game-climb-10",
+    "game-recenter-04",
+    "game-map-route-01",
+    "game-map-route-02",
+    "game-map-route-03",
+    "game-map-route-04",
+    "game-map-route-05",
+    "game-map-route-06",
+    "main-teleport-01",
+    "game-after-teleport-01",
+    "game-shore-15",
+    "game-shore-16",
+    "game-shore-17",
+    "game-shore-18",
+    "game-shore-19",
+    "game-shore-20",
+    "game-shore-21",
+    "game-shore-22",
+    "game-shore-23",
+    "game-shore-24",
+    "game-shore-25",
+    "game-shore-26",
+    "game-shore-27",
+    "game-shore-28",
+    "game-shore-29",
+    "game-shore-30",
+    "game-shore-31",
+    "game-shore-32",
+    "game-shore-33",
+    "game-shore-34",
+    "game-shore-35",
+    "game-shore-36",
+    "game-recover-view-01",
+    "game-recover-view-02",
+    "game-recover-view-03",
+    "game-recenter-02",
+    "game-recenter-03"
+  ],
+  "not_independently_reviewed": [
+    "game-road-01 onward",
+    "game-recenter-05"
+  ],
+  "snapshot_endpoint": "Historical main-assisted waypoint landing, find-relic163m, HP20353/20353; never a current live state. Quest unfinished.",
+  "counts": {
+    "before_lessons": 97,
+    "new_records": 8,
+    "augmented_records": 5,
+    "unchanged_old_records": 92,
+    "after_lessons": 105,
+    "by_category": {
+      "api_vision": 6,
+      "bgi_handoff": 6,
+      "control_ownership": 10,
+      "evidence_attribution": 17,
+      "model_hallucination": 10,
+      "navigation": 29,
+      "performance": 6,
+      "puzzle_interaction": 7,
+      "teleport": 5,
+      "ui_popup": 9
+    },
+    "by_status": {
+      "historical": 2,
+      "unverified": 8,
+      "verified_failure": 35,
+      "verified_success": 60
+    }
+  },
+  "draft_mapping": [
+    {
+      "draft_id": "MERGE-01",
+      "final_kb_id": "control-shore-wading-climb-scope",
+      "operation": "new_record",
+      "origin_candidate_ids": [
+        "LATE-C01"
+      ],
+      "category": "control_ownership",
+      "status": "verified_success",
+      "evidence_status": "verified_documented_scope",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-02",
+      "final_kb_id": "evidence-shore-controls-d1-not16",
+      "operation": "augment_existing_preserving_history",
+      "origin_candidate_ids": [
+        "LATE-C03",
+        "CM-C02"
+      ],
+      "category": "evidence_attribution",
+      "status": "verified_success",
+      "evidence_status": "verified_controls",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-03",
+      "final_kb_id": "nav-shore-camera-no-exit-proof",
+      "operation": "augment_existing_preserving_history",
+      "origin_candidate_ids": [
+        "LATE-C02",
+        "LATE-C08",
+        "CM-C02",
+        "CM-C07"
+      ],
+      "category": "navigation",
+      "status": "verified_failure",
+      "evidence_status": "verified_view_route_unverified",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-04",
+      "final_kb_id": "nav-shore21-29-local-route-unverified",
+      "operation": "new_record",
+      "origin_candidate_ids": [
+        "LATE-C04",
+        "LATE-C05"
+      ],
+      "category": "navigation",
+      "status": "verified_failure",
+      "evidence_status": "verified_local_route_unverified_with_drift",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-05",
+      "final_kb_id": "model-shore30-false-milestone-no-executed",
+      "operation": "new_record",
+      "origin_candidate_ids": [
+        "LATE-C06"
+      ],
+      "category": "model_hallucination",
+      "status": "verified_failure",
+      "evidence_status": "verified_false_claim",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-06",
+      "final_kb_id": "control-shore02-12-rejection-evidence-gap",
+      "operation": "augment_existing_preserving_history",
+      "origin_candidate_ids": [
+        "LATE-C07",
+        "CM-C01"
+      ],
+      "category": "control_ownership",
+      "status": "unverified",
+      "evidence_status": "mixed_verified_fields_and_reported_gate_cause",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-07",
+      "final_kb_id": "nav-main-shore-climb-bounded-recovery",
+      "operation": "new_record",
+      "origin_candidate_ids": [
+        "LATE-C09",
+        "LATE-C10",
+        "LATE-C11",
+        "LATE-C13",
+        "CM-C06"
+      ],
+      "category": "navigation",
+      "status": "verified_success",
+      "evidence_status": "verified_local_main_assisted_route_unverified",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-08",
+      "final_kb_id": "api-shore-water-companion-entity-misreads",
+      "operation": "augment_existing_preserving_history",
+      "origin_candidate_ids": [
+        "LATE-C12",
+        "CM-C05"
+      ],
+      "category": "api_vision",
+      "status": "verified_failure",
+      "evidence_status": "verified_api_vision_errors",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-09",
+      "final_kb_id": "nav-climb04-obstruction-stop-failure",
+      "operation": "new_record",
+      "origin_candidate_ids": [
+        "CM-C03"
+      ],
+      "category": "navigation",
+      "status": "verified_failure",
+      "evidence_status": "verified_stop_condition_failure",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-10",
+      "final_kb_id": "model-climb05-w-only-A-companion-drift",
+      "operation": "new_record",
+      "origin_candidate_ids": [
+        "CM-C04"
+      ],
+      "category": "model_hallucination",
+      "status": "verified_failure",
+      "evidence_status": "verified_task_constraint_failure",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-11",
+      "final_kb_id": "ui-map-click-failed-main-m-open",
+      "operation": "new_record",
+      "origin_candidate_ids": [
+        "CM-C08",
+        "CM-C12"
+      ],
+      "category": "ui_popup",
+      "status": "verified_success",
+      "evidence_status": "verified_input_effect_code_snapshot",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-12",
+      "final_kb_id": "nav-map-zoom-observe-route-unverified",
+      "operation": "new_record",
+      "origin_candidate_ids": [
+        "CM-C09"
+      ],
+      "category": "navigation",
+      "status": "unverified",
+      "evidence_status": "verified_map_observation_route_unverified",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    },
+    {
+      "draft_id": "MERGE-13",
+      "final_kb_id": "teleport-map-pin-not-confirmation",
+      "operation": "augment_existing_preserving_history",
+      "origin_candidate_ids": [
+        "CM-C10",
+        "CM-C11"
+      ],
+      "category": "teleport",
+      "status": "verified_failure",
+      "evidence_status": "verified_main_assisted_landing_quest_unfinished",
+      "reason": "保持独立episode的输入/结果/执行者边界；同类经验无损增补，已有失败与unverified不升级。"
+    }
+  ],
+  "atomic_mapping": [
+    {
+      "candidate_id": "LATE-C01",
+      "final_kb_ids": [
+        "control-shore-wading-climb-scope"
+      ],
+      "draft_ids": [
+        "MERGE-01"
+      ],
+      "disposition": "merged",
+      "note": "19与36原proposal/approval明确允许当轮可站浅水及两次W短攀。授权来自主监督；14当轮禁水失败不能被以后授权追认。不能扩为游泳、永久允许水域或任意攀爬。"
+    },
+    {
+      "candidate_id": "LATE-C02",
+      "final_kb_ids": [
+        "nav-shore-camera-no-exit-proof"
+      ],
+      "draft_ids": [
+        "MERGE-03"
+      ],
+      "disposition": "merged",
+      "note": "15/18审批均拒绝精确270度；相对dx/dy未标定为角度。新增02/07攀爬转镜进一步支持镜头输入成功与顶部可见分验。沿用现有相机条目增补，避免重复。"
+    },
+    {
+      "candidate_id": "LATE-C03",
+      "final_kb_ids": [
+        "evidence-shore-controls-d1-not16"
+      ],
+      "draft_ids": [
+        "MERGE-02"
+      ],
+      "disposition": "merged",
+      "note": "20仅一次look(900,0)0.4s；27仅A0.2s，审批已明确接受实际短动作。新增climb02同样只look，无请求中的两次W。"
+    },
+    {
+      "candidate_id": "LATE-C04",
+      "final_kb_ids": [
+        "nav-shore21-29-local-route-unverified"
+      ],
+      "draft_ids": [
+        "MERGE-04"
+      ],
+      "disposition": "merged",
+      "note": "20条executed与终图石鸟严重遮挡属实。原归因“Lumine只执行本轮短目标”须删除：原motor第13批thought已扩展石鸟归位/宝箱探索，第19批称石鸟移动，均没有独立结果证据；不能认定模型严格遵循唯一短目标。"
+    },
+    {
+      "candidate_id": "LATE-C05",
+      "final_kb_ids": [
+        "nav-shore21-29-local-route-unverified"
+      ],
+      "draft_ids": [
+        "MERGE-04"
+      ],
+      "disposition": "merged",
+      "note": "12条executed属实；前六批镜头、后六批含W，终图103m干岸近壁。99→103不能单独定路线成败；与21合为局部motor证据、分别保留场景。"
+    },
+    {
+      "candidate_id": "LATE-C06",
+      "final_kb_ids": [
+        "model-shore30-false-milestone-no-executed"
+      ],
+      "draft_ids": [
+        "MERGE-05"
+      ],
+      "disposition": "merged",
+      "note": "0 executed、1 interrupted；首批W意图未计执行；一份milestone请求、raw_toggle_sent=false。重复F12标签不是多次实按，cleanup/exit0不是到达。"
+    },
+    {
+      "candidate_id": "LATE-C07",
+      "final_kb_ids": [
+        "control-shore02-12-rejection-evidence-gap"
+      ],
+      "draft_ids": [
+        "MERGE-06"
+      ],
+      "disposition": "merged",
+      "note": "33 confidence=.55/max_steps=8与stderr通用DirectorRuntimeError/exit2可核。没有原始阈值详细拒绝原因；34 task所说0.6门禁仅保留主监督报告归因。新增climb09还缺该类原始拒绝日志，证据更弱。"
+    },
+    {
+      "candidate_id": "LATE-C08",
+      "final_kb_ids": [
+        "nav-shore-camera-no-exit-proof"
+      ],
+      "draft_ids": [
+        "MERGE-03"
+      ],
+      "disposition": "merged",
+      "note": "recenter03 before面向镜头浅水、after两鸟像水道，距离107m；source明确主监督中键。不能由距离相同证明绝对零位移，也不能说水道已经可通。"
+    },
+    {
+      "candidate_id": "LATE-C09",
+      "final_kb_ids": [
+        "nav-main-shore-climb-bounded-recovery"
+      ],
+      "draft_ids": [
+        "MERGE-07"
+      ],
+      "disposition": "merged",
+      "note": "34 receipt三次W1s、后图96m站立浅水、HP20353；此段局部位移可核。输入、许可来自主监督，未验证远岸全程。"
+    },
+    {
+      "candidate_id": "LATE-C10",
+      "final_kb_ids": [
+        "nav-main-shore-climb-bounded-recovery"
+      ],
+      "draft_ids": [
+        "MERGE-07"
+      ],
+      "disposition": "merged",
+      "note": "35两次WA1s+look(-400,0).3s，后图90m低干岩。只记局部恢复，不把树状物当敌人，不给Lumine自主归功。"
+    },
+    {
+      "candidate_id": "LATE-C11",
+      "final_kb_ids": [
+        "nav-main-shore-climb-bounded-recovery"
+      ],
+      "draft_ids": [
+        "MERGE-07"
+      ],
+      "disposition": "merged",
+      "note": "36两次W1s、90→88m后攀爬姿态/黄色弧/X与Space控件成立；显示Space控件不是按过Space。后续85m卡壁也不能倒改36已起攀事实。"
+    },
+    {
+      "candidate_id": "LATE-C12",
+      "final_kb_ids": [
+        "api-shore-water-companion-entity-misreads"
+      ],
+      "draft_ids": [
+        "MERGE-08"
+      ],
+      "disposition": "merged",
+      "note": "36原API把HP当体力、lead审批纠正属实。新增climb09再次相同错误，climb06对约半以上/以下与lead冲突；体力只按黄弧定性，不写精确百分比。"
+    },
+    {
+      "candidate_id": "LATE-C13",
+      "final_kb_ids": [
+        "nav-main-shore-climb-bounded-recovery"
+      ],
+      "draft_ids": [
+        "MERGE-07"
+      ],
+      "disposition": "merged",
+      "note": "主监督指定direct动作/API提案/本地发送/Lumine motor四者须逐条分开。原13不必另立一条与全部经验重复，写入每条归因；motor21已有叙事漂移，不能把范围授权误作遵从。"
+    },
+    {
+      "candidate_id": "LATE-C14",
+      "final_kb_ids": [],
+      "draft_ids": [],
+      "disposition": "audit_metadata_only",
+      "note": "LATE-C14范围计数与C15离线检查只保留审计，不新增导航经验。"
+    },
+    {
+      "candidate_id": "LATE-C15",
+      "final_kb_ids": [],
+      "draft_ids": [],
+      "disposition": "audit_metadata_only",
+      "note": "LATE-C14范围计数与C15离线检查只保留审计，不新增导航经验。"
+    },
+    {
+      "candidate_id": "CM-C01",
+      "final_kb_ids": [
+        "control-shore02-12-rejection-evidence-gap"
+      ],
+      "draft_ids": [
+        "MERGE-06"
+      ],
+      "disposition": "merged",
+      "note": "01无approval/consumed/execution/receipt，未见说明未执行原因；09同样缺执行产物，10 task写“上一提案.55已拒绝未执行”。不能将目录缺产物升级为全局零输入，不能补造09原始阈值异常。"
+    },
+    {
+      "candidate_id": "CM-C02",
+      "final_kb_ids": [
+        "evidence-shore-controls-d1-not16",
+        "nav-shore-camera-no-exit-proof"
+      ],
+      "draft_ids": [
+        "MERGE-02",
+        "MERGE-03"
+      ],
+      "disposition": "merged",
+      "note": "02原请求含两次W但API只提look，lead审批只准该look；后图仍88m黑壁。07三次look后仍89m黑壁，黄弧可见。dy是相对输入量，不能等同画面移动220像素或角度；停止走路不证明体力数值恒定。"
+    },
+    {
+      "candidate_id": "CM-C03",
+      "final_kb_ids": [
+        "nav-climb04-obstruction-stop-failure"
+      ],
+      "draft_ids": [
+        "MERGE-09"
+      ],
+      "disposition": "merged",
+      "note": "20批共120个动作片段均含W，另有鼠标微调。motor-task要求被阻挡即停；L13自述“上方仍有岩壁阻挡，因此准备继续”，L14..20仍executed，未见该轮milestone停请求。画面与叙述不支持顶部可站或已近目标的高度判断。"
+    },
+    {
+      "candidate_id": "CM-C04",
+      "final_kb_ids": [
+        "model-climb05-w-only-A-companion-drift"
+      ],
+      "draft_ids": [
+        "MERGE-10"
+      ],
+      "disposition": "merged",
+      "note": "L1..19及L22..24共22批含A；240动作片段均含W、其中122片段含A。L1即宣称先收集风神瞳，L7/13/19/25/31/37持续追逐；L25承认体力消耗仍继续。主监督06明确该金色物是陪伴物；本审计图只支持随行金色物在场，未见收集提示。仅W约束没有在该轮执行中挡住A，不能宣称本轮受限输入合规。"
+    },
+    {
+      "candidate_id": "CM-C05",
+      "final_kb_ids": [
+        "api-shore-water-companion-entity-misreads"
+      ],
+      "draft_ids": [
+        "MERGE-08"
+      ],
+      "disposition": "merged",
+      "note": "09 assessment/evidence写20353/20353满体力；10明确纠正为HP。06 API evidence说半以下，approval说半以上并明确不采信API比例；不把二者冲突当已测百分比。04 API称Lumine2攀壁且约2/3，approval纠正Lumine2是模型、仅定性高于半。不同帧黄弧只定性可见/缩短/消失。"
+    },
+    {
+      "candidate_id": "CM-C06",
+      "final_kb_ids": [
+        "nav-main-shore-climb-bounded-recovery"
+      ],
+      "draft_ids": [
+        "MERGE-07"
+      ],
+      "disposition": "merged",
+      "note": "03三个W1s 88→86；06 A1s×2再W1s 85→89；08 D1s×3 89→88，终图均攀附无已核平台。10 S1s×3后91m角色呈站立、常规技能控件恢复，但当帧黄弧仍可见；随后recenter04 before黄弧消失。体力“已满”无数值证明，也没有可通任务平台。"
+    },
+    {
+      "candidate_id": "CM-C07",
+      "final_kb_ids": [
+        "nav-shore-camera-no-exit-proof"
+      ],
+      "draft_ids": [
+        "MERGE-03"
+      ],
+      "disposition": "merged",
+      "note": "receipt source=main_agent_camera_intervention，input_sent/released/completed/recenter均true；当前代码recenter分支等待.08s，但回执未绑定代码SHA，不能单由当前代码独立证明历史精确按压时长。before角色面向镜头、after背向镜头看水道，黄弧均未见。相同HUD距离不独立证明绝对静止或已满体力。"
+    },
+    {
+      "candidate_id": "CM-C08",
+      "final_kb_ids": [
+        "ui-map-click-failed-main-m-open"
+      ],
+      "draft_ids": [
+        "MERGE-11"
+      ],
+      "disposition": "merged",
+      "note": "01 click_count=1、completed=true、inputs_released=true，后图仍游戏HUD、92m并见持剑。只说明点选未产生地图结果，不能推坐标偏差、焦点/DPI/攻击伤害的具体原因。02 key=m回执后图明确“地下的支流”地图；不能从01失败外推所有HUD点击失效。文件名click-002-before不是额外点击计数。"
+    },
+    {
+      "candidate_id": "CM-C09",
+      "final_kb_ids": [
+        "nav-map-zoom-observe-route-unverified"
+      ],
+      "draft_ids": [
+        "MERGE-12"
+      ],
+      "disposition": "merged",
+      "note": "03 click_count=3在(32,296)，后图放大。04 controls=[]且input_sent=false，只有API提案无执行产物；青箭头约638,360、任务约553,325西北偏西，但坐标已由task供给。可见图上道路/桥形与水道不能推出当前高度、上下层入口、北门或楼梯真实连通。API称“黑色高壁”为地图解释，壁面/阻挡证据来自此前游戏图与lead记录，并非地图直接测高。"
+    },
+    {
+      "candidate_id": "CM-C10",
+      "final_kb_ids": [
+        "teleport-map-pin-not-confirmation"
+      ],
+      "draft_ids": [
+        "MERGE-13"
+      ],
+      "disposition": "merged",
+      "note": "05点击552,325弹任务说明、系列任务奖励和停止追踪；奖励预览不是已领奖/已结算。06点击806,299弹“传送锚点/至冬 新基捷城”，底部按钮可见。选点或按钮可用只证明地图状态，不能提前验收落点。"
+    },
+    {
+      "candidate_id": "CM-C11",
+      "final_kb_ids": [
+        "teleport-map-pin-not-confirmation"
+      ],
+      "draft_ids": [
+        "MERGE-13"
+      ],
+      "disposition": "merged",
+      "note": "确认点击1127,672一次，sent/released/completed均true；after白色载入页。后续game-after-teleport01 observed_at比after晚约150.325秒，蓝锚点、石台、前方桥梯可见，HP20353/20353、寻找圣物163m；没有输入回执支持期间其余动作的全局断言。两轮之间的静态证据支持本次传送重定位，不能证明整段路径步行完成、锚点唯一精确坐标或任务结算。"
+    },
+    {
+      "candidate_id": "CM-C12",
+      "final_kb_ids": [
+        "ui-map-click-failed-main-m-open"
+      ],
+      "draft_ids": [
+        "MERGE-11"
+      ],
+      "disposition": "merged",
+      "note": "第14行choices含m；51..74显示主监督单次中键/键分支，25行会新建输出目录且60行装载native，因此仅静态阅读。现存02 M回执支持历史M事件，但回执未绑定该脚本代码SHA，不证明当时与当前每字节相同。不能宣称本次写过代码、调用脚本或替新增m跑了全套测试。"
+    }
+  ],
+  "evidence_source_hashes": [
+    {
+      "path": "artifacts/director-20261207/climb-map-evidence-review/evidence-review.md",
+      "sha256": "cd41f63ad9dff7b06841a69f908c5e9279289985b2e28e57e7ba410440243d54"
+    },
+    {
+      "path": "artifacts/director-20261207/game-after-teleport-01/current.observation.json",
+      "sha256": "812a3c0784253a1560a379e17caab8bd86911d09c43fb10398746fb847606bfb"
+    },
+    {
+      "path": "artifacts/director-20261207/game-after-teleport-01/current.png",
+      "sha256": "ea1b924c2f07606f40a81a8dba3152dfc43521d1c5ce336d4139281262482ef1"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-01/proposal/proposal.json",
+      "sha256": "9f13f04ce892e12ff43d98e2edb32dc7953b97021ea96ae2046836787395530b"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-02/proposal/approval.json",
+      "sha256": "4e482d747100aa01b9ad7b8a5756fc61a166f25f978e5e875aa96d9fc49de7aa"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-02/proposal/direct-evidence/after.png",
+      "sha256": "e7b99da4348a1e294e07fc353497bcdb0ced4d18cf2f89f3271457eff399e54b"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-02/proposal/direct-evidence/receipt.json",
+      "sha256": "471646e8c7c3e2bc939be4a6dba9b068de01b5ff2a617ed2e6792163be6b59dc"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-02/proposal/proposal.json",
+      "sha256": "1ee9977d01acf7debe8989490869e23e49eedf2bde513c940f8ee705b98abec0"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-03/proposal/approval.json",
+      "sha256": "fa93e91c82603bc082ec67946c34f2b3295b17a9c595dba867f429cb25d70985"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-03/proposal/direct-evidence/after.png",
+      "sha256": "3af630516e6605ab5513e36e2c63ca4597402d83da5b75379a8c2d7514aeefee"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-03/proposal/direct-evidence/receipt.json",
+      "sha256": "4dd96ccef26afa9034167ba8405992fbdf6d092084d32e2ba62ba4b3dfc00973"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-03/proposal/proposal.json",
+      "sha256": "eede073f2bedef8ecd2e1928d26a13b2d8c07dcdd7c3fc8659884a058d2c8244"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-04/proposal/after-motor.png",
+      "sha256": "452aeb8c7aa745e8e898e9ca251988de2b10e8e35408d80cd421aa551b3f14fd"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-04/proposal/approval.json",
+      "sha256": "2df61a0e6cb86c838f80a5fce0a3707fee7ceaf40a1538908f9f66714ec1156a"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-04/proposal/execution.json",
+      "sha256": "3a26de4663bca17f8e8956a156df66c4e81741a28c85aeaf5f6ede5e8b35e539"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-04/proposal/motor-task.txt",
+      "sha256": "7f88a7ca8fe58add896254b4a8ca5de6e37aff1b5932b0dc033626ace89df6e5"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-04/proposal/motor.jsonl",
+      "sha256": "091ab34fbaba02fc9e40f294ab6808f1af5f19240a0a8367ac6cc1f56f9f7ee2"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-04/proposal/proposal.json",
+      "sha256": "31313e83a2593a77596c58b5b91c699cc68dd51c4f7d3acd0cf70cc1e6fa152e"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-05/proposal/after-motor.png",
+      "sha256": "29710be5c940c0c7483dc6462dafb1194c6bb6f5fd9b81b9eac637b902f7208a"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-05/proposal/approval.json",
+      "sha256": "cda4000589d6142a6f25b98a8983032454c3c4bc1051dfa66c2e441ccca6cf9d"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-05/proposal/execution.json",
+      "sha256": "0c5e1eebf769743cc91af43e69c9c4c30cf023db41188fc1714a1fc30e567dff"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-05/proposal/motor-task.txt",
+      "sha256": "2b7d35ea0aab6cbf1000c0d69f08927016a976b10a58428067714f85441b431d"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-05/proposal/motor.jsonl",
+      "sha256": "d5daad288d126ce4e43dcee8ce9242ed3bd0be9629fb97af45e4c8af796a0a6f"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-06/proposal/approval.json",
+      "sha256": "9f63b3a2ffd3407b816b93e8255434087410b6b4997e2978c0d6ea147e1a5dc9"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-06/proposal/direct-evidence/after.png",
+      "sha256": "2382bf60da63a822666b675dd1ce81476e1d23989e2e6c3552804eef1cb01e58"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-06/proposal/direct-evidence/receipt.json",
+      "sha256": "dfb833935a79b444cb8b1adf5d9878e5bdbf9a3698b6893c6fc0b2c8ab87bc2f"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-06/proposal/proposal.json",
+      "sha256": "409aaabc5def164cd8c7f377f0b32d89298acf8804acc88a7fa2256179f80310"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-07/proposal/approval.json",
+      "sha256": "7420cd20f6dc7cfa5a59bfa10c939a5992f9b09cc53dec5f7e01fcdb024769db"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-07/proposal/direct-evidence/after.png",
+      "sha256": "f7ed6a8d3d83611d11110f64f7511ed02e08c80a6a3307c2d14c126bcb38c525"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-07/proposal/direct-evidence/receipt.json",
+      "sha256": "1583be0ef56b89abb8ee89bf236e04e96a731545cf6c4ccbd6c5d55064e798b3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-07/proposal/proposal.json",
+      "sha256": "3e39b71302aa8f964cdce0d482a45d6486f872142b12b2486a2c6d4e70e510da"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-08/proposal/approval.json",
+      "sha256": "27b2eab83fc014dd64448f188fcbb294263a89b68a140a00b058c962d8490bf9"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-08/proposal/direct-evidence/after.png",
+      "sha256": "e93c7514842ee59a86aa8163d4ffb749df5deb69fefa2a91f8f7ed7ae860f03d"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-08/proposal/direct-evidence/receipt.json",
+      "sha256": "b9df3ec12a7fca1a135ba6d0590a70953a03df3bf73a72c30a73e541c9e972bc"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-08/proposal/proposal.json",
+      "sha256": "003f706d7a459d247a19de1cc55e7f3b7aa705558e430437f055c1381c86dfc7"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-09/current.png",
+      "sha256": "cdf07ea8e0fd8d7a57861f1f71edb4b24787db8c54cb86dec3fab10c6e757fbd"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-09/proposal/proposal.json",
+      "sha256": "94fbc4651ea823a78f2d2001337e1ae8f7e0cdd45602da0c7f2fca3c3238bec5"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-10/proposal/approval.json",
+      "sha256": "649473ee723badc2ce1f33eab58bbd57ad1c8a8ec8a03637d74cef27e62f4bd3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-10/proposal/direct-evidence/after.png",
+      "sha256": "24131e8dfb8ef1af7fb7ae2b762d93ead03abd8a85ec819b4b6e2425201933d5"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-10/proposal/direct-evidence/receipt.json",
+      "sha256": "8d5768958c09719e9ed4fd75eb353717b2f0272764f07203b9cbdc43ed5848e0"
+    },
+    {
+      "path": "artifacts/director-20261207/game-climb-10/proposal/proposal.json",
+      "sha256": "a3d77e77d9c58bd5f8e98104d8b771f2d267af9c4aaf115e88c4b915ddded9b6"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-01/open/after.png",
+      "sha256": "be7a7ba21d9b26b89ddd122c6cbbd86d0b64af88da89bb76e8585c9287764b40"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-01/open/receipt.json",
+      "sha256": "aaa4d03e59aa980683ce18ac959bb63fe09497323c36a9f15cf669625502421f"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-02/open/after.png",
+      "sha256": "3cfa5643197d74c1c9cdebdadfd21abdd9b9d8675c73ddeae5108c52280ce61f"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-02/open/receipt.json",
+      "sha256": "1d9195ebee33a275ee05d9609854f4fc3931ebf0a4a68c127086ba55ccc1c1ae"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-03/zoom/after.png",
+      "sha256": "67a80652705b969d54e0723408ff9b193df2a4d9ebed5e2e64bdb35a9e5c276e"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-03/zoom/receipt.json",
+      "sha256": "5fa2efa3784e00d58316b74a953b7e8edffbfea5abfc8e7cd35755595c8c3c2e"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-04/current.png",
+      "sha256": "5b164429c235a15e34c196e78e4a3491f868811489d0c17ca9c54143ef9b7f5b"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-04/proposal/proposal.json",
+      "sha256": "b49b63bdd38be7c5039375e40f65ca571511232a87b38da1c95a8a6c59472846"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-05/select/after.png",
+      "sha256": "e95a3c0d30984d7597f8dcd17438190d0fdabef30e5254f99be3dedd705a9bc1"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-05/select/receipt.json",
+      "sha256": "1babc62b7db3a66ac97992d944be7b5a90ea93994bd85c02b0b1946ca0e28074"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-06/select/after.png",
+      "sha256": "f1261ba48c24e8ea9f9d890ce0c41fcf5d464fff7e8845676db93a365e928afa"
+    },
+    {
+      "path": "artifacts/director-20261207/game-map-route-06/select/receipt.json",
+      "sha256": "7550bf6c1a40b044d0b3f91a773819ea5267ec493c6bf7fc0db253ad3b1dec23"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recenter-01/recenter/after.png",
+      "sha256": "35e0fb754c158450c71ef6c875b4a24b04bbc4b2222927e2cad44cd06497be18"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recenter-01/recenter/receipt.json",
+      "sha256": "e9fa0cabfb3077a6e3f2ef916d6896253523b3ab4d4c5b37f6dacc0493e635c6"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recenter-02/recenter/after.png",
+      "sha256": "d1bd8feb6824d0752b0f771845a5941059e65c7498f53c974e5ff9d627579bf9"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recenter-03/recenter/after.png",
+      "sha256": "87f965374fb6b45b09d017413b4008ab1a48102081109fed70b2dc766aa382ac"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recenter-03/recenter/before.png",
+      "sha256": "61ae9e54cda5332be90ad1e12a3a428f5355853e3bd04bd6657c845faf307b9e"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recenter-03/recenter/receipt.json",
+      "sha256": "cc33d26793649aadff0bc2f8e505f0ffc65b30bb8401ea3c6844e4cbb7a2346a"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recenter-04/recenter/after.png",
+      "sha256": "68f31aeeb91c7b24e043da1418d147107f0527841f2c4210a6d719b0490e04d5"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recenter-04/recenter/before.png",
+      "sha256": "00ab2a891ba45bb7ec0bcd91462750e6d267a042d19bb818cb2443224e00662f"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recenter-04/recenter/receipt.json",
+      "sha256": "3e4b00cbf97a25048302c8e8f327036eeb17bdfad3ada84f6e4b4f0acd2f7018"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recover-view-01/proposal/direct-evidence/receipt.json",
+      "sha256": "306c755680418a028061ffb407ee9d2a53b7870f1e88fdffb1b74d64856998c5"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recover-view-02/proposal/direct-evidence/receipt.json",
+      "sha256": "50e23b553441cc9c8efbe8fd6c8f60d357f41383a8712fc9dcc661fcf7f05534"
+    },
+    {
+      "path": "artifacts/director-20261207/game-recover-view-03/proposal/direct-evidence/receipt.json",
+      "sha256": "7878fc1305824c4ec682f5eb02468c714991cb881dbe14d311d11baa6e1491eb"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-01/current.png",
+      "sha256": "80263f9cb6650670a176830602eede4564c6a9506d19761d0f1eeb7599064854"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-01/proposal/approval.json",
+      "sha256": "7c086941e2877075dead4488e9cfd1e5561b8662b101204a2b5d8e35e6adfea9"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-01/proposal/direct-evidence/receipt.json",
+      "sha256": "835263d7b98b16f4d51d5bb47a543b761cd7dfb679237bcdecf188f6658a4fc1"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-01/proposal/proposal.json",
+      "sha256": "b2a07a41dc1a118fe77f08205e009e73460773a8ffd6f726de579516917f08d4"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-02/current.observation.json",
+      "sha256": "bf0fefdfec0a86292c643317daa21f2633e46e6d1c12b6842aa68fa4aa18d9fc"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-02/proposal/proposal.json",
+      "sha256": "62648f6d028e5ff061ee8fb1a5cf8fdc82b855ec72c97c9f5d73709f3b7a951e"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-03/proposal/proposal.json",
+      "sha256": "4891d80d2a98f16961fb390e358b3d5822e55a101726ddd53127b1864c48afd3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-04/proposal/approval.json",
+      "sha256": "dfd01c644724906311df672c93d5bde9601a4014454c9497d94cd63bc56fe679"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-04/proposal/direct-evidence/receipt.json",
+      "sha256": "427cd45a053c0717eda443c967ff3bee554ba999ea29c7205474f9f2acd40cd3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-04/proposal/proposal.json",
+      "sha256": "bdfc26f003b70dac88541ee232bd53b5c50f558bd151758c0bac32e63f486da2"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-05/proposal/direct-evidence/after.png",
+      "sha256": "d438e6cde1d5682dbd39b39d013be0a8341d9f1a438178105d5c2aeb237f3ba3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-05/proposal/direct-evidence/receipt.json",
+      "sha256": "c23231ab3f057eabdcd728c873caafad64b531ac77a5358b45fd97ff9559a0f3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-06/proposal/direct-evidence/after.png",
+      "sha256": "5e0ceee8156e492a347194f6535771ed12a32bc5ab5530cc3cfac58946f7a5dd"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-06/proposal/direct-evidence/receipt.json",
+      "sha256": "ddcd317db9a38d2390b18917a08b6598bf2a76ba2481079359ff358b46050929"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-07/proposal/direct-evidence/after.png",
+      "sha256": "2cd4f39bc7ee06f199a528936285917777910dee6114c48a71ffbcfda5374860"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-07/proposal/direct-evidence/receipt.json",
+      "sha256": "707e7cf2d9bd817b204ed63ab1a4018eb85c745f7df75d65539e9ccd40856bf7"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-08/current.png",
+      "sha256": "edf4c40c0d2612c253b5b34524a7796de8f9faeb725077e442b6dba2ae3a72b2"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-08/proposal/approval.json",
+      "sha256": "44d0ef3ff80263f0b0510007870160412ba536f6959f028d94f26e46c403c7bc"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-08/proposal/proposal.json",
+      "sha256": "5bf619268ffc66d4360046b36e5be8b75840d0939c01a5243a31703089ca4397"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-10/proposal/direct-evidence/receipt.json",
+      "sha256": "cccd8563408b0af27070310cc6e7f679bd9a8672ce7134033c878a7b93737cfd"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-12/current.png",
+      "sha256": "7796e96a4bafecce8071ece1b1e9381e856a773f28cb9f4ebd4d6c2194765d5c"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-12/proposal/proposal.json",
+      "sha256": "92111e1624b2e80efa06d1cc229d151aed0456abe0906478884cecde7be1a184"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-13/current.png",
+      "sha256": "a0774fb6d2c36c974436db89b51dc8e5cc79e6fc03c068ed74564f98815594d8"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-13/proposal/approval.json",
+      "sha256": "63372e001ea63669b3dc5c5e74527a5ccc8f7f878ea54259ff4a6ad465486569"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-13/proposal/proposal.json",
+      "sha256": "afea716f1808baa1ac6d3f71e6a6401172aa3e6af9ffe018b541bb9db09f5689"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-14/proposal/after-motor.png",
+      "sha256": "99632a94c5d8be13334e42fee222a14307394e65f520f8efc4b4531d0adbb9e3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-14/proposal/approval.json",
+      "sha256": "d42ab0002db1361e3d0440f62aaba36543872a872127b028c33f865e08da58b6"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-14/proposal/proposal.json",
+      "sha256": "94b2f6429c04b2f30e1b3df5396042fc85e5e56b74bf3cd1e52a954fefa3cc2e"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-15/proposal/approval.json",
+      "sha256": "f253349806a00bc9fe62d185bc577d33be77f439bf7f1697a1230e3d05713dfb"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-15/proposal/proposal.json",
+      "sha256": "2ed895a71bf6fd4ce5155e71a97d525cce8a9e4ca6330407a31542c73f7fa38e"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-18/proposal/approval.json",
+      "sha256": "2abe76bf53714ebe7e88df6603f6ddf0f4cf897eb685514164d21b897cc374cc"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-18/proposal/direct-evidence/after.png",
+      "sha256": "a2313c2aee36902428d60e419b03362518161c6a86a88e10f763e32dc2a41c25"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-18/proposal/proposal.json",
+      "sha256": "ba7a69525e40581199d0204cb143470a4cbd02812b4a56e3d6f36af7076efdc6"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-19/proposal/approval.json",
+      "sha256": "777cf017b92870b119f61cdb68908dd481a9a8524a0b87dc653d6f5323ce46aa"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-19/proposal/proposal.json",
+      "sha256": "388285590a9ee860c3306ad632879eb2e786d9f305cf321ecdd2bb66a0e6fe93"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-20/proposal/approval.json",
+      "sha256": "bb3e2fbda69788151468b8909582fbff6f0a4c80409ebacccf403d0a50c531fb"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-20/proposal/direct-evidence/receipt.json",
+      "sha256": "cb9ce6f46819b97f70a66c4cf3e71eab9031a90378915801f14c8cf0666ee40f"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-20/proposal/proposal.json",
+      "sha256": "1256de9619fa5825ab5cd73b922e92b560d44017c97aacbc86ea85823b0fdc5f"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-21/proposal/after-motor.png",
+      "sha256": "99b4b89615f2fa445aa92812aec0043654ce6665baf98c8b5e7bf67f78ef65a4"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-21/proposal/execution.json",
+      "sha256": "97f278162906552aeab366aced8086b155e04940015cb57afce298e7f9d58c22"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-21/proposal/motor.jsonl",
+      "sha256": "3b7a72995af640debbb9da45a2d1625c5cdadd88def2909fb2440369ccffb637"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-21/proposal/proposal.json",
+      "sha256": "144162742e87df30075225d9fc77bae7d42214fbeb9b365c4d9834908029493c"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-26/proposal/direct-evidence/after.png",
+      "sha256": "104ba008d88fd3b7a264c8f250f39cae5495cf11302acfd17921242f1db5d9ba"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-27/proposal/approval.json",
+      "sha256": "f0d64bb9e3c67e70ed8b46e16035399a115b6af5f321f3a32b025df66f85056b"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-27/proposal/direct-evidence/receipt.json",
+      "sha256": "e52b214c0386fcf1dae46c8d2f2f831397f8bdef38ce9fb922fa1cb845797c01"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-27/proposal/proposal.json",
+      "sha256": "1f3ab6024b41dc2b67203bb2e9106e899a80e6197813fbf88185d6710704f437"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-29/proposal/after-motor.png",
+      "sha256": "fc34d77da9c0782c7fc887d69c88c4157b13e51258fe670c9638088deed9aca0"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-29/proposal/motor.jsonl",
+      "sha256": "94d470e425e7bb42975b684dd114689d65fc5b802cbc7b64c4c1571c1940a7dd"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-29/proposal/proposal.json",
+      "sha256": "7660f0d75a5893c5264fb61aafe4ee966011a4a42695cfcc1aa43abeaa23f5c8"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-30/proposal/after-motor.png",
+      "sha256": "2b6b15588d0eed8a7fa04478a68c95c87ba27c1d270efd2e0971c82b2238c264"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-30/proposal/execution.json",
+      "sha256": "e632f4ccd1f7df2cfe1d35ff350d500e681db958b945fb3b15e1e6edb26c15cf"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-30/proposal/motor.jsonl",
+      "sha256": "50fa6419df630284565ca51d7cbdbf28e4b06fc5c2c155ff38d4fba9abaf6e8a"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-30/proposal/motor.milestone-request.json",
+      "sha256": "28edee505b2557c76f0a248b2e2e2f416bf9a2079aeae59356e684d1c459d78d"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-30/proposal/motor.motor-exit.json",
+      "sha256": "b92619e1f73ed603ddc946ae96fe25e3aa036201c74e7a3400490b046489e3e6"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-30/proposal/proposal.json",
+      "sha256": "e54b7674b3c1c120716e0e1024458005a3b64e3722cb0b3f5bce6760a4d38849"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-30/proposal/worker-console.log",
+      "sha256": "a208b5a2553a77958a093c91b29c7b15a2d181cef01a60fc933c276c6fc42742"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-31/proposal/direct-evidence/receipt.json",
+      "sha256": "1c861a582a5e0ac7dbef17a8634a18c98c34fac4ac24f7bc8a69be028cfec96a"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-31/proposal/proposal.json",
+      "sha256": "7feed351907cbb33d71dba8797720710da5e5eb31e206beb75e59a813ab00930"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-32/proposal/direct-evidence/after.png",
+      "sha256": "64479fa36901dc469d0c471b30761c562c5a385c9171b1447100558e9bc61401"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-32/proposal/direct-evidence/receipt.json",
+      "sha256": "cacdedd9ff1b28fab4fbcc9bd4fddcc8ddb597758b6277befbd7d29c02f03409"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-33/approval-rejection.exit.txt",
+      "sha256": "24c813cb6f9bade379034e39a4665bf3be056293a53543502481e4f3db7e9291"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-33/approval-rejection.stderr.log",
+      "sha256": "12a49fc145ef938adc12c122b395026d0c31dfb272bab4c076d35ebc43f1be61"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-33/approval-rejection.stderr.utf8.txt",
+      "sha256": "6f6d0f98869031d531c364dfc1dd371826f0f926ef561204cf507effffb08b04"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-33/proposal/proposal.json",
+      "sha256": "05781fa43dc74a63806019a03370ae65e601f0628a1c7d1dff8078e2463e283f"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-34/proposal/approval.json",
+      "sha256": "ca216d6d7985520097ff6bdc0f31fffa6e0e793f2a8b1ef0e10fdc3cf61a495a"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-34/proposal/direct-evidence/after.png",
+      "sha256": "9efc195f4b6676c24eadab6da8ca32ff1c85dbb81205d294987eb34c3eb56ce7"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-34/proposal/direct-evidence/before.png",
+      "sha256": "871636995cbe82e31107a1146b832365914f28a122232615dd41a219558a9c41"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-34/proposal/direct-evidence/receipt.json",
+      "sha256": "89f7d95226c030f070ae34560ad48ebd7afbd301a963784d1d65ce2144864b7b"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-34/proposal/proposal.json",
+      "sha256": "cbf061a849454592aff61e1e128c95fe7f35acb93b220731f1a1efa657c5cadf"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-35/proposal/approval.json",
+      "sha256": "2ab2b784ec134f46778c0d6283ad86ea8f6fbb4f0ba5b1f6c8d948a7a5351835"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-35/proposal/direct-evidence/after.png",
+      "sha256": "05d30a50d26b3b2fb921aafc5477e602cfa59fe3afe6be3b75d5686e3cd3e5b9"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-35/proposal/direct-evidence/receipt.json",
+      "sha256": "a4a16abcd6cf53801ed7712eda7ce6ac1551bc3b8385b3fa1eb0f7e813d115e0"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-35/proposal/proposal.json",
+      "sha256": "9f6a5fc80f7820040b1bc1f3bcb1672611f8543b7342876f03e3b115145a6995"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-36/proposal/approval.json",
+      "sha256": "d59d935b03b69ccf96322dd8da7d0e354e7a1143c2a6dda1f5c7eb18ab17650b"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-36/proposal/direct-evidence/after.png",
+      "sha256": "fb98275b9a6fdbc2a76e5b8e9d79b100c9a13ad62d802b997e8bfa37f0b3dfb5"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-36/proposal/direct-evidence/receipt.json",
+      "sha256": "74f8924ad24d6bca5f28de12726c09341782cba8fb7583ef16219d3d3d7008f9"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-36/proposal/execution.json",
+      "sha256": "7db461df753354f2e21598f6975c4424122087f1b9f5d1f4fa911ac8c3bcc1bf"
+    },
+    {
+      "path": "artifacts/director-20261207/game-shore-36/proposal/proposal.json",
+      "sha256": "1300fb97d2301445ccf86c29982d4f81c77c8e5f0e6e538ffd05b316610abe83"
+    },
+    {
+      "path": "artifacts/director-20261207/main-teleport-01/confirm/after.png",
+      "sha256": "d279db5511d3cb00af3b6d8e381a178b84b92f4e119e7117e8d1ae20bd1f0f5c"
+    },
+    {
+      "path": "artifacts/director-20261207/main-teleport-01/confirm/receipt.json",
+      "sha256": "142a9805d7339fa51d36322e159e73bf3e301a00ece3bb420e9a23f2c3e4987a"
+    },
+    {
+      "path": "artifacts/director-20261207/main_ui_once.py",
+      "sha256": "709ac882f12a08f073fad57a1a28d5beb0b46fa64808375df86b15f63c7d9c41"
+    },
+    {
+      "path": "artifacts/director-20261207/shore-evidence-review/evidence-review.md",
+      "sha256": "41e61ecfeda5248f07d0eed365c86d6fb4c232967ae13fb6a20cfdab63165fc8"
+    },
+    {
+      "path": "artifacts/director-20261207/shore-late-evidence-review/evidence-review.md",
+      "sha256": "d68c66dbe12cfa73ad6809206cd665c82c918448414e405cec15ee4afda34d66"
+    }
+  ],
+  "core_corrections": {
+    "MERGE-04": "LATE-C04原句“Lumine只执行本轮短目标”已纠正：shore21第13批扩展石鸟归位/宝箱探索，第19批自述石鸟移动，均不作已发生世界事件。",
+    "MERGE-06": "shore33的通用DirectorRuntimeError/exit2是保存事实，具体0.6拒绝原因仍为后续报告；climb09只有climb10 task报告拒绝，无原始拒绝日志；climb01未执行原因未知。旧条目status继续unverified。",
+    "MERGE-07": "climb10三次S下退后的91m图仍有黄色弧，recenter04 before才不见；不称精确满体力。两段direct序列不得拼接成连续自主路线。",
+    "MERGE-08": "新增climb09仍把20353/20353写成体力；climb06比例与lead冲突，04误称Lumine2为角色且给约2/3，均保留原误判与纠正者。",
+    "MERGE-11": "当前main_ui_once.py第14行允许m仅作代码快照；历史M回执未绑定该代码SHA，本次不运行或修改该脚本。首点击失败的焦点/DPI/坐标原因不确定。",
+    "MERGE-12": "API04的约638,360和553,325坐标已由lead task给出；不得记自主定位。地图图形不独立证明壁高、上下层入口或当前可走连通。",
+    "MERGE-13": "旧模型图钉误报的verified_failure不升级；新增main辅助落点局部已核，奖励预览不是已领奖。确认after到后图约150秒有观察间隙，不证明全局零输入或世界任务完成。"
+  },
+  "history_preservation": "Original97 IDs/order retained; 92 raw lines identical; 5 revisions keep original text prefixes, evidence prefixes, tags, status/date/confidence and raw backup.",
+  "tests": "Only local KB tests and integrity/search verification; no network/game/desktop/controller action. See merge artifacts for actual results.",
+  "historical_sha_exceptions": [
+    {
+      "id": "nav-crystal03-task-prefix-12executed",
+      "path": "uga/director.py",
+      "historical_sha256": "fe041cf5cbbf6045fed37a1d87ea6d9b08cc1c0d6f948ce35c3737dd9bf0b685",
+      "current_sha256": "4807333d127b961889fe56c60d9b41133fd2dbd673f31280317899834f0ca244",
+      "classification": "preexisting_main_agent_prompt_edit_historical_reference_retained",
+      "prior_review_proof": "artifacts/director-20261207/climb-map-evidence-review/final-validation.json",
+      "proof_sha256": "057e2ccbf1adc61e3a62dba8007c074426841d46b3c7a88e05800883c23b81d8",
+      "note": "lead在本整合前改第349行导航限制；当前第357行frame-goal前缀仍存在。旧整文件SHA不冒称当前相符，不换写旧记录；旧代码快照字节未恢复。本次代码前后SHA一致。"
+    }
+  ],
+  "retrieval_refinement": {
+    "id": "nav-shore-camera-no-exit-proof",
+    "added_tags": [
+      "climb",
+      "climb02",
+      "climb07",
+      "recenter03",
+      "recenter04",
+      "镜头回正",
+      "未证登顶"
+    ],
+    "conditions": "climb02仅look；climb07三次look后仍89m近壁，未见顶部；recenter04为主监督中键，91m水道可见，镜头回正不证登顶或出口连通。"
+  }
+}

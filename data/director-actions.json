@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "destinations": {},
+  "interactions": {
+    "context-f": {
+      "verified": true,
+      "script": "scripts/director_context_f.py",
+      "sha256": "3ead55b4732ac6cbff54fcd4f72695e786965d513b6990a74683932b4201bb89",
+      "args": [],
+      "timeout_s": 5,
+      "description": "仅在主代理核对当前屏幕有明确F交互提示后使用；外部脚本单次F按下0.08秒，等待0.7秒并截图，不声称交互成功。"
+    }
+  }
+}

@@ -1,0 +1,531 @@
+{
+  "schema_version": 1,
+  "merge_id": "road-room-kb-merge-20261207",
+  "merged_at": "2026-12-07T02:02:59.194291+00:00",
+  "authorization": "lead explicitly approved 7 new +12 retained-history extensions from the read-only road-room-kb-plan",
+  "before_count": 105,
+  "after_count": 112,
+  "new": 7,
+  "augmented": 12,
+  "unchanged_original_lines": 93,
+  "original_ids_order_preserved": 105,
+  "cutoff": "game-room-03; room04 and later/relic-stairs excluded",
+  "snapshot_boundary": "44m is room03 historical image only, not current main-line position. No current distance is asserted by this merge.",
+  "source_scope": {
+    "scope": [
+      "game-road-01",
+      "game-road-02",
+      "game-road-03",
+      "game-road-04",
+      "game-road-05",
+      "game-road-06",
+      "game-road-07",
+      "game-road-08",
+      "game-road-09",
+      "game-road-10",
+      "game-road-11",
+      "game-road-12",
+      "game-road-13",
+      "game-road-14",
+      "game-road-15",
+      "game-road-16",
+      "game-road-17",
+      "game-road-18",
+      "game-road-19",
+      "game-road-20",
+      "game-road-21",
+      "game-road-22",
+      "game-road-23",
+      "game-road-24",
+      "game-road-25",
+      "game-road-26",
+      "game-road-27",
+      "game-road-28",
+      "game-road-29",
+      "game-road-30",
+      "game-road-31",
+      "game-recenter-05",
+      "map-road-01",
+      "map-road-02",
+      "map-road-close-01",
+      "game-room-01",
+      "game-room-02",
+      "game-room-03"
+    ],
+    "directory_count": 38,
+    "all_exist": true,
+    "cutoff": "room03; excludes room04 and later"
+  },
+  "mapping": {
+    "count_candidates": 28,
+    "atomic_facets": 29,
+    "mappings": [
+      {
+        "candidate_id": "RR-C01",
+        "case_id": "RR-C01",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-01",
+        "operation": "new",
+        "target_id": "motor-road-rmb-alt-whole-batches-withheld",
+        "target_status": "verified_failure",
+        "dedup_rationale": "RMB/Alt未在现有105中作为这些实机案例出现；与旧Space/LMB案例同机制但保留键种/首批零执行与任务漂移，不扩大旧窄ID。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C17",
+        "case_id": "RR-C17",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-01",
+        "operation": "new",
+        "target_id": "motor-road-rmb-alt-whole-batches-withheld",
+        "target_status": "verified_failure",
+        "dedup_rationale": "RMB/Alt未在现有105中作为这些实机案例出现；与旧Space/LMB案例同机制但保留键种/首批零执行与任务漂移，不扩大旧窄ID。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C02",
+        "case_id": "RR-C02",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-02",
+        "operation": "new",
+        "target_id": "nav-road-room-bounded-direct-local-stages",
+        "target_status": "verified_success",
+        "dedup_rationale": "现有shore/climb恢复ID限定水岸/攀爬，不将其静默扩成道路路线；同类短步候选六条压成一个有分段控制/执行者的经验，状态只评价各局部。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C18",
+        "case_id": "RR-C18",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-02",
+        "operation": "new",
+        "target_id": "nav-road-room-bounded-direct-local-stages",
+        "target_status": "verified_success",
+        "dedup_rationale": "现有shore/climb恢复ID限定水岸/攀爬，不将其静默扩成道路路线；同类短步候选六条压成一个有分段控制/执行者的经验，状态只评价各局部。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C20",
+        "case_id": "RR-C20",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-02",
+        "operation": "new",
+        "target_id": "nav-road-room-bounded-direct-local-stages",
+        "target_status": "verified_success",
+        "dedup_rationale": "现有shore/climb恢复ID限定水岸/攀爬，不将其静默扩成道路路线；同类短步候选六条压成一个有分段控制/执行者的经验，状态只评价各局部。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C21",
+        "case_id": "RR-C21",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-02",
+        "operation": "new",
+        "target_id": "nav-road-room-bounded-direct-local-stages",
+        "target_status": "verified_success",
+        "dedup_rationale": "现有shore/climb恢复ID限定水岸/攀爬，不将其静默扩成道路路线；同类短步候选六条压成一个有分段控制/执行者的经验，状态只评价各局部。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C22",
+        "case_id": "RR-C22",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-02",
+        "operation": "new",
+        "target_id": "nav-road-room-bounded-direct-local-stages",
+        "target_status": "verified_success",
+        "dedup_rationale": "现有shore/climb恢复ID限定水岸/攀爬，不将其静默扩成道路路线；同类短步候选六条压成一个有分段控制/执行者的经验，状态只评价各局部。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C23",
+        "case_id": "RR-C23",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-02",
+        "operation": "new",
+        "target_id": "nav-road-room-bounded-direct-local-stages",
+        "target_status": "verified_success",
+        "dedup_rationale": "现有shore/climb恢复ID限定水岸/攀爬，不将其静默扩成道路路线；同类短步候选六条压成一个有分段控制/执行者的经验，状态只评价各局部。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C03",
+        "case_id": "RR-C03",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-03",
+        "operation": "extend",
+        "target_id": "nav-shore-camera-no-exit-proof",
+        "target_status": "verified_failure",
+        "dedup_rationale": "与现有该ID“转镜完成≠视野/出口恢复”同失败机制；旧05/06/07及recenter历史全部保留。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C04",
+        "case_id": "RR-C04",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-04",
+        "operation": "new",
+        "target_id": "nav-road07-11-local-bridge-stairs",
+        "target_status": "verified_success",
+        "dedup_rationale": "旧nav-api-lumine-six-batches与旧stairs05属于另一轮/另一任务区域；本组桥与上层平台的局部成功单建一条，语义失败不并为成功。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C08",
+        "case_id": "RR-C08",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-04",
+        "operation": "new",
+        "target_id": "nav-road07-11-local-bridge-stairs",
+        "target_status": "verified_success",
+        "dedup_rationale": "旧nav-api-lumine-six-batches与旧stairs05属于另一轮/另一任务区域；本组桥与上层平台的局部成功单建一条，语义失败不并为成功。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C05",
+        "case_id": "RR-C05",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-05",
+        "operation": "extend",
+        "target_id": "model-climb05-w-only-A-companion-drift",
+        "target_status": "verified_failure",
+        "dedup_rationale": "与climb05仅W却带A/追随行物是同一“硬动作合法但语义单键/目标不遵从”机制，追加新案例并保留climb05原事实。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C06",
+        "case_id": "RR-C06",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-06",
+        "operation": "extend",
+        "target_id": "model-fabricated-completion-dungeon",
+        "target_status": "verified_failure",
+        "dedup_rationale": "现有泛化幻觉ID已涵盖虚构秘境/完成等；将C06与C09统一为thought不证明已发生的负例，仍保留evidence_attribution可检索标签。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C09",
+        "case_id": "RR-C09",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-06",
+        "operation": "extend",
+        "target_id": "model-fabricated-completion-dungeon",
+        "target_status": "verified_failure",
+        "dedup_rationale": "现有泛化幻觉ID已涵盖虚构秘境/完成等；将C06与C09统一为thought不证明已发生的负例，仍保留evidence_attribution可检索标签。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C07",
+        "case_id": "RR-C07",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-07",
+        "operation": "new",
+        "target_id": "model-road10-22-chest-skill-route-drift",
+        "target_status": "verified_failure",
+        "dedup_rationale": "有别于旧climb05的单键违背：本条是在宽WASD允许下改变导航目标，两个同机制候选合为一条。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C15",
+        "case_id": "RR-C15",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-07",
+        "operation": "new",
+        "target_id": "model-road10-22-chest-skill-route-drift",
+        "target_status": "verified_failure",
+        "dedup_rationale": "有别于旧climb05的单键违背：本条是在宽WASD允许下改变导航目标，两个同机制候选合为一条。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C10",
+        "case_id": "RR-C10",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-08",
+        "operation": "new",
+        "target_id": "nav-road13-left-step-failed-column-clearance",
+        "target_status": "verified_failure",
+        "dedup_rationale": "当前105没有这个“侧移下阶/反向lead纠正”案例；旧目标高度条目不覆盖原语/纠正归因，单建失败。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C11",
+        "case_id": "RR-C11",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-09",
+        "operation": "extend",
+        "target_id": "nav-recenter-camera-boundary",
+        "target_status": "verified_success",
+        "dedup_rationale": "旧镜头边界成功条目已明确局部有效且不得泛化，增补有效观察与限制；C03遮挡失败单投旧失败ID，不改本ID原状态。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C12",
+        "case_id": "RR-C12a",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-10",
+        "operation": "extend",
+        "target_id": "ui-map-toggle-edge",
+        "target_status": "verified_success",
+        "dedup_rationale": "RR-C12含两种结论，UI开关这一已核部分复用M切换ID；地图路线未知另投RRP-11。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C12",
+        "case_id": "RR-C12b",
+        "origin_status": "verified_success",
+        "facet_status": "unverified",
+        "plan_id": "RRP-11",
+        "operation": "extend",
+        "target_id": "nav-map-zoom-observe-route-unverified",
+        "target_status": "unverified",
+        "dedup_rationale": "旧ID已是“地图观察已核、世界路线未核”，同机制不新增导航成功。此facet来自RR-C12未知部分，保留其UI成功于RRP-10。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C13",
+        "case_id": "RR-C13",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-12",
+        "operation": "new",
+        "target_id": "control-road17-required-fields-closed-failure",
+        "target_status": "verified_failure",
+        "dedup_rationale": "现有105中拒绝证据缺口不是本例协议原始失败；新建可验证的协议关闭负例，不能并入unverified阈值猜测。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C14",
+        "case_id": "RR-C14",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-13",
+        "operation": "extend",
+        "target_id": "motor-crystal03-space-whole-batch-withheld",
+        "target_status": "verified_failure",
+        "dedup_rationale": "与旧crystal03同Space原批拒绝且无删键替代，按键和机制完全重合，扩展旧ID并保留原案例。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C16",
+        "case_id": "RR-C16",
+        "origin_status": "unverified",
+        "facet_status": "unverified",
+        "plan_id": "RRP-14",
+        "operation": "extend",
+        "target_id": "control-shore02-12-rejection-evidence-gap",
+        "target_status": "unverified",
+        "dedup_rationale": "与shore02/12、climb09拒绝原因缺原始回执同机制；不为road24单建表面“已验证过期”记录。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C19",
+        "case_id": "RR-C19",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-15",
+        "operation": "extend",
+        "target_id": "evidence-shore-controls-d1-not16",
+        "target_status": "verified_success",
+        "dedup_rationale": "旧ID已有请求/expected/实际控制不一致及执行者边界，C19+C26同机制扩展，无需分别新增时长与归因两条。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C26",
+        "case_id": "RR-C26",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-15",
+        "operation": "extend",
+        "target_id": "evidence-shore-controls-d1-not16",
+        "target_status": "verified_success",
+        "dedup_rationale": "旧ID已有请求/expected/实际控制不一致及执行者边界，C19+C26同机制扩展，无需分别新增时长与归因两条。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C24",
+        "case_id": "RR-C24",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-16",
+        "operation": "new",
+        "target_id": "puzzle-room03-blue-star-visible-only",
+        "target_status": "verified_success",
+        "dedup_rationale": "旧攻略unverified讲任务/解法，本例只验可见地标，单建观察成功，同时C27扩原攻略未知，防止状态混为解谜成功。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C25",
+        "case_id": "RR-C25",
+        "origin_status": "verified_failure",
+        "facet_status": "verified_failure",
+        "plan_id": "RRP-17",
+        "operation": "extend",
+        "target_id": "api-shore-water-companion-entity-misreads",
+        "target_status": "verified_failure",
+        "dedup_rationale": "旧该ID已承接实体/水面/任务字/HP误读系列，扩展新反例而不新建泛化误读ID。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C27",
+        "case_id": "RR-C27",
+        "origin_status": "unverified",
+        "facet_status": "unverified",
+        "plan_id": "RRP-18",
+        "operation": "extend",
+        "target_id": "puzzle-relic-guide-not-live-completion",
+        "target_status": "unverified",
+        "dedup_rationale": "与旧“攻略不是实机完成”完全同机制；保持旧未验证状态与历史攻略条件，不新建第二个攻略未知ID。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      },
+      {
+        "candidate_id": "RR-C28",
+        "case_id": "RR-C28",
+        "origin_status": "verified_success",
+        "facet_status": "verified_success",
+        "plan_id": "RRP-19",
+        "operation": "extend",
+        "target_id": "evidence-log-counting-cutoff",
+        "target_status": "verified_success",
+        "dedup_rationale": "旧泛化日志统计/截止ID已覆盖该口径，扩真实新范围数据；不扩窄shore14-44executed ID以免混淆样本总数。",
+        "preservation_note": "原候选完整保留于source-candidates.jsonl；状态主体按case保留，扩展旧记录不更改旧status/category/date/confidence。"
+      }
+    ],
+    "original_status_counts": {
+      "verified_failure": 12,
+      "verified_success": 14,
+      "unverified": 2
+    },
+    "atomic_status_counts": {
+      "verified_failure": 12,
+      "verified_success": 14,
+      "unverified": 3
+    },
+    "integration_status": "merged",
+    "formal_count": 112,
+    "merge_id": "road-room-kb-merge-20261207"
+  },
+  "independent_amendments": {
+    "amendments": {
+      "RR-C01": {
+        "correction": "“本轮导航明确禁RMB冲刺”须分为根审批/硬守卫与实际worker所见：01/03/08 motor-task未显列RMB/Shift，10起新前缀才显列；硬拒绝事实不变。",
+        "evidence_paths": [
+          "artifacts/director-20261207/game-road-01/proposal/motor-task.txt",
+          "artifacts/director-20261207/game-road-03/proposal/motor-task.txt",
+          "artifacts/director-20261207/game-road-08/proposal/motor-task.txt",
+          "artifacts/director-20261207/game-road-10/proposal/motor-task.txt"
+        ]
+      },
+      "RR-C04": {
+        "correction": "20批局部移动已核，但根仅W限制与API/motor“以W”弱化、7个D片段必须保留，局部成功不能概括完整约束遵从。",
+        "constraint_status": "verified_failure"
+      },
+      "RR-C05": {
+        "correction": "根task/approval精确仅W，API转交变“以W”；同时保留根约束传递弱化与D执行。帧0012/0018未见可证持弓活敌，仅否定本材料支持，不作全场无敌断言。"
+      },
+      "RR-C06": {
+        "correction": "叙述无本组事实支持；不把本日志无相关输入扩为全局历史从未发生。"
+      },
+      "RR-C08": {
+        "correction": "30 executed/110→99m上层平台成功与NPC/跳墙thought失败并存，必须联读C09。"
+      },
+      "RR-C09": {
+        "correction": "11 L19=S、L25=D/S；19 L12=S、L18=A/W，Space只在被拒末批；不得记已跳墙/已传送。"
+      },
+      "RR-C11": {
+        "correction": "30只look是API对lead三段建议的缩短选择，不能笼统说全部镜头幅度均为完全预设；12/20仍柱挡不是路线恢复。"
+      },
+      "RR-C12": {
+        "correction": "拆成UI切换成功a与层高/连通未知b；保留原候选verified_success只用于前者，后者沿用旧unverified状态。"
+      },
+      "RR-C13": {
+        "correction": "required_fields/decision只证明该protocol_error，不证明缺哪个具体字段；HTTP200≠协议成功。"
+      },
+      "RR-C14": {
+        "correction": "18 executed是真前缀，末Space全批零发送；同95m不等于全程静止。"
+      },
+      "RR-C15": {
+        "correction": "30批后在紫草边，未到指定梯口；WASD合法不使追箱/技能叙述与目标遵从成立。"
+      },
+      "RR-C16": {
+        "correction": "road24过期仅25 task报告；proposal.input_sent=false是计划阶段而非独立原拒绝回执；保持unverified，不推全局零输入。"
+      },
+      "RR-C17": {
+        "correction": "首Alt原批被挡，0运动执行；没有任务菜单执行，也不是先运动再按Alt。"
+      },
+      "RR-C19": {
+        "correction": "仅WD0.8，不是建议2.8秒；API缩短贡献须保留。"
+      },
+      "RR-C22": {
+        "correction": "room01两个原语由API选择，与27/31完整预设不同；不能为强调主监督归因而抹去有限API规划。"
+      },
+      "RR-C24": {
+        "correction": "独立只固化蓝色多尖星形/环纹可见，不把原“六角”精确计数或攻略白星身份写实。新ID采用blue-star。"
+      },
+      "RR-C25": {
+        "correction": "本图未证浅水/湿地，不能进一步推全地面绝不含水；主监督只批准不依赖误读的动作。"
+      },
+      "RR-C26": {
+        "correction": "lead不是人类用户；预设/建议、API缩短/自选原语、本地执行器、Lumine各层均分列。"
+      },
+      "RR-C27": {
+        "correction": "room03仍书架黄晶室，未独立证明攻略所指圣物厅/机关身份；原unverified不变。"
+      },
+      "RR-C28": {
+        "correction": "44m是本范围历史端点；161 saved stopped不是实时证明；main-agent两M与中键单独算3份回执。"
+      }
+    },
+    "no_source_review_edits": true
+  },
+  "source_plan_manifest_sha256": "6f7b664b9138f5726f2fd9bd074caa86340a0026689eadca7a3654cab28fa312",
+  "source_review_manifest_sha256": "6c639037ec4b0cd21f35394ca81902eee816627f7bd1fa9dcc15d8f80a0d10ba",
+  "historical_declared_SHA_exceptions_at_merge_start": [
+    {
+      "id": "nav-crystal03-task-prefix-12executed",
+      "path": "uga/director.py",
+      "expected": "fe041cf5cbbf6045fed37a1d87ea6d9b08cc1c0d6f948ce35c3737dd9bf0b685",
+      "actual": "4807333d127b961889fe56c60d9b41133fd2dbd673f31280317899834f0ca244"
+    },
+    {
+      "id": "nav-shore-camera-no-exit-proof",
+      "path": "artifacts/director-20261207/main_ui_once.py",
+      "expected": "709ac882f12a08f073fad57a1a28d5beb0b46fa64808375df86b15f63c7d9c41",
+      "actual": "8715858db202efc9af2128a8c50aee67fd519f68ccc7dfdeebe69e374d8bad6e"
+    },
+    {
+      "id": "ui-map-click-failed-main-m-open",
+      "path": "artifacts/director-20261207/main_ui_once.py",
+      "expected": "709ac882f12a08f073fad57a1a28d5beb0b46fa64808375df86b15f63c7d9c41",
+      "actual": "8715858db202efc9af2128a8c50aee67fd519f68ccc7dfdeebe69e374d8bad6e"
+    },
+    {
+      "id": "ui-map-click-failed-main-m-open",
+      "path": "artifacts/director-20261207/main_ui_once.py",
+      "expected": "709ac882f12a08f073fad57a1a28d5beb0b46fa64808375df86b15f63c7d9c41",
+      "actual": "8715858db202efc9af2128a8c50aee67fd519f68ccc7dfdeebe69e374d8bad6e"
+    }
+  ],
+  "historical_hash_note": "Old director.py whole-file hash and root-authorized main_ui_once.py changes predate this merge. Original old references/hashes remain; no blanket current match asserted. Only added evidence must current-match.",
+  "no_game_desktop_BGI_API_actions": true,
+  "code_modified": false,
+  "raw_update": "data/temporary-kb/director-update-road-room-20261207.jsonl",
+  "validation": "artifacts/director-20261207/road-room-kb-merge-20261207/integrity-validation.json"
+}

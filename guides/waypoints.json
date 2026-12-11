@@ -1,0 +1,218 @@
+{
+  "version": 2,
+  "description": "Local guide waypoint feature registry for UGA vision-driven auto-teleport (BGI-inspired, standalone).",
+  "coordinate_notes": "Approximate UGA seed anchors in game-space units, with increasing game axes projecting left/up. Region centers are coarse navigation/menu hints. Point coordinates and zoom calibration require in-game confirmation before precise clicks; atlas origins describe virtual atlases until measured images are registered.",
+  "coordinate_quality": "approximate_seed",
+  "heal_statue": {
+    "point_id": "sumeru_dendro_statue",
+    "name": "七天神像-草",
+    "region": "须弥",
+    "area": "化城郭",
+    "area_aliases": ["化城郭", "道成林"],
+    "bgi_id": 471,
+    "map_name": "Teyvat",
+    "teleport_xy": [2297.883, -823.918],
+    "statue_xy": [2294.501, -826.339],
+    "preferred_screen_xy": [0.703, 0.775],
+    "target_zoom": 3.5,
+    "hp_restore_duration_s": 5.0,
+    "approach_fallback_walk_ms": 650,
+    "approach_extra_wait_s": 3.0
+  },
+  "coordinate_spaces": {
+    "Teyvat": {"px_per_game_unit": 1.0, "origin_px": [8192.0, 8192.0], "axis_sign": [-1.0, -1.0], "screen_px_per_game_unit_at_zoom1": 0.25, "zoom_factor_per_level": 2.0},
+    "Enkanomiya": {"px_per_game_unit": 1.0, "origin_px": [4096.0, 4096.0], "axis_sign": [-1.0, -1.0]},
+    "ChasmUnderground": {"px_per_game_unit": 1.0, "origin_px": [4096.0, 4096.0], "axis_sign": [-1.0, -1.0]},
+    "SeaOfBygoneEras": {"px_per_game_unit": 1.0, "origin_px": [4096.0, 4096.0], "axis_sign": [-1.0, -1.0]},
+    "NodKraiUnderground": {"px_per_game_unit": 1.0, "origin_px": [4096.0, 4096.0], "axis_sign": [-1.0, -1.0]}
+  },
+  "waypoints": {
+    "nearest_quest": {
+      "label": "任务附近最近传送锚点",
+      "kind": "waypoint",
+      "strategy": "nearest_to_quest_circle",
+      "zoom_clicks": 0,
+      "search_region": [0.06, 0.10, 0.73, 0.90],
+      "notes": "Detects the yellow quest circle on the map and selects the closest white teardrop teleport waypoint."
+    },
+    "ruins_upper_bridge": {
+      "label": "地下遗迹高台传送锚点",
+      "kind": "waypoint",
+      "strategy": "nearest_to_quest_circle",
+      "prefer_direction": "right",
+      "zoom_clicks": 0,
+      "search_region": [0.35, 0.30, 0.72, 0.75],
+      "notes": "Upper bridge waypoint immediately to the right of the yellow quest circle in the underground ruins.",
+      "region": "至冬",
+      "target_zoom": 4.0,
+      "layer": "underground",
+      "point_id": "nodkrai_ruins_upper_bridge"
+    },
+    "new_kijie_city": {
+      "label": "新基捷城传送锚点",
+      "kind": "waypoint",
+      "strategy": "nearest_to_quest_circle",
+      "zoom_clicks": -2,
+      "search_region": [0.06, 0.10, 0.73, 0.90],
+      "notes": "Zooms out if needed to locate the waypoint near the 新基捷城 quest marker.",
+      "region": "至冬",
+      "target_zoom": 3.5,
+      "layer": "surface",
+      "point_id": "nodkrai_new_kijie_city"
+    },
+    "nearest_statue_heal": {
+      "label": "最近七天神像（回血复活）",
+      "kind": "statue",
+      "strategy": "nearest_statue_or_waypoint",
+      "zoom_clicks": -3,
+      "search_region": [0.06, 0.10, 0.73, 0.90],
+      "notes": "Finds a Statue of The Seven icon (or nearest major landmark statue) to heal/revive party members."
+    }
+  },
+  "regions": {
+    "mondstadt": {
+      "name": "蒙德", "aliases": ["Mondstadt", "蒙德城", "风起地"],
+      "map_name": "Teyvat", "center_xy": [-1600.0, -3200.0], "default_zoom": 3.5
+    },
+    "liyue": {
+      "name": "璃月", "aliases": ["Liyue", "璃月港"],
+      "map_name": "Teyvat", "center_xy": [-200.0, -6000.0], "default_zoom": 3.5
+    },
+    "inazuma": {
+      "name": "稻妻", "aliases": ["Inazuma", "稻妻城", "鸣神岛", "Narukami Island"],
+      "map_name": "Teyvat", "center_xy": [-4200.0, -8200.0], "default_zoom": 3.5
+    },
+    "sumeru": {
+      "name": "须弥", "aliases": ["Sumeru", "须弥城"],
+      "map_name": "Teyvat", "center_xy": [3000.0, -6200.0], "default_zoom": 3.5
+    },
+    "fontaine": {
+      "name": "枫丹", "aliases": ["Fontaine", "枫丹廷", "Court of Fontaine"],
+      "map_name": "Teyvat", "center_xy": [3600.0, -2800.0], "default_zoom": 3.5
+    },
+    "natlan": {
+      "name": "纳塔", "aliases": ["Natlan", "圣火竞技场", "Stadium of the Sacred Flame"],
+      "map_name": "Teyvat", "center_xy": [6500.0, -5800.0], "default_zoom": 3.5
+    },
+    "nodkrai": {
+      "name": "挪德卡莱", "aliases": ["Nod-Krai", "Nod Krai", "NodKrai", "那夏镇", "伦波岛", "Nasha Town"],
+      "map_name": "Teyvat", "center_xy": [2297.8, -824.4], "default_zoom": 3.5
+    },
+    "snezhnaya": {
+      "name": "至冬", "aliases": ["Snezhnaya", "新基捷城", "至冬新基捷城", "古兽冰原", "白冕宫", "New Kijie City"],
+      "map_name": "Teyvat", "center_xy": [3200.0, 2600.0], "default_zoom": 3.5
+    },
+    "chasm_underground": {
+      "name": "层岩巨渊·地下矿区", "aliases": ["The Chasm: Underground Mines", "Chasm Underground", "ChasmUnderground", "层岩巨渊地下矿区", "地下矿区"],
+      "map_name": "ChasmUnderground", "center_xy": [500.0, -5800.0], "is_underground": true, "default_zoom": 4.0
+    },
+    "enkanomiya": {
+      "name": "渊下宫", "aliases": ["Enkanomiya", "大日御舆", "Dainichi Mikoshi"],
+      "map_name": "Enkanomiya", "center_xy": [-4500.0, -10000.0], "is_underground": true, "default_zoom": 4.0
+    },
+    "sea_of_bygone_eras": {
+      "name": "旧日之海", "aliases": ["Sea of Bygone Eras", "SeaOfBygoneEras", "Remuria", "雷穆利亚"],
+      "map_name": "SeaOfBygoneEras", "center_xy": [3400.0, -3300.0], "is_underground": true, "default_zoom": 4.0
+    },
+    "nodkrai_underground": {
+      "name": "挪德卡莱·地下遗迹", "aliases": ["Nod-Krai Underground", "NodKraiUnderground", "挪德卡莱地下遗迹", "地下遗迹"],
+      "map_name": "NodKraiUnderground", "center_xy": [2336.0, -782.0], "is_underground": true, "default_zoom": 4.0
+    },
+    "ancient_sacred_mountain": {
+      "name": "远古圣山", "aliases": ["Ancient Sacred Mountain"],
+      "map_name": "Teyvat", "center_xy": [6800.0, -6100.0], "is_underground": true, "default_zoom": 4.0
+    },
+    "frostmoon": {
+      "name": "霜月", "aliases": ["Frostmoon", "霜月之坊"],
+      "map_name": "Teyvat", "center_xy": [2100.0, -900.0], "is_underground": false, "default_zoom": 3.5
+    },
+    "serenitea_pot": {
+      "name": "尘歌壶", "aliases": ["Serenitea Pot"],
+      "map_name": "Teyvat", "center_xy": [0.0, 0.0], "is_underground": false, "default_zoom": 3.5
+    },
+    "thousand_stars_hall": {
+      "name": "千星奇域·大厅", "aliases": ["千星奇域"],
+      "map_name": "Teyvat", "center_xy": [0.0, 0.0], "is_underground": false, "default_zoom": 3.5
+    }
+  },
+  "points": {
+    "mondstadt_city": {
+      "name": "蒙德城传送锚点", "x": -1600.0, "y": -3200.0, "region": "蒙德", "map_name": "Teyvat", "kind": "waypoint", "layer": "surface",
+      "aliases": ["蒙德城", "Mondstadt City", "Mondstadt City Waypoint"], "notes": "Approximate city seed anchor; confirm against a registered atlas."
+    },
+    "mondstadt_windrise_statue": {
+      "name": "风起地七天神像", "x": -1180.0, "y": -3500.0, "region": "蒙德", "map_name": "Teyvat", "kind": "statue", "layer": "surface",
+      "aliases": ["风起地神像", "Windrise Statue", "Windrise Statue of The Seven"], "notes": "Approximate Windrise Statue of The Seven seed anchor."
+    },
+    "liyue_harbor": {
+      "name": "璃月港传送锚点", "x": -200.0, "y": -6000.0, "region": "璃月", "map_name": "Teyvat", "kind": "waypoint", "layer": "surface",
+      "aliases": ["璃月港", "Liyue Harbor", "Liyue Harbour"], "notes": "Approximate harbor seed anchor."
+    },
+    "liyue_dihua_statue": {
+      "name": "荻花洲七天神像", "x": 100.0, "y": -5580.0, "region": "璃月", "map_name": "Teyvat", "kind": "statue", "layer": "surface",
+      "aliases": ["荻花洲神像", "Dihua Marsh Statue"], "notes": "Approximate Statue of The Seven seed anchor."
+    },
+    "inazuma_city": {
+      "name": "稻妻城传送锚点", "x": -4200.0, "y": -8200.0, "region": "稻妻", "map_name": "Teyvat", "kind": "waypoint", "layer": "surface",
+      "aliases": ["稻妻城", "Inazuma City"], "notes": "Approximate Narukami city seed anchor."
+    },
+    "inazuma_ritou_statue": {
+      "name": "离岛七天神像", "x": -3750.0, "y": -7600.0, "region": "稻妻", "map_name": "Teyvat", "kind": "statue", "layer": "surface",
+      "aliases": ["离岛神像", "Ritou Statue"], "notes": "Approximate Statue of The Seven seed anchor."
+    },
+    "sumeru_city": {
+      "name": "须弥城传送锚点", "x": 3000.0, "y": -6200.0, "region": "须弥", "map_name": "Teyvat", "kind": "waypoint", "layer": "surface",
+      "aliases": ["须弥城", "Sumeru City"], "notes": "Approximate city seed anchor."
+    },
+    "sumeru_dendro_statue": {
+      "name": "七天神像-草", "bgi_id": 471, "x": 2297.883, "y": -823.918, "region": "须弥", "area": "化城郭", "map_name": "Teyvat", "kind": "statue", "layer": "surface",
+      "preferred_screen_xy": [0.703, 0.775],
+      "aliases": ["471", "七天神像-草", "化城郭七天神像", "须弥七天神像", "道成林七天神像", "Sumeru Dendro Statue", "Avidya Dendro Statue"],
+      "notes": "BGI-equivalent primary heal statue (Sumeru Gandharva Ville / 化城郭 · 道成林, id 471); statue center at (2294.501, -826.339)."
+    },
+    "sumeru_gandharva_statue": {
+      "name": "化城郭七天神像", "x": 3260.0, "y": -6040.0, "region": "须弥", "map_name": "Teyvat", "kind": "statue", "layer": "surface",
+      "aliases": ["化城郭神像", "Gandharva Ville Statue", "Avidya Forest Statue"], "notes": "Approximate Avidya Forest Statue of The Seven seed anchor."
+    },
+    "fontaine_court": {
+      "name": "枫丹廷传送锚点", "x": 3600.0, "y": -2800.0, "region": "枫丹", "map_name": "Teyvat", "kind": "waypoint", "layer": "surface",
+      "aliases": ["枫丹廷", "Court of Fontaine", "Fontaine Court"], "notes": "Approximate city seed anchor."
+    },
+    "fontaine_court_statue": {
+      "name": "枫丹廷七天神像", "x": 3350.0, "y": -2580.0, "region": "枫丹", "map_name": "Teyvat", "kind": "statue", "layer": "surface",
+      "aliases": ["枫丹廷神像", "Court of Fontaine Statue"], "notes": "Approximate Statue of The Seven seed anchor."
+    },
+    "natlan_stadium": {
+      "name": "圣火竞技场传送锚点", "x": 6500.0, "y": -5800.0, "region": "纳塔", "map_name": "Teyvat", "kind": "waypoint", "layer": "surface",
+      "aliases": ["圣火竞技场", "Stadium of the Sacred Flame", "Natlan Stadium"], "notes": "Approximate stadium seed anchor."
+    },
+    "natlan_basin_statue": {
+      "name": "坚岩隘谷七天神像", "x": 6200.0, "y": -5630.0, "region": "纳塔", "map_name": "Teyvat", "kind": "statue", "layer": "surface",
+      "aliases": ["纳塔神像", "Tequemecan Valley Statue", "Natlan Statue"], "notes": "Approximate Statue of The Seven seed anchor."
+    },
+    "nodkrai_new_kijie_city": {
+      "name": "新基捷城传送锚点", "x": 3210.0, "y": 2610.0, "region": "至冬", "map_name": "Teyvat", "kind": "waypoint", "layer": "surface",
+      "aliases": ["新基捷城", "New Kijie City", "Nasha Town", "Nod-Krai City"], "notes": "Approximate Snezhnaya/New Kijie city seed anchor; verify locally before precision teleporting."
+    },
+    "nodkrai_new_kijie_statue": {
+      "name": "新基捷城附近七天神像", "x": 3140.0, "y": 2560.0, "region": "至冬", "map_name": "Teyvat", "kind": "statue", "layer": "surface",
+      "aliases": ["新基捷城神像", "挪德卡莱神像", "至冬神像", "New Kijie Statue", "Nod-Krai Statue"], "notes": "Approximate nearby Statue of The Seven seed anchor."
+    },
+    "nodkrai_ruins_upper_bridge": {
+      "name": "地下遗迹高台传送锚点", "x": 2336.0, "y": -782.0, "region": "至冬", "map_name": "NodKraiUnderground", "kind": "waypoint", "layer": "underground",
+      "aliases": ["地下遗迹高台", "遗迹高台锚点", "Nod-Krai Ruins Upper Bridge", "Ruins Upper Bridge"], "notes": "Approximate underground seed anchor; legacy quest-circle visual profile remains available."
+    },
+    "chasm_ad_hoc_main_tunnel": {
+      "name": "临时主矿道传送锚点", "x": 500.0, "y": -5800.0, "region": "层岩巨渊·地下矿区", "map_name": "ChasmUnderground", "kind": "waypoint", "layer": "underground",
+      "aliases": ["临时主矿道", "Ad-Hoc Main Tunnel"], "notes": "Approximate sub-map seed anchor; native map calibration is independent of Teyvat."
+    },
+    "enkanomiya_dainichi_mikoshi": {
+      "name": "大日御舆传送锚点", "x": -4500.0, "y": -10000.0, "region": "渊下宫", "map_name": "Enkanomiya", "kind": "waypoint", "layer": "underground",
+      "aliases": ["大日御舆", "Dainichi Mikoshi"], "notes": "Approximate sub-map seed anchor."
+    },
+    "sea_of_bygone_eras_capitolium": {
+      "name": "卡皮托林山传送锚点", "x": 3400.0, "y": -3300.0, "region": "旧日之海", "map_name": "SeaOfBygoneEras", "kind": "waypoint", "layer": "underground",
+      "aliases": ["卡皮托林山", "Capitolium"], "notes": "Approximate sub-map seed anchor."
+    }
+  }
+}

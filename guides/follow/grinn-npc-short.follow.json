@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "evidence_scope": "static video frames only; not current-run proof",
+  "blocks": {
+    "grinn-start-check": {"status":"reference","acceptance":[{"type":"visual","description":"fresh view matches city platform and NPC pair"}],"available_actions":["observe","stop"]},
+    "grinn-approach": {"status":"reference","acceptance":[{"type":"visual","description":"arrival at Grinn beside low wall; not merely NPC pair in distance"}],"available_actions":["observe","approach-visible-object","stop"]},
+    "grinn-talk": {"status":"reference","acceptance":[{"type":"prompt+object","prompt":"格林","prompt_role":"prompt","object_role":"object","description":"exact NPC name and the matching male NPC together"}],"available_actions":["observe","interact-only-on-exact-prompt","stop"]}
+  },
+  "references": {
+    "grinn-start-check": [
+      {"image":"artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/city_0350000.jpg","timestamp":"05:50","role":"arrival","roi_norm":[0.53,0.31,0.64,0.51],"note":"NPC pair ahead on the city platform; reference video shows target 31m away, not an arrival."}
+    ],
+    "grinn-approach": [
+      {"image":"artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/city_0355000.jpg","timestamp":"05:55","role":"arrival-object","roi_norm":[0.658,0.378,0.748,0.65],"coordinate_scope":"reference-image-only","note":"Grinn NPC body at the endpoint; tight ROI excludes player and interface."}
+    ],
+    "grinn-talk": [
+      {"image":"artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/city_0355000.jpg","timestamp":"05:55","role":"prompt","roi_norm":[0.627,0.478,0.669,0.522],"coordinate_scope":"reference-image-only","note":"Tight crop of the exact NPC name 格林 only; excludes F and speech-bubble icon."},
+      {"image":"artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/city_0355000.jpg","timestamp":"05:55","role":"object","roi_norm":[0.658,0.378,0.748,0.65],"coordinate_scope":"reference-image-only","note":"Grinn NPC body; reference-only ROI, not a live coordinate."}
+    ]
+  }
+}

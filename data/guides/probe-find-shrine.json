@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "route_id": "find-shrine-baizhi",
+  "region": "Snezhnaya / 白桦雪葬地",
+  "source": {
+    "kind": "probe",
+    "note": "Discovery block: no known coordinates, the decision model has to find the shrine from the frame alone."
+  },
+  "blocks": [
+    {
+      "id": "find",
+      "kind": "goto",
+      "text": "Find the stone shrine gate that glows blue and walk to it. It looks like a pale stone archway or a stone platform with a blue emblem, standing on the snow. Do not walk off the cliff edge.",
+      "cue": "a pale stone arch with a glowing blue sigil at its centre",
+      "approach_m": 2,
+      "budget_s": 90,
+      "on_fail": "stop",
+      "evidence": { "kind": "prompt", "contains": "开启" }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "pipeline_version": "guide-workflow/1",
+  "purpose": "固定作者攻略的离线生成与校验：只据本地素材，标明出处行号，缺作者 UID 或来源不可信时拒升格。",
+  "evidence_kinds": [
+    "on_site_narration",
+    "video_observation",
+    "route_track"
+  ],
+  "fixed_author_uid": null,
+  "author_registry": {
+    "note": "只有在本地素材明确记录上传者 mid 时才登记；未登记 BVID 的自报 UID 一律不采信。",
+    "by_bvid": {}
+  },
+  "rules": {
+    "require_author_uid": true,
+    "require_trusted_source": true,
+    "require_quote_in_cited_lines": true,
+    "separate_narration_from_observation": true,
+    "require_registry_confirmation": true
+  },
+  "limits": [
+    "本流程不联网、不抓取页面、不核对上传者身份；它只能读本地已存在的文件。",
+    "行号由引文在源文件中实际出现的位置决定，不手填；引文对不上即报错，不静默降级。",
+    "视频口述与画面观察分开记录：口述能给方位和意图，不能给画面证据。"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "route_id": "grinn-npc-short",
+  "region": "新基捷城城区（格林NPC短程）",
+  "source": {
+    "type":"video_visual_reference",
+    "video":"BV1KBxS6DEAC",
+    "analysis":"artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/GUIDE.md#V1-008",
+    "live_game_verified":false,
+    "scope":"distinct NPC interaction route; video frames show approach endpoint and exact conversation prompt, not current-run proof"
+  },
+  "blocks": [
+    {"id":"grinn-start-check","kind":"verify","text":"确认当前城区环境与任务日志匹配；参考起点图为通往格林处的城市平台，目标距离约31m。不得将当前角色坐标当成视频坐标。","cue":"石铺平台、宽阶梯、前方两名NPC","budget_s":20,"evidence":{"kind":"manual","text":"新鲜当前画面由操作者确认与城区参考一致"}},
+    {"id":"grinn-approach","kind":"goto","text":"向格林所在的矮墙/拱桥边缘可见目标靠近；每次移动后重新观察。若参考布局不匹配、角色被遮挡或NPC身份不清，停止。","cue":"穿深色制服的成年男性格林，靠矮墙；旁边有红衣女性斯露德","approach_m":2,"budget_s":45,"evidence":{"kind":"prompt","contains":"格林"}},
+    {"id":"grinn-talk","kind":"interact","text":"只在屏幕明确显示F与‘格林’对话提示时单次交谈；本攻略不包含对话选项选择。","prompt":"F 格林","budget_s":10,"evidence":{"kind":"manual","text":"对话界面出现，操作者确认目标是格林"}}
+  ]
+}

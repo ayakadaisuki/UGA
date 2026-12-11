@@ -1,0 +1,688 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-06T22:00:15+00:00",
+  "scope": "Offline KB/document curation only; no game/desktop/API calls; motor logs expose only action/event/count summaries. BGI raw log was not read; only the now-terminal saved handoff receipt was reviewed after lead confirmed completion.",
+  "prior_lesson_count": 67,
+  "motor_episodes": [
+    {
+      "episode": "game-crystal-02",
+      "path": "artifacts/director-20261207/game-crystal-02/proposal/motor.jsonl",
+      "sha256": "b1c2cc9fa87c2cfb697e3b14e98d1447a6671f96c9c21c6d4dd1512228cd4ff8",
+      "total_rows": 20,
+      "statuses": {
+        "executed": 20
+      },
+      "executed_all_zero": 19,
+      "executed_with_walk": 1,
+      "executed_keys": [
+        "w"
+      ],
+      "batches": [
+        {
+          "line": 1,
+          "observation_index": 0,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 2,
+          "observation_index": 1,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 3,
+          "observation_index": 2,
+          "action_status": "executed",
+          "keys": [
+            "w"
+          ],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 5
+        },
+        {
+          "line": 4,
+          "observation_index": 3,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 5,
+          "observation_index": 4,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 6,
+          "observation_index": 5,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 7,
+          "observation_index": 6,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 8,
+          "observation_index": 7,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 9,
+          "observation_index": 8,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 10,
+          "observation_index": 9,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 11,
+          "observation_index": 10,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 12,
+          "observation_index": 11,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 13,
+          "observation_index": 12,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 14,
+          "observation_index": 13,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 15,
+          "observation_index": 14,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 16,
+          "observation_index": 15,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 17,
+          "observation_index": 16,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 18,
+          "observation_index": 17,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 19,
+          "observation_index": 18,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        },
+        {
+          "line": 20,
+          "observation_index": 19,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": true,
+          "walking_slices": 0
+        }
+      ]
+    },
+    {
+      "episode": "game-crystal-03",
+      "path": "artifacts/director-20261207/game-crystal-03/proposal/motor.jsonl",
+      "sha256": "df37eb21b3ba1729d0ae1d40dfc80b432b9f29125bb88ab657d9582f520465ae",
+      "total_rows": 13,
+      "statuses": {
+        "executed": 12,
+        "interrupted": 1
+      },
+      "executed_all_zero": 0,
+      "executed_with_walk": 11,
+      "executed_keys": [
+        "a",
+        "w"
+      ],
+      "batches": [
+        {
+          "line": 1,
+          "observation_index": 0,
+          "action_status": "executed",
+          "keys": [],
+          "camera_sum": [
+            -35,
+            -20,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 0
+        },
+        {
+          "line": 2,
+          "observation_index": 1,
+          "action_status": "executed",
+          "keys": [
+            "w"
+          ],
+          "camera_sum": [
+            -115,
+            40,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 3
+        },
+        {
+          "line": 3,
+          "observation_index": 2,
+          "action_status": "executed",
+          "keys": [
+            "w"
+          ],
+          "camera_sum": [
+            -80,
+            40,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        },
+        {
+          "line": 4,
+          "observation_index": 3,
+          "action_status": "executed",
+          "keys": [
+            "w"
+          ],
+          "camera_sum": [
+            -140,
+            20,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        },
+        {
+          "line": 5,
+          "observation_index": 4,
+          "action_status": "executed",
+          "keys": [
+            "a",
+            "w"
+          ],
+          "camera_sum": [
+            -165,
+            -5,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        },
+        {
+          "line": 6,
+          "observation_index": 5,
+          "action_status": "executed",
+          "keys": [
+            "a",
+            "w"
+          ],
+          "camera_sum": [
+            10,
+            0,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        },
+        {
+          "line": 7,
+          "observation_index": 6,
+          "action_status": "executed",
+          "keys": [
+            "w"
+          ],
+          "camera_sum": [
+            45,
+            -40,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        },
+        {
+          "line": 8,
+          "observation_index": 7,
+          "action_status": "executed",
+          "keys": [
+            "w"
+          ],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        },
+        {
+          "line": 9,
+          "observation_index": 8,
+          "action_status": "executed",
+          "keys": [
+            "w"
+          ],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        },
+        {
+          "line": 10,
+          "observation_index": 9,
+          "action_status": "executed",
+          "keys": [
+            "a",
+            "w"
+          ],
+          "camera_sum": [
+            0,
+            0,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        },
+        {
+          "line": 11,
+          "observation_index": 10,
+          "action_status": "executed",
+          "keys": [
+            "a",
+            "w"
+          ],
+          "camera_sum": [
+            235,
+            0,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        },
+        {
+          "line": 12,
+          "observation_index": 11,
+          "action_status": "executed",
+          "keys": [
+            "w"
+          ],
+          "camera_sum": [
+            195,
+            -45,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        },
+        {
+          "line": 13,
+          "observation_index": 12,
+          "action_status": "interrupted",
+          "keys": [
+            "space",
+            "w"
+          ],
+          "camera_sum": [
+            30,
+            -15,
+            0
+          ],
+          "all_zero": false,
+          "walking_slices": 6
+        }
+      ]
+    }
+  ],
+  "terminal_bgi": {
+    "source": "artifacts/lumine2-photo-event-20261205/main-ambush-20261207-01.bgi.json",
+    "start_reason": "start_requested_by_main_agent",
+    "toggle_count": 1,
+    "request_source": "main_agent",
+    "model_request_observed": false,
+    "parser_started": true,
+    "parser_stopped": true,
+    "parser_outcome": "error",
+    "task_start_local": "2026-12-07T05:55:32.594+08:00",
+    "task_end_local": "2026-12-07T05:57:35.913+08:00",
+    "elapsed_log_seconds": 123.319,
+    "second_zero_sent": false,
+    "victory_verified": false,
+    "world_quest_complete": false
+  },
+  "visual_reviews": [
+    {
+      "path": "artifacts/director-20261207/game-crystal-03/proposal/after-motor.png",
+      "observed": "实体白台阶、左柱右晶簇窄缺口前；HP19803/20353；未证明穿越晶簇"
+    },
+    {
+      "path": "artifacts/director-20261207/game-gap-look-03/current.png",
+      "observed": "中央上方缺口可见黑蓝金边兽形敌人及红色威胁标；HP19803/20353",
+      "model_description": "proposal decision.evidence称无可见敌人",
+      "main_agent_review": "lead指出活敌，本KB离线看图同见"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-01/current.png",
+      "observed": "任务距离31m、HP6304/20353、左柱约x355,y190红色威胁标；当帧敌人本体被遮",
+      "model_description": "API称3m、无红色来袭方向指示",
+      "main_agent_review": "lead指出31m及红标；本KB离线看图一致"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-03/proposal/direct-evidence/after.png",
+      "observed": "已朝向白色宽台阶与顶部晶簇开口；31m、HP6304/20353；只是镜头恢复"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-up-01/proposal/direct-evidence/after.png",
+      "observed": "已到达任务区域、HP4758/20353；台阶顶左侧开口约x518,y156可见黄头灰身兽形敌人",
+      "model_description": "expected要求HP不下降",
+      "main_agent_review": "lead基于此exact after image创建main_agent请求；本KB核图确认HP下降及敌人局部"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-bgi-01/passive-task-find-relic.png",
+      "observed": "任务文字寻找「圣物」87m、HP4758/20353；支持子目标变化，不单独证明BGI胜利"
+    },
+    {
+      "path": "artifacts/director-20261207/game-post-ambush-01/current.png",
+      "observed": "世界地图处于须弥区域；不能从地图证明角色已传送、已复活或返回晶树"
+    }
+  ],
+  "source_hashes": [
+    {
+      "path": "artifacts/director-20261207/game-ambush-01/current.png",
+      "sha256": "1237b6278e73b885fc5ce1e546f4a8f7c832c31d43d25ea7d0e54e9081feb212"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-01/proposal/proposal.json",
+      "sha256": "c33404b05ea7b4f563c3a3f67f4d5df433fae23e3e9abeec38e5424840087eae"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-02/proposal/proposal.json",
+      "sha256": "fbc77c202f56f5a2103af3906b8860e757e04bd444430f7fd9b9ece36f1f4ef6"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-03/proposal/direct-evidence/after.png",
+      "sha256": "4df8ebc13751e27d09326859227892bfd3d4e253b43862ff49c98ddadd5b5d2b"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-03/proposal/execution.json",
+      "sha256": "b60ec9574fab04fcfe802ce13d856f96d7dd639c7ee75ce393a59f4f4bfe2df5"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-03/proposal/proposal.json",
+      "sha256": "25260a92295ad48d3867bc404536ab7adaf39141a17fa6fa064c647436246e9c"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-bgi-01/main-request.json",
+      "sha256": "c8137e6d89e178030349c9060beb6f6e1b77a9408251c7efcf4ef75a95684c00"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-bgi-01/passive-task-find-relic.png",
+      "sha256": "855b491edbf924cec2bab5cffa44753c01537f3930c3e5df5ccb81c1725f64dc"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-up-01/proposal/direct-evidence/after.png",
+      "sha256": "b3ecf08ac6a5301f5ab748342739c664d6777ed73d04561787a8f76132798fb7"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-up-01/proposal/execution.json",
+      "sha256": "9cb35d7c4fdf0605c05f4fc635153b60a6558e01d208cbde6c22f56958972bd2"
+    },
+    {
+      "path": "artifacts/director-20261207/game-ambush-up-01/proposal/proposal.json",
+      "sha256": "0308ed293b07596e7456b75d727d6e13f136a39cd0abb1f7335a89344d5ef3a9"
+    },
+    {
+      "path": "artifacts/director-20261207/game-crystal-02/proposal/execution.json",
+      "sha256": "25f11acf00ce3898f31e2adac6a6eff31987f4b794abcca7bd3c9578d45e33c8"
+    },
+    {
+      "path": "artifacts/director-20261207/game-crystal-02/proposal/proposal.json",
+      "sha256": "507075fb968b52a1ffee4238c1b94bfb427c6313680468c5dbb2a362ff4eff0f"
+    },
+    {
+      "path": "artifacts/director-20261207/game-crystal-02/proposal/worker.json",
+      "sha256": "e2cb3010ef03d281233b6e55a119b3d373952ed6dc8bee64ac00421d8cc82b9e"
+    },
+    {
+      "path": "artifacts/director-20261207/game-crystal-03/proposal/after-motor.png",
+      "sha256": "327f210e01ea8b2de573dc58298c46e382dc75f26a732960f407bc74d8eb1222"
+    },
+    {
+      "path": "artifacts/director-20261207/game-crystal-03/proposal/execution.json",
+      "sha256": "9596cf5b37b587d2bacc9f2af5732f2c8cfa4a96b7086187457a792cbc976184"
+    },
+    {
+      "path": "artifacts/director-20261207/game-crystal-03/proposal/motor.motor-stop.json",
+      "sha256": "dc7eb8b254ce5b5f92a6b61dd61d6ae23b64f4dfd165080fe2417448610fa94d"
+    },
+    {
+      "path": "artifacts/director-20261207/game-crystal-03/proposal/proposal.json",
+      "sha256": "ea374da3ef2403248b290f00aa7fd97b9118128e7135cfcee92fd7a34e947dce"
+    },
+    {
+      "path": "artifacts/director-20261207/game-crystal-03/proposal/worker.json",
+      "sha256": "058c61975fc2fff7c2871428042daef09d5e7f600dcad9a2df182b7826f4ec42"
+    },
+    {
+      "path": "artifacts/director-20261207/game-crystal-04/proposal/execution.json",
+      "sha256": "550bec1494be5bcad43b69a18e5f44019330886eda842930e26280c350454ef3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-crystal-04/proposal/proposal.json",
+      "sha256": "ea41acea4af0c2c6d109e96b2171a09d2562d12f9407cd4210cb0ddd0a5b3680"
+    },
+    {
+      "path": "artifacts/director-20261207/game-gap-01/proposal/execution.json",
+      "sha256": "1c0113afe6a832dfcd29356f8186aada7df7f050cc6a63af1af9ce40446e4e05"
+    },
+    {
+      "path": "artifacts/director-20261207/game-gap-01/proposal/proposal.json",
+      "sha256": "2b72dbca28d6895e92b1c70a13927313719104d8bb0ec7634f16e50355c1bc26"
+    },
+    {
+      "path": "artifacts/director-20261207/game-gap-look-01/proposal/execution.json",
+      "sha256": "1546e7b39904709c8115e58c256bab8c2bda8d77a80efc5f694b2de75b3548bd"
+    },
+    {
+      "path": "artifacts/director-20261207/game-gap-look-01/proposal/proposal.json",
+      "sha256": "752268631708467f8e51b8515c418300f0c1e016b63251fa0c8b649599fa81a3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-gap-look-02/proposal/execution.json",
+      "sha256": "1df71e4282dd4b1704f5718d6f09a28b263ed25263e5f6a92ae89923664c5ada"
+    },
+    {
+      "path": "artifacts/director-20261207/game-gap-look-02/proposal/proposal.json",
+      "sha256": "c00f2e2e596118bdb14fef28c45f01223f3d4aaa4e15d9f5ef61c489bcfdc778"
+    },
+    {
+      "path": "artifacts/director-20261207/game-gap-look-03/current.png",
+      "sha256": "b6eae668e2383ce62f706a730243351c10220d28d4bbb291fb1cf22c4e071f99"
+    },
+    {
+      "path": "artifacts/director-20261207/game-gap-look-03/proposal/proposal.json",
+      "sha256": "3989784cf7d2f5863b6333863216a110f9625c27a1e8ea5f9c29e36fe5c47d34"
+    },
+    {
+      "path": "artifacts/director-20261207/game-post-ambush-01/current.observation.json",
+      "sha256": "60f759e00987b3896c21da23ab8620986d530fe6c79d9087bb8089bd7bc5634b"
+    },
+    {
+      "path": "artifacts/director-20261207/game-post-ambush-01/current.png",
+      "sha256": "6797a2ac9c48066963c08dffcaf35ff3fc78ebea3a37eb775e33d748fe9ce490"
+    },
+    {
+      "path": "artifacts/director-20261207/integration-tests-07.log",
+      "sha256": "1dca98b6c13fada3a125b4f7af305644670840fa70a997197fae8234211e7b8c"
+    },
+    {
+      "path": "artifacts/lumine2-photo-event-20261205/main-ambush-20261207-01.bgi.json",
+      "sha256": "5c3704dca365353a558aaf493d8a0be79443c7f1fcd7f0e47226cfc525cf3d30"
+    }
+  ]
+}

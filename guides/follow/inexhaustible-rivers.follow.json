@@ -1,0 +1,1701 @@
+{
+  "version": 1,
+  "evidence_scope": "static video references plus reviewed prior-run local captures; none is a current-run verification; image references are navigation/evidence aids, not permission to act",
+  "blocks": {
+    "river-entry-check": {
+      "status": "unverified",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "fresh current frame shows same hall and matching task text"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "stop"
+      ]
+    },
+    "river-water-gap": {
+      "status": "blocked",
+      "missing_reference": "A continuous, reliable landmark sequence from the current shallow-water/large-blue-crystal area to the upper-level entrance. Video V1-030 starts already upstairs; world bearing must not be guessed.",
+      "acceptance": [
+        {
+          "type": "manual",
+          "description": "operator supplies fresh reference frames and identifies a matching entrance"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "stop"
+      ]
+    },
+    "river-upper-corridor": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "arrival only when upper stone corridor landmarks match"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "goto-visible-landmark",
+        "stop"
+      ]
+    },
+    "river-short-stairs": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "arrival on blue-grass platform with collapsed wooden frame, gold-edged door and existing mirror visible"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "goto-visible-landmark",
+        "stop"
+      ]
+    },
+    "river-first-mirror": {
+      "status": "verified-historical",
+      "visual_affordances": [
+        "outgoing-light-ray"
+      ],
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "prompt": "F 使用",
+          "phase": "pre",
+          "object_role": "object",
+          "description": "metal star-shaped reflector with support; do not substitute blue crystal cluster"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "approach-visible-object",
+        "stop"
+      ]
+    },
+    "river-first-use": {
+      "status": "verified-historical",
+      "wake_before_interact": true,
+      "visual_affordances": [
+        "outgoing-light-ray"
+      ],
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "phase": "pre",
+          "prompt": "F 使用",
+          "object_role": "object"
+        },
+        {
+          "type": "device",
+          "phase": "after",
+          "keycap": "Space",
+          "exit_arrow": true,
+          "ordinary_hud_hidden": true
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "single-interaction-if-gated",
+        "stop"
+      ]
+    },
+    "river-first-beam": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "predicate": "reflected-beam",
+          "description": "beam hits blue-white star crystal inside upper pointed arch window and reflects left in that shot"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "adjust-visible-device",
+        "stop"
+      ]
+    },
+    "river-first-exit": {
+      "status": "verified-historical",
+      "acceptance": [
+        {
+          "type": "device",
+          "predicate": "returned-to-world",
+          "action": "exit-visible-device",
+          "ordinary_hud_visible": true
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "exit-visible-device",
+        "stop"
+      ]
+    },
+    "river-blueprint-stairs": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "arrival at the first long-stair foot after the corridor, doorway and short stair; platform arrival is a later block"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "goto-visible-landmark",
+        "stop"
+      ]
+    },
+    "river-blueprint-turn-survey": {
+      "status": "unverified",
+      "acceptance": [
+        {
+          "type": "manual",
+          "description": "fresh view confirms the connected second stair and upper passage before proceeding"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "turn-survey",
+        "stop"
+      ]
+    },
+    "river-blueprint-upper-platform": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "wooden storage platform with crates and existing blue reflector; survey image is navigation-only, not proof of acquisition"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "goto-visible-landmark",
+        "stop"
+      ]
+    },
+    "river-get-blueprint": {
+      "status": "historical-local-only",
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "prompt": "F 获取「临时蓝图」",
+          "object_role": "object",
+          "description": "blue-highlighted existing reflector; red preview is invalid; after-state must show temporary reflector slot, acquisition is not placement"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "interact-only-on-exact-prompt",
+        "stop"
+      ],
+      "evidence_note": "Reviewed prior-run before/after captures show exact F 获取「临时蓝图」 prompt and new yellow 临时 first slot. Input receipt itself is sent_unverified; rely only on the separately reviewed after-image state. Does not prove a copy was placed."
+    },
+    "river-build-mode": {
+      "status": "historical-local-only",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "yellow temporary reflector first slot, 折光机关, 已凝造0/2; acquired blueprint only, no replica placed"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "stop"
+      ],
+      "evidence_note": "Prior-run after image supports build-mode state only; no placement or optical connection is implied."
+    },
+    "river-copy-one-check": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "phase": "pre",
+          "prompt": "F 使用",
+          "object_role": "object",
+          "description": "exact fresh F 使用 plus existing far-stone blue reflector identity; no reconstruction or removal of this protected first copy"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "approach-visible-object",
+        "stop"
+      ],
+      "protected_existing_entity": true,
+      "rebuild_allowed": false
+    },
+    "river-copy-one": {
+      "status": "historical-local-only",
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "phase": "pre",
+          "prompt": "F 使用",
+          "object_role": "object",
+          "description": "exact fresh F 使用 plus existing far-stone blue reflector identity; no reconstruction or removal of this protected first copy"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "approach-visible-object",
+        "stop"
+      ],
+      "evidence_note": "The reviewed survey frame scan-nh0ekw72/burst-1.jpg shows the window crystal lit, a leftward reflected ray, a target marker and Stroud dialogue. This proves only the first-copy local relay/refraction in that frame.",
+      "protected_existing_entity": true,
+      "rebuild_allowed": false
+    },
+    "river-copy-one-use": {
+      "status": "historical-local-only",
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "phase": "pre",
+          "prompt": "F 使用",
+          "object_role": "object",
+          "description": "exact fresh F 使用 plus existing far-stone blue reflector identity; no reconstruction or removal of this protected first copy"
+        },
+        {
+          "type": "device",
+          "phase": "after",
+          "keycap": "Space",
+          "exit_arrow": true,
+          "ordinary_hud_hidden": true
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "single-interaction-if-gated",
+        "stop"
+      ],
+      "evidence_note": "Prior-run F-use record includes fresh exact F 使用 prompt, then Space/exit-arrow device HUD and hidden ordinary HUD. Input receipt alone is not proof; after frame is the device-state evidence.",
+      "protected_existing_entity": true,
+      "rebuild_allowed": false
+    },
+    "river-copy-one-beam": {
+      "status": "historical-local-only",
+      "aim_calibration": {
+        "image": "artifacts/follow-validation-20261210/far-window-aim/follow-i6w9pbx4/001-current.jpg",
+        "anchors": [
+          [
+            0.483,
+            0.34,
+            0.519,
+            0.411
+          ],
+          [
+            0.32,
+            0.4,
+            0.47,
+            0.62
+          ]
+        ],
+        "target": [
+          0.50454545,
+          0.6152968
+        ],
+        "sight": [
+          0.5,
+          0.53767123
+        ],
+        "gain": [
+          0.42,
+          0.42
+        ]
+      },
+      "acceptance": [
+        {
+          "type": "visual",
+          "predicate": "window-relay-response",
+          "description": "first-copy local window relay response requires matched twin-arch socket context and new Stroud speaker/dialogue response; device HUD alone is insufficient and this does not establish the remaining route or quest completion"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "adjust-visible-device",
+        "stop"
+      ],
+      "evidence_note": "Accept only the combined window-relay-response: twin-arch socket context plus newly shown Stroud speaker and success line, with the local incoming/outgoing ray visible. Static Space/device HUD is not emission evidence. Positive exemplars are scan-nh0ekw72/burst-0..3; known non-hit frames are negative and must not satisfy the predicate. Even a positive local relay does not prove quest completion."
+    },
+    "river-copy-one-exit": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "device",
+          "predicate": "returned-to-world",
+          "action": "exit-visible-device",
+          "ordinary_hud_visible": true
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "exit-visible-device",
+        "stop"
+      ]
+    },
+    "river-copy-two-land": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "landed on narrow upper stone platform by wall after roof/ruin crossing"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "glide-only-with-visible-landing",
+        "launch-visible-glide",
+        "stop"
+      ],
+      "evidence_note": "Static 17:03 standing pose provides a destination crop, disjoint foot/stone contact and separate ordinary control crop. Current landing still requires independent fresh consecutive frames; historical status remains reference. 16:53/16:57 and 16:59 descent are navigation-only."
+    },
+    "river-copy-two-check": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "manual",
+          "description": "confirm whether the second reflector entity already exists; never rebuild an existing entity"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "approach-visible-object",
+        "build-if-missing",
+        "stop"
+      ],
+      "construction_policy": {
+        "only_if_missing": true,
+        "requires_external_reviewed_live_permit": true,
+        "max_placements": 1,
+        "existing_entity_or_F_use": "use-existing-never-build",
+        "no_permit": "stop",
+        "unknown_state": "stop",
+        "remove_existing": false
+      },
+      "evidence_note": "build-if-missing is an external handoff class only: no construction without a fresh independent review of absence, valid surface/blueprint and one-use live permit; any existing entity or F 使用 blocks construction. No placement or landing is asserted by these static references."
+    },
+    "river-copy-two-use": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "phase": "pre",
+          "prompt": "F 使用",
+          "object_role": "object",
+          "description": "fresh same-row exact F 使用 and this reflector identity before a single interaction"
+        },
+        {
+          "type": "device",
+          "phase": "after",
+          "keycap": "Space",
+          "exit_arrow": true,
+          "ordinary_hud_hidden": true
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "single-interaction-if-gated",
+        "stop"
+      ]
+    },
+    "river-copy-two-beam": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "predicate": "reflected-beam",
+          "description": "stable relay from second copy mirror to lower-level window crystal; local stage only"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "adjust-visible-device",
+        "stop"
+      ]
+    },
+    "river-copy-two-exit": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "device",
+          "predicate": "returned-to-world",
+          "action": "exit-visible-device",
+          "ordinary_hud_visible": true
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "exit-visible-device",
+        "stop"
+      ]
+    },
+    "river-lower-mirror": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "landed beside lower original reflector; continue only on fresh view and do not replace it"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "glide-only-with-visible-landing",
+        "stop"
+      ],
+      "missing_reference": "No reviewed frame here clearly combines lower-platform foot/stone contact with ordinary ground control: 17:27 is airborne and 17:29 foot contact is not clear enough. Do not substitute the nearby mirror, beam, F prompt or blue glass for landing evidence.",
+      "evidence_note": "Lower landing-contact and ground-control are intentionally absent. Static original-mirror identity is available for later exact-prompt use only after caller independently confirms actual landing."
+    },
+    "river-lower-use": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "phase": "pre",
+          "prompt": "F 使用",
+          "object_role": "object",
+          "description": "fresh same-row exact F 使用 and this reflector identity before a single interaction"
+        },
+        {
+          "type": "device",
+          "phase": "after",
+          "keycap": "Space",
+          "exit_arrow": true,
+          "ordinary_hud_hidden": true
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "single-interaction-if-gated",
+        "stop"
+      ]
+    },
+    "river-lower-beam": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "central seat receives endpoint beam and objective changes to guardian battle; relay is not quest completion"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "adjust-visible-device",
+        "stop"
+      ]
+    },
+    "river-lower-exit": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "device",
+          "predicate": "returned-to-world",
+          "action": "exit-visible-device",
+          "ordinary_hud_visible": true
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "exit-visible-device",
+        "stop"
+      ]
+    },
+    "river-combat-handoff": {
+      "status": "handoff",
+      "acceptance": [
+        {
+          "type": "manual",
+          "description": "external battle tool or operator confirms battle actually ended and objective advanced"
+        }
+      ],
+      "available_actions": [
+        "handoff-battle",
+        "observe",
+        "stop"
+      ]
+    },
+    "river-relic-approach": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "prompt": "F 拾取",
+          "object_role": "crystal-relic",
+          "phase": "pre"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "approach-visible-object",
+        "stop"
+      ]
+    },
+    "river-relic-pickup": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "prompt": "F 拾取",
+          "phase": "pre",
+          "object_role": "crystal-relic"
+        },
+        {
+          "type": "visual",
+          "description": "relic disappears and item card names 树心的棱晶"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "interact-only-on-exact-prompt",
+        "stop"
+      ]
+    },
+    "river-leave-ruins": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "fresh scene shows outside the ruin with crystal tree visible and objective updated"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "goto-visible-landmark",
+        "stop"
+      ]
+    },
+    "river-return-tree": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "white-root opening and interior route visible"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "goto-visible-landmark",
+        "stop"
+      ]
+    },
+    "river-tree-pedestal": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "prompt+object",
+          "prompt": "F 使用",
+          "phase": "pre",
+          "object_role": "tree-core-pedestal"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "approach-visible-object",
+        "stop"
+      ]
+    },
+    "river-return-relic": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "manual",
+          "description": "confirmation explicitly says 树心的棱晶×1 is consumed to replace the crystal-tree core; do not confirm on mismatch"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "handoff-confirmation",
+        "stop"
+      ]
+    },
+    "river-follow-stream": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "objective changes to 沿着水流的方向前行 and fresh frame shows lower riverbank"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "glide-only-with-visible-landing",
+        "stop"
+      ],
+      "missing_reference": "No reviewed independent foot/stone contact plus ordinary ground-control templates supplied for this lower-riverbank glide. Objective-change video alone is insufficient for landing."
+    },
+    "river-current-device": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "visual",
+          "description": "green-core water-current device and actual stream-traversal prompt/state; unknown control key is not guessed"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "goto-visible-landmark",
+        "handoff-unknown-device",
+        "stop"
+      ]
+    },
+    "river-current-handoff": {
+      "status": "handoff",
+      "acceptance": [
+        {
+          "type": "manual",
+          "description": "operator confirms actual water-current traversal, cutscene end, return-to-city objective and restored HUD"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "handoff-unknown-device",
+        "stop"
+      ]
+    },
+    "river-city-return": {
+      "status": "unverified",
+      "acceptance": [
+        {
+          "type": "manual",
+          "description": "fresh city frame confirms ordinary HUD and objective to return to Xinjie City; map teleport is caller-owned"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "handoff-navigation",
+        "stop"
+      ]
+    },
+    "river-quest-completion": {
+      "status": "reference",
+      "acceptance": [
+        {
+          "type": "quest-completion",
+          "title": "不可使一切江河干涸",
+          "text": "任务完成",
+          "color": "green",
+          "description": "same fresh frame must show exact title and green completion; absent matching template, hand off for manual verification; a beam/relay or reward-claim affordance is insufficient"
+        }
+      ],
+      "available_actions": [
+        "observe",
+        "handoff-if-no-green-completion",
+        "stop"
+      ]
+    }
+  },
+  "references": {
+    "river-upper-corridor": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0953000.jpg",
+        "timestamp": "15:53",
+        "role": "arrival",
+        "roi_norm": [
+          0.39,
+          0.28,
+          0.7,
+          0.48
+        ],
+        "note": "Static video reference: stone corridor ahead and short stair at its end; white beam crosses corridor. Image matching only.",
+        "coordinate_scope": "reference-image-only"
+      }
+    ],
+    "river-short-stairs": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0957000.jpg",
+        "timestamp": "15:57",
+        "role": "arrival",
+        "roi_norm": [
+          0.38,
+          0.31,
+          0.64,
+          0.53
+        ],
+        "note": "Static video frame: short stair and original star mirror before platform.",
+        "coordinate_scope": "reference-image-only"
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0959000.jpg",
+        "timestamp": "15:59",
+        "role": "arrival",
+        "roi_norm": [
+          0.46,
+          0.19,
+          0.68,
+          0.39
+        ],
+        "note": "Static video arrival state: mirror on upper landing, blue grass, gold-edged door behind.",
+        "coordinate_scope": "reference-image-only"
+      },
+      {
+        "image": "artifacts/follow-validation-20261210/surveys/scan-htfw16xq/02.jpg",
+        "role": "navigation-aid",
+        "scope": "current-run-survey-only",
+        "note": "Survey/navigation image of the cross-beam and far stone-area view; not historical success or evidence of a correctly placed/connected mirror."
+      }
+    ],
+    "river-first-mirror": [
+      {
+        "image": "artifacts/director-20261207/video-collector-01/plan/external-result-evidence/before.png",
+        "timestamp": "historical controlled pre-F",
+        "role": "object",
+        "roi_norm": [
+          0.21,
+          0.32,
+          0.368,
+          0.721
+        ],
+        "coordinate_scope": "reference-image-only",
+        "verification": "verified-historical",
+        "note": "Close-range object reference from controlled single-F trial; not a current-run result."
+      },
+      {
+        "image": "data/follow-hud/reflector-front-2m.jpg",
+        "timestamp": "current verified 2m angle",
+        "role": "reflector-support",
+        "roi_norm": [
+          0.553247,
+          0.554795,
+          0.611039,
+          0.660959
+        ],
+        "coordinate_scope": "reference-image-only",
+        "verification": "verified-historical",
+        "note": "Metal lower support only; combine with fresh live beam and exact prompt. Not a completion signal."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0959000.jpg",
+        "timestamp": "15:59",
+        "role": "object",
+        "roi_norm": [
+          0.473,
+          0.218,
+          0.518,
+          0.346
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Tight object reference normalized to this 1920x1080 image, never live input."
+      }
+    ],
+    "river-first-use": [
+      {
+        "image": "artifacts/director-20261207/video-collector-01/plan/external-result-evidence/before.png",
+        "timestamp": "historical controlled pre-F",
+        "role": "object",
+        "roi_norm": [
+          0.21,
+          0.32,
+          0.368,
+          0.721
+        ],
+        "coordinate_scope": "reference-image-only",
+        "verification": "verified-historical",
+        "note": "Same close-range object, pre-interaction only."
+      },
+      {
+        "image": "data/follow-hud/reflector-front-2m.jpg",
+        "timestamp": "current verified 2m angle",
+        "role": "reflector-support",
+        "roi_norm": [
+          0.553247,
+          0.554795,
+          0.611039,
+          0.660959
+        ],
+        "coordinate_scope": "reference-image-only",
+        "verification": "verified-historical",
+        "note": "Metal lower support only; not a completion signal."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0961000.jpg",
+        "timestamp": "16:01",
+        "role": "object",
+        "roi_norm": [
+          0.459,
+          0.802,
+          0.577,
+          1.0
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Mirror body in device view; bottom cropped by source frame."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0961000.jpg",
+        "timestamp": "16:01",
+        "role": "device",
+        "roi_norm": [
+          0.921,
+          0.94,
+          0.994,
+          0.999
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Space keycap and exit indicator; whole frame also shows ordinary HUD removed."
+      }
+    ],
+    "river-first-beam": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0965000.jpg",
+        "timestamp": "16:05",
+        "role": "arrival-object",
+        "roi_norm": [
+          0.471,
+          0.468,
+          0.529,
+          0.6
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Struck blue-white crystal inside upper pointed window, not lower pillar."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0965000.jpg",
+        "timestamp": "16:05",
+        "role": "arrival",
+        "roi_norm": [
+          0.06,
+          0.34,
+          0.58,
+          0.75
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Visible leftward return beam in static video device view; verify whole scene too."
+      }
+    ],
+    "river-blueprint-stairs": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0973000.jpg",
+        "timestamp": "16:13",
+        "role": "arrival",
+        "roi_norm": [
+          0.39,
+          0.27,
+          0.72,
+          0.62
+        ],
+        "note": "Static corridor/doorway approach to short stairs before the first long stair; the wooden platform is a later block.",
+        "coordinate_scope": "reference-image-only"
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0977000.jpg",
+        "timestamp": "16:17",
+        "role": "arrival",
+        "roi_norm": [
+          0.36,
+          0.36,
+          0.68,
+          0.82
+        ],
+        "note": "Static view going up short stairs into the doorway; not proof of reaching the later upper storage platform.",
+        "coordinate_scope": "reference-image-only"
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0979000.jpg",
+        "timestamp": "16:19",
+        "role": "arrival",
+        "roi_norm": [
+          0.29,
+          0.2,
+          0.64,
+          0.8
+        ],
+        "note": "Static beginning of the first longer stair; continue only with fresh matching landmarks.",
+        "coordinate_scope": "reference-image-only"
+      },
+      {
+        "image": "artifacts/follow-validation-20261210/surveys/scan-yumymw80/06.jpg",
+        "role": "navigation-aid",
+        "scope": "current-run-survey-only",
+        "note": "Survey image shows stair turn and arch for navigation only; not historical success."
+      }
+    ],
+    "river-blueprint-turn-survey": [
+      {
+        "image": "artifacts/follow-validation-20261210/surveys/scan-yumymw80/06.jpg",
+        "role": "navigation-aid",
+        "scope": "current-run-survey-only",
+        "note": "Survey aid for turn/second stair/upper entrance; not a historical success frame."
+      }
+    ],
+    "river-blueprint-upper-platform": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0983000.jpg",
+        "timestamp": "16:23",
+        "role": "arrival",
+        "roi_norm": [
+          0.333,
+          0.17,
+          0.73,
+          0.64
+        ],
+        "note": "Static video platform arrival reference.",
+        "coordinate_scope": "reference-image-only"
+      },
+      {
+        "image": "artifacts/follow-validation-20261210/surveys/scan-htfw16xq/02.jpg",
+        "role": "navigation-aid",
+        "scope": "current-run-survey-only",
+        "note": "Survey image helps orient toward the far platform; not proof of reaching it or obtaining a blueprint."
+      }
+    ],
+    "river-get-blueprint": [
+      {
+        "image": "artifacts/follow-validation-20261210/blueprint-get/single-tlkyqs4t/before.jpg",
+        "role": "prompt",
+        "scope": "reviewed-prior-run-capture",
+        "roi_norm": [
+          0.57,
+          0.47,
+          0.76,
+          0.55
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Exact F 获取「临时蓝图」 visible on original blue-highlighted reflector; red preview is invalid. Screen-level pre-state only."
+      },
+      {
+        "image": "artifacts/follow-validation-20261210/blueprint-get/single-tlkyqs4t/after.jpg",
+        "role": "object",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Reviewed after-state: yellow 临时 first slot, 折光机关 and 已凝造0/2. Acquisition/build-mode evidence only; no replica placed. Input receipt was sent_unverified."
+      }
+    ],
+    "river-build-mode": [
+      {
+        "image": "artifacts/follow-validation-20261210/blueprint-get/single-tlkyqs4t/after.jpg",
+        "role": "device",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Temporary blueprint first slot and 0/2 only; does not prove placement."
+      }
+    ],
+    "river-copy-one-check": [
+      {
+        "image": "artifacts/follow-validation-20261210/far-relay-run/follow-c62fjgi9/005-current.jpg",
+        "roi_norm": [
+          0.455,
+          0.086,
+          0.779,
+          0.405
+        ],
+        "role": "object",
+        "note": "独立实拍远石上的这一台复制镜；只匹配物体，不取截图坐标控制。",
+        "coordinate_scope": "reference-image-only",
+        "scope": "reviewed-prior-run-capture"
+      },
+      {
+        "role": "prompt-key",
+        "text": "F",
+        "image": "artifacts/follow-validation-20261210/far-relay-run/follow-c62fjgi9/005-current.jpg",
+        "roi_norm": [
+          0.5727272727272728,
+          0.4851598173515982,
+          0.5915584415584415,
+          0.5136986301369864
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "reviewed-prior-run-capture"
+      },
+      {
+        "image": "artifacts/follow-validation-20261210/placements/river-far-stone-build-788qkc6g/after.jpg",
+        "role": "arrival-object",
+        "scope": "reviewed-prior-run-capture",
+        "roi_norm": [
+          0.42,
+          0.18,
+          0.73,
+          0.53
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Far-stone reflector/support and beam landing vicinity. Use only to recognize the location and support spot; original mirror must remain. Receipt was sent_unverified and frame alone does not certify 3D optical connection."
+      },
+      {
+        "image": "artifacts/follow-validation-20261210/surveys/scan-htfw16xq/02.jpg",
+        "role": "navigation-aid",
+        "scope": "current-run-survey-only",
+        "note": "Navigation aid for far-stone area; projection overlap is not optical connection evidence."
+      }
+    ],
+    "river-copy-one": [
+      {
+        "image": "artifacts/follow-validation-20261210/far-relay-run/follow-c62fjgi9/005-current.jpg",
+        "roi_norm": [
+          0.455,
+          0.086,
+          0.779,
+          0.405
+        ],
+        "role": "object",
+        "note": "独立实拍远石上的这一台复制镜；只匹配物体，不取截图坐标控制。",
+        "coordinate_scope": "reference-image-only",
+        "scope": "reviewed-prior-run-capture"
+      },
+      {
+        "role": "prompt-key",
+        "text": "F",
+        "image": "artifacts/follow-validation-20261210/far-relay-run/follow-c62fjgi9/005-current.jpg",
+        "roi_norm": [
+          0.5727272727272728,
+          0.4851598173515982,
+          0.5915584415584415,
+          0.5136986301369864
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "reviewed-prior-run-capture"
+      },
+      {
+        "image": "artifacts/follow-validation-20261210/far-relay-run/follow-9xew6oud/003-current.jpg",
+        "role": "prompt",
+        "scope": "reviewed-prior-run-capture",
+        "roi_norm": [
+          0.56,
+          0.47,
+          0.77,
+          0.56
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Fresh F 使用 beside the existing far-stone blue reflector in prior run; image evidence only, do not place a duplicate."
+      },
+      {
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-1.jpg",
+        "role": "arrival",
+        "scope": "reviewed-prior-run-capture",
+        "roi_norm": [
+          0.16,
+          0.48,
+          0.6,
+          0.72
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "First-copy local relay: beam reaches window crystal and visibly refracts left; target marker/dialogue are contextual. Does not prove later mirrors, battle, relic, or quest completion."
+      }
+    ],
+    "river-copy-one-use": [
+      {
+        "image": "artifacts/follow-validation-20261210/far-relay-run/follow-c62fjgi9/005-current.jpg",
+        "roi_norm": [
+          0.455,
+          0.086,
+          0.779,
+          0.405
+        ],
+        "role": "object",
+        "note": "独立实拍远石上的这一台复制镜；只匹配物体，不取截图坐标控制。",
+        "coordinate_scope": "reference-image-only",
+        "scope": "reviewed-prior-run-capture"
+      },
+      {
+        "role": "prompt-key",
+        "text": "F",
+        "image": "artifacts/follow-validation-20261210/far-relay-run/follow-c62fjgi9/005-current.jpg",
+        "roi_norm": [
+          0.5727272727272728,
+          0.4851598173515982,
+          0.5915584415584415,
+          0.5136986301369864
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "reviewed-prior-run-capture"
+      },
+      {
+        "image": "artifacts/follow-validation-20261210/far-relay-run/follow-9xew6oud/003-current.jpg",
+        "role": "prompt",
+        "scope": "reviewed-prior-run-capture",
+        "roi_norm": [
+          0.56,
+          0.47,
+          0.77,
+          0.56
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Prior-run exact F 使用 prompt by existing far-stone reflector."
+      },
+      {
+        "image": "artifacts/follow-validation-20261210/far-relay-run/follow-9xew6oud/007-current.jpg",
+        "role": "device",
+        "scope": "reviewed-prior-run-capture",
+        "roi_norm": [
+          0.91,
+          0.88,
+          0.99,
+          0.99
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Device view shows Space/exit arrow and ordinary HUD hidden; after frame, not input receipt, supports entering device mode."
+      }
+    ],
+    "river-copy-one-beam": [
+      {
+        "role": "socket-context",
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1003000.jpg",
+        "roi_norm": [
+          0.462,
+          0.321,
+          0.561,
+          0.573
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Static twin-arch window/socket context for the local window-relay-response predicate."
+      },
+      {
+        "role": "success-speaker",
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1003000.jpg",
+        "roi_norm": [
+          0.475,
+          0.766,
+          0.524,
+          0.799
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Static 斯露德 speaker crop; use together with socket context and success line, never device HUD alone."
+      },
+      {
+        "role": "success-line",
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1003000.jpg",
+        "roi_norm": [
+          0.289,
+          0.815,
+          0.377,
+          0.84
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Static 还真是复杂啊 dialogue-start crop. Local relay response only; no quest completion implication."
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-0.jpg",
+        "roi_norm": [
+          0.43,
+          0.35,
+          0.59,
+          0.63
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the twin-arch socket context; not a live coordinate.",
+        "evidence_role": "socket-context"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-0.jpg",
+        "roi_norm": [
+          0.45,
+          0.76,
+          0.54,
+          0.82
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the speaker crop; independently pair with the dialogue-line and socket-context templates.",
+        "evidence_role": "success-speaker"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-0.jpg",
+        "roi_norm": [
+          0.26,
+          0.79,
+          0.76,
+          0.86
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the new Stroud dialogue line. The matched response is local-stage evidence only.",
+        "evidence_role": "success-line"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-1.jpg",
+        "roi_norm": [
+          0.43,
+          0.35,
+          0.59,
+          0.63
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the twin-arch socket context; not a live coordinate.",
+        "evidence_role": "socket-context"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-1.jpg",
+        "roi_norm": [
+          0.45,
+          0.76,
+          0.54,
+          0.82
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the speaker crop; independently pair with the dialogue-line and socket-context templates.",
+        "evidence_role": "success-speaker"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-1.jpg",
+        "roi_norm": [
+          0.26,
+          0.79,
+          0.76,
+          0.86
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the new Stroud dialogue line. The matched response is local-stage evidence only.",
+        "evidence_role": "success-line"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-2.jpg",
+        "roi_norm": [
+          0.43,
+          0.35,
+          0.59,
+          0.63
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the twin-arch socket context; not a live coordinate.",
+        "evidence_role": "socket-context"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-2.jpg",
+        "roi_norm": [
+          0.45,
+          0.76,
+          0.54,
+          0.82
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the speaker crop; independently pair with the dialogue-line and socket-context templates.",
+        "evidence_role": "success-speaker"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-2.jpg",
+        "roi_norm": [
+          0.26,
+          0.79,
+          0.76,
+          0.86
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the new Stroud dialogue line. The matched response is local-stage evidence only.",
+        "evidence_role": "success-line"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-3.jpg",
+        "roi_norm": [
+          0.43,
+          0.35,
+          0.59,
+          0.63
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the twin-arch socket context; not a live coordinate.",
+        "evidence_role": "socket-context"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-3.jpg",
+        "roi_norm": [
+          0.45,
+          0.76,
+          0.54,
+          0.82
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the speaker crop; independently pair with the dialogue-line and socket-context templates.",
+        "evidence_role": "success-speaker"
+      },
+      {
+        "role": "positive-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-3.jpg",
+        "roi_norm": [
+          0.26,
+          0.79,
+          0.76,
+          0.86
+        ],
+        "coordinate_scope": "reference-image-only",
+        "match": "positive",
+        "scope": "reviewed-prior-run-capture",
+        "note": "Positive prior-run frame matching the new Stroud dialogue line. The matched response is local-stage evidence only.",
+        "evidence_role": "success-line"
+      },
+      {
+        "role": "negative-example",
+        "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/00.jpg",
+        "scope": "reviewed-prior-run-capture",
+        "match": "negative",
+        "note": "Known pre-hit frame: beam is above the window receiver, no new Stroud line; device HUD is not relay evidence."
+      }
+    ],
+    "river-copy-one-exit": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1005000.jpg",
+        "timestamp": "16:45",
+        "role": "device",
+        "note": "Static video shows ordinary HUD restored after first-copy relay; not a current-run exit proof."
+      }
+    ],
+    "river-copy-two-land": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1017000.jpg",
+        "timestamp": "16:57",
+        "role": "navigation-reference",
+        "roi_norm": [
+          0.32,
+          0.28,
+          0.68,
+          0.78
+        ],
+        "note": "Static airborne/descending route view only; not grounded arrival, contact, or ordinary-control evidence.",
+        "coordinate_scope": "reference-image-only"
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1023000.jpg",
+        "role": "arrival",
+        "roi_norm": [
+          0.575,
+          0.23,
+          0.825,
+          0.43
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "static-video-only",
+        "note": "Grounded static 17:03 view: separate stone floor joints and platform edge, clear of character/feet/HUD. Requires independent contact and control checks."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1023000.jpg",
+        "role": "landing-contact",
+        "roi_norm": [
+          0.473,
+          0.695,
+          0.52,
+          0.79
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "static-video-only",
+        "note": "Static 17:03 boots visibly meeting the wall-side stone floor; crop includes foot/stone junction. One historical frame is not a fresh two-frame landing witness."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1023000.jpg",
+        "role": "ground-control",
+        "roi_norm": [
+          0.875,
+          0.948,
+          0.894,
+          0.978
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "static-video-only",
+        "note": "Separate bright ordinary E control keycap in the grounded static 17:03 frame; no wing glyph. Must be combined with floor and contact, never alone."
+      }
+    ],
+    "river-copy-two-check": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1023000.jpg",
+        "role": "object",
+        "roi_norm": [
+          0.06,
+          0.625,
+          0.36,
+          0.85
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "static-video-only",
+        "note": "Second copy reflector solid lower body/base; excludes enlarged minimap and quest HUD above it. Static identity only, not live progress."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1029000.jpg",
+        "role": "object",
+        "roi_norm": [
+          0.08,
+          0.7,
+          0.36,
+          0.85
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "static-video-only",
+        "note": "Second copy reflector lower base from a second visible pre-F angle; excludes task marker and HUD. Static identity only."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1023000.jpg",
+        "timestamp": "17:03",
+        "role": "arrival-object",
+        "roi_norm": [
+          0.06,
+          0.625,
+          0.36,
+          0.85
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "static-video-only",
+        "note": "Second reflector solid body/base only; recognition only, never rebuild an existing entity. Excludes HUD and interaction prompt."
+      }
+    ],
+    "river-copy-two-use": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1023000.jpg",
+        "role": "object",
+        "roi_norm": [
+          0.06,
+          0.625,
+          0.36,
+          0.85
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "static-video-only",
+        "note": "Second copy reflector solid lower body/base; excludes enlarged minimap and quest HUD above it. Static identity only, not live progress."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1029000.jpg",
+        "role": "object",
+        "roi_norm": [
+          0.08,
+          0.7,
+          0.36,
+          0.85
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "static-video-only",
+        "note": "Second copy reflector lower base from a second visible pre-F angle; excludes task marker and HUD. Static identity only."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1023000.jpg",
+        "timestamp": "17:03",
+        "role": "prompt",
+        "note": "Static video F-use prompt; require exact fresh live prompt."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1031000.jpg",
+        "timestamp": "17:11",
+        "role": "device",
+        "note": "Static video device view with Space exit indicator; ordinary HUD hidden."
+      }
+    ],
+    "river-copy-two-beam": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1041000.jpg",
+        "timestamp": "17:21",
+        "role": "arrival",
+        "roi_norm": [
+          0.56,
+          0.19,
+          0.9,
+          0.4
+        ],
+        "note": "Static video lower relay crystal and beam; local stage only.",
+        "coordinate_scope": "reference-image-only"
+      }
+    ],
+    "river-copy-two-exit": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1043000.jpg",
+        "timestamp": "17:23",
+        "role": "device",
+        "note": "Static video after relay; fresh ordinary HUD/exit state required."
+      }
+    ],
+    "river-lower-mirror": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1049000.jpg",
+        "timestamp": "17:29",
+        "role": "navigation-reference",
+        "roi_norm": [
+          0.15,
+          0.48,
+          0.41,
+          0.84
+        ],
+        "note": "Original lower mirror vicinity only; crop is not verified foot contact and cannot certify landing.",
+        "coordinate_scope": "reference-image-only"
+      }
+    ],
+    "river-lower-use": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1049000.jpg",
+        "role": "object",
+        "roi_norm": [
+          0.375,
+          0.085,
+          0.63,
+          0.405
+        ],
+        "coordinate_scope": "reference-image-only",
+        "scope": "static-video-only",
+        "note": "Original lower reflector metal arms and star crystal; excludes the character, prompt and blue-glass window. Static identity only; preserve original entity."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1049000.jpg",
+        "timestamp": "17:29",
+        "role": "prompt",
+        "note": "Static F-use view of original lower mirror; require exact fresh prompt."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1051000.jpg",
+        "timestamp": "17:31",
+        "role": "device",
+        "note": "Static device view and Space exit indication."
+      }
+    ],
+    "river-lower-beam": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1053000.jpg",
+        "timestamp": "17:33",
+        "role": "arrival",
+        "note": "Static final optical relay toward central seat; only expect objective transition to battle, not quest completion."
+      }
+    ],
+    "river-combat-handoff": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1057000.jpg",
+        "timestamp": "17:37",
+        "role": "quest-objective",
+        "note": "Static video cuts past combat; not proof of current battle completion."
+      }
+    ],
+    "river-relic-pickup": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_1063000.jpg",
+        "timestamp": "17:43",
+        "role": "prompt",
+        "note": "Static F-pickup prompt at pedestal; next frame should verify disappearance/item card."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1066000.jpg",
+        "timestamp": "17:46",
+        "role": "quest-objective",
+        "note": "Static item/quest transition reference after pickup; require live confirmation."
+      }
+    ],
+    "river-leave-ruins": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1078000.jpg",
+        "timestamp": "17:58",
+        "role": "arrival",
+        "note": "Static video water-channel route toward cave exit."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1087000.jpg",
+        "timestamp": "18:07",
+        "role": "arrival",
+        "note": "Static exit view with crystal tree visible."
+      }
+    ],
+    "river-return-tree": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1099000.jpg",
+        "timestamp": "18:19",
+        "role": "arrival",
+        "note": "Static white-root opening reference; do not infer world bearing."
+      }
+    ],
+    "river-tree-pedestal": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1111000.jpg",
+        "timestamp": "18:31",
+        "role": "arrival-object",
+        "note": "Static task marker/pedestal approach reference; no confirmation action inferred."
+      }
+    ],
+    "river-return-relic": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1114000.jpg",
+        "timestamp": "18:34",
+        "role": "confirmation-dialog",
+        "roi_norm": [
+          0.26,
+          0.23,
+          0.75,
+          0.77
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Static confirmation explicitly shows 树心的棱晶 1/1 and replacing crystal-tree core; must inspect fresh dialog and obtain authorization before consumption."
+      }
+    ],
+    "river-follow-stream": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1120000.jpg",
+        "timestamp": "18:40",
+        "role": "quest-objective",
+        "note": "Static task changes to 沿着水流的方向前行; route aid only."
+      }
+    ],
+    "river-current-device": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1159000.jpg",
+        "timestamp": "19:19",
+        "role": "arrival-object",
+        "note": "Static view of green-core water-current device; interaction key unreadable/unknown and must not be guessed."
+      }
+    ],
+    "river-current-handoff": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1162000.jpg",
+        "timestamp": "19:22",
+        "role": "device",
+        "note": "Static video shows water-current travel view; fresh live traversal and post-cutscene objective must be confirmed."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1180000.jpg",
+        "timestamp": "19:40",
+        "role": "quest-objective",
+        "note": "Static post-cutscene return-to-city objective; not current-run confirmation."
+      }
+    ],
+    "river-city-return": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1192000.jpg",
+        "timestamp": "19:52",
+        "role": "arrival",
+        "note": "Static video city arrival; map teleport belongs to caller and current HUD/objective must be checked."
+      }
+    ],
+    "river-quest-completion": [
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1198000.jpg",
+        "timestamp": "19:58",
+        "role": "quest-title",
+        "roi_norm": [
+          0.042708,
+          0.22963,
+          0.15625,
+          0.257407
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Static video exact title/green completion reference, not current-run proof."
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1198000.jpg",
+        "timestamp": "19:58",
+        "role": "quest-completion",
+        "roi_norm": [
+          0.042708,
+          0.264815,
+          0.104167,
+          0.291667
+        ],
+        "coordinate_scope": "reference-image-only",
+        "note": "Green 任务完成 template; exact quest title must also match on the same fresh frame. Reward is only shown claimable, not claimed."
+      }
+    ]
+  }
+}

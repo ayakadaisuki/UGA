@@ -1,0 +1,89 @@
+{
+  "key-f-native-876": {"source":"artifacts/follow-validation-20261210/far-relay-run/follow-c62fjgi9/005-current.jpg","source_sha256":"296cbde33e92a7c9251131a7fe57e9b080f8df6a69603b96ca93e39fd67ac635","source_size":[1540,876],"crop_px":[882,425,911,450]},
+  "space-native-876": {"source":"artifacts/follow-validation-20261210/far-relay-run/follow-9xew6oud/031-current.jpg","source_sha256":"809c8f5dd176728bcbb036bad48bbf2d0eec6976ea8b8e1f3e2db9c8958d4ebd","source_size":[1540,876],"crop_px":[1436,834,1483,850]},
+  "exit-native-876": {"source":"artifacts/follow-validation-20261210/far-relay-run/follow-9xew6oud/031-current.jpg","source_sha256":"809c8f5dd176728bcbb036bad48bbf2d0eec6976ea8b8e1f3e2db9c8958d4ebd","source_size":[1540,876],"crop_px":[1441,790,1478,820]},
+  "use": {
+    "source": "artifacts/director-20261207/video-collector-01/plan/external-result-evidence/before.png",
+    "source_sha256": "470157daacb68d6c66eca0a40f305fe05f6ac85355be414842986620caacc5fe",
+    "source_size": [
+      1280,
+      720
+    ],
+    "crop_px": [
+      778,
+      344,
+      856,
+      376
+    ]
+  },
+  "key-f": {
+    "source": "artifacts/director-20261207/video-collector-01/plan/external-result-evidence/before.png",
+    "source_sha256": "470157daacb68d6c66eca0a40f305fe05f6ac85355be414842986620caacc5fe",
+    "source_size": [
+      1280,
+      720
+    ],
+    "crop_px": [
+      732,
+      348,
+      761,
+      371
+    ]
+  },
+  "device-arrow": {
+    "source": "artifacts/director-20261207/video-collector-01/plan/external-result-evidence/after.png",
+    "source_sha256": "aa0dac602adcc39ee12cadcbf8dafaddb5f5f7ad94f354f872917a21e135500c",
+    "source_size": [
+      1280,
+      720
+    ],
+    "crop_px": [
+      1196,
+      648,
+      1233,
+      678
+    ]
+  },
+  "key-space": {
+    "source": "artifacts/director-20261207/video-collector-01/plan/external-result-evidence/after.png",
+    "source_sha256": "aa0dac602adcc39ee12cadcbf8dafaddb5f5f7ad94f354f872917a21e135500c",
+    "source_size": [
+      1280,
+      720
+    ],
+    "crop_px": [
+      1191,
+      684,
+      1235,
+      702
+    ]
+  },
+  "label-use": {
+    "source": "artifacts/director-20261207/video-collector-01/plan/external-result-evidence/before.png",
+    "source_sha256": "470157daacb68d6c66eca0a40f305fe05f6ac85355be414842986620caacc5fe",
+    "source_size": [
+      1280,
+      720
+    ],
+    "crop_px": [
+      815,
+      348,
+      856,
+      373
+    ]
+  },
+  "complete-green": {
+    "source": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/finale_1198000.jpg",
+    "source_sha256": "0de1cd83fe1f4529fd7b732c370cc6cc2e418f9d00db62e7c64f5a9954f43bfd",
+    "source_size": [
+      1920,
+      1080
+    ],
+    "crop_px": [
+      78,
+      286,
+      198,
+      318
+    ]
+  }
+}

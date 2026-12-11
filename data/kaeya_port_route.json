@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "kaeya-port-opening",
+  "task": "与凯亚对话",
+  "hint_en": "First follow the golden sparkles on the ground, not the floating diamond. If the view matches the 157 m Port Ormos start (wooden steps on the left), the trail bends ahead-right. By the produce stall, take broad steps into the stage plaza by yellow flowers. At the shore plaza, follow the bend onto the linked boardwalk; do not descend to shore grass. 'Higher 12 m' means a different level: backtrack to paving and take connected stairs. If dots fade, scan from safe ground. Don't cut through water, onto ships, or over railings. Interact only if the prompt names Kaeya; confirm his dialogue.",
+  "hint_zh": "先沿地面的金色星点走，不要直追悬空菱形。若画面与奥摩斯港 157 米起点吻合（左侧木台阶），星点沿小路弯向右前方。在水果摊侧石铺路，沿星点上宽石阶到黄花花坛和小戏台所在的广场。到海边广场时，沿星点拐上与石路连通的木栈道，不下到水边草地。若显示「高处 12m」则不是同层，退回铺装路，找连通的台阶。星点消失就从安全地面环视，不下水抄近路、不登船、不跨栏。只在交互提示写着「凯亚」时交互，以出现凯亚对白为准。",
+  "sources": {
+    "current_start": {
+      "kind": "local_frame",
+      "date": "2026-11-30",
+      "path": "artifacts/kaeya-round7/start-observe/pilot-vaem4mok/before.png",
+      "evidence_zh": "round7 脱敏起点：任务 157 米，左侧是民居木台阶和悬空菱形，近处金色星点沿两座木屋之间的地面小路弯向右前方。右前方只适用于该画面，不是固定方位。"
+    },
+    "recorded_walkthroughs": {
+      "kind": "local_guide",
+      "path": "docs/kaeya_hangout.md",
+      "section": "L47-L52",
+      "game_version": "3.8",
+      "recorded_on": "2026-11-29",
+      "evidence_zh": "本地汇编记录游侠网、九游攻略的节点「他乡友」及奥摩斯港；本次已在浏览器复核九游步骤，首次与凯亚对话和随后跟随是分开的，文中没有 NPC 精确站位或可走路径。"
+    },
+    "opening_location": {
+      "kind": "local_guide_data",
+      "path": "data/kaeya_hangout.json",
+      "section": "L49-L53",
+      "evidence_zh": "开场分支记录在须弥·奥摩斯港戏台附近；不能将后续「久别重逢」的凯亚点位混作开场。"
+    },
+    "arrival_anchor": {
+      "kind": "local_frame",
+      "path": "artifacts/kaeya-live-20261130/bgi-arrival.png",
+      "evidence_zh": "较早奥摩斯港传送落点的木平台实拍：任务 165 米，右侧木板上有金色星点。可作回锚候选，不是本轮 157 米帧或已验通路径。"
+    },
+    "market_stairs": {
+      "kind": "local_frame",
+      "path": "artifacts/kaeya-round8/prep/r14-follow-right-lane/after.png",
+      "evidence_zh": "水果摊罗娅旁约 87 米，实拍星点沿石铺路连接花坛旁短宽阶；此段为外接操作者准备。并不证明凯亚与此处同层。"
+    },
+    "stage_terrace": {
+      "kind": "local_frame",
+      "path": "artifacts/kaeya-round6/agentloop/s16b_up/after.png",
+      "evidence_zh": "宽石阶与黄花花坛连接石铺戏台广场；可见遮阳伞、桌椅和小台。此处适合步行复查导引线，但图中没有确认开场凯亚。"
+    },
+    "ground_quest_light": {
+      "kind": "local_frame",
+      "path": "artifacts/kaeya-round9/prep/s06-look-3/after.png",
+      "evidence_zh": "用户指出任务点可能是光柱而非人物模型。18 米画面可看到菱形下竖直金光落在港口石铺路边、连接木栈道的一端。光柱存在不是对白转场证据。"
+    },
+    "shore_bend": {
+      "kind": "local_frame",
+      "path": "artifacts/kaeya-round8/guide-plaza/pilot-1cmoocia/frame-026.png",
+      "evidence_zh": "短程实机 18 米画面中，地面星点横过石铺广场向右接木板。直走到了错误的低层（HUD 高处 10m）。方向只适用于该画面，未验证木栈道终点或凯亚确切站位。"
+    },
+    "near_marker_wrong_level": {
+      "kind": "local_frame",
+      "path": "artifacts/kaeya-round6/agentloop/s21_tokaeya/after.png",
+      "evidence_zh": "货箱与陶罐旁的海边石铺边缘，远处有带绳栏木栈桥和宽石阶；HUD 明示「高处 12m」。数字为原图读数，不是该步 OCR JSON 的距离字段。"
+    },
+    "dock_stall": {
+      "kind": "local_frame",
+      "path": "artifacts/kaeya-round6/agentloop/s58_follow/after.png",
+      "evidence_zh": "后段木板靠墙、货箱挡路，HUD 明示「高处 48m」；这是卡点，不是可靠起点或验证过的最后一段。"
+    },
+    "round6_report": {
+      "kind": "local_report",
+      "path": "UGA-阶段报告-20261130.md",
+      "section": "L34-L42",
+      "evidence_zh": "报告中的 round6 为外接代理逐步试跑，不是模型自主完成；没有凯亚交互或剧情转场。48 米是其中一个卡点，不应写成逐帧原图的最小读数。"
+    }
+  },
+  "scope_caveats": [
+    "仅针对奥摩斯港凯亚邀约开场「他乡友／与凯亚对话」；不是分支、结局攻略，不用于其他同名目标。",
+    "当前 157 米且有星点时直接沿步道走，不建议重传。若确需回锚且传送点已解锁，可考虑已有 165 米实拍的奥摩斯港木平台落点；未经验证是最近点，落地后重新找导引线。",
+    "攻略支持戏台附近，round6 证明至少有水边低层与可步行的石铺台地；优先在与戏台相连的步道核实，未确认凯亚确切站位、最终层面或从 48 米卡点接到 NPC 的路线。",
+    "HUD 距离不是可走路长；高处／低处只表示相对高度。悬空菱形不是通路，距离变小、踩到平台或其他 NPC 出现均不算抵达凯亚。",
+    "提示不是坐标、按键序列或实机回放；每步以实时画面可见的落脚处和游戏确认的凯亚对白为准。"
+  ]
+}

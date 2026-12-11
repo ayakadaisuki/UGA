@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "route_id": "ormos-chest-01",
+  "region": "Sumeru / Port Ormos",
+  "source": {
+    "kind": "handwritten",
+    "note": "Five-block teaching route. Replace coordinates with values measured from a walkthrough video before trusting the route."
+  },
+  "blocks": [
+    {
+      "id": "b1-arrive",
+      "kind": "teleport",
+      "anchor": "ormos-dock",
+      "text": "Teleport to the Port Ormos dock waypoint.",
+      "budget_s": 90,
+      "evidence": {"kind": "scene", "contains": "奥摩斯港"}
+    },
+    {
+      "id": "b2-face",
+      "kind": "look",
+      "bearing": 135,
+      "text": "Turn to face south-east, toward the stone stair on the far side of the square.",
+      "cue": "a broad stone staircase climbing between two stalls",
+      "budget_s": 15
+    },
+    {
+      "id": "b3-tree",
+      "kind": "goto",
+      "text": "Walk to the lone tree at the top of the stair, keeping the sea on your right.",
+      "cue": "a single large tree with a wide crown, standing alone on the terrace",
+      "approach_m": 4,
+      "budget_s": 120,
+      "on_fail": "replan",
+      "evidence": {"kind": "prompt", "contains": "宝箱"}
+    },
+    {
+      "id": "b4-climb",
+      "kind": "climb",
+      "text": "Climb the tree trunk to the top platform.",
+      "cue": "the trunk directly ahead, no branches in the first 2 m",
+      "approach_m": 1.5,
+      "budget_s": 60,
+      "evidence": {"kind": "prompt", "contains": "宝箱"}
+    },
+    {
+      "id": "b5-open",
+      "kind": "interact",
+      "text": "Open the chest on the platform.",
+      "prompt": "F 精致的宝箱",
+      "budget_s": 20,
+      "evidence": {"kind": "toast", "contains": "获得"}
+    }
+  ]
+}

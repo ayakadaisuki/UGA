@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "D:/models/Qwen4-35B-A3B-Parasyte-Basalt/Qwen4-35B-A3B-Parasyte.basalt",
+      "alias": "Qwen4-35B-A3B-Parasyte",
+      "gpu": "0",
+      "max-context": 131072,
+      "kv": "nvfp4",
+      "max-running": 1,
+      "vision": "dynamic",
+      "drafter": "mtp",
+      "spec": 4
+    }
+  ],
+  "engine": {
+    "vram-reserve-mib": 700,
+    "resident-experts": true,
+    "resident-budget-gib": 8,
+    "suffix-draft": 3,
+    "ple-io": "direct",
+    "short-read": 64,
+    "prompt-cache-root": 256,
+    "prompt-cache": 3,
+    "checkpoint-pool-mib": 512
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8090
+  }
+}

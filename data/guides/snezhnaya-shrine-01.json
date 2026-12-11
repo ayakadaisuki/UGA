@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "route_id": "snezhnaya-shrine-01",
+  "region": "Snezhnaya / 海雀镇",
+  "source": {
+    "kind": "video",
+    "url": "https://www.bilibili.com/video/BV1BMgj6MEz4/",
+    "page": 28,
+    "cid": 40918125566,
+    "window": "0:44-1:23",
+    "note": "ASR: 海雀镇左下方最近的这个地下传送 → 南方向 → 走到悬崖边 → 前方就是地灵龛 → 开启"
+  },
+  "blocks": [
+    {
+      "id": "b1-keys",
+      "kind": "verify",
+      "text": "Hold four shrine keys: statue level 4 and 6, plus two residence upgrades at level 3.",
+      "cue": "the key count in the inventory, not the world",
+      "budget_s": 20,
+      "evidence": { "kind": "manual" }
+    },
+    {
+      "id": "b2-teleport",
+      "kind": "teleport",
+      "anchor": "seagull-town-underground-south",
+      "text": "Teleport to the underground waypoint nearest to the lower-left of Seagull Town.",
+      "budget_s": 120
+    },
+    {
+      "id": "b3-south",
+      "kind": "look",
+      "bearing": 180,
+      "text": "Face south, the bottom of the minimap, and hold it while walking.",
+      "cue": "the minimap arrow pointing to the bottom edge",
+      "budget_s": 20
+    },
+    {
+      "id": "b4-cliff",
+      "kind": "goto",
+      "text": "Walk south until the ground ends at a cliff edge; stop one step before the drop.",
+      "cue": "the snow field ending in a hard horizontal line, sky or a valley below it",
+      "approach_m": 3,
+      "budget_s": 120,
+      "on_fail": "replan",
+      "evidence": { "kind": "scene", "contains": "地灵龛" }
+    },
+    {
+      "id": "b5-aim",
+      "kind": "look",
+      "bearing": 180,
+      "text": "Keep facing south; the shrine stands straight ahead at the cliff edge.",
+      "cue": "a pale stone arch with a glowing sigil, roughly centred in the frame",
+      "budget_s": 20
+    },
+    {
+      "id": "b6-approach",
+      "kind": "goto",
+      "text": "Close the remaining distance to the shrine and stop inside interaction range.",
+      "cue": "the stone arch filling the middle of the screen, its base on the same ground as you",
+      "approach_m": 2,
+      "budget_s": 90,
+      "on_fail": "replan",
+      "evidence": { "kind": "prompt", "contains": "开启" }
+    },
+    {
+      "id": "b7-open",
+      "kind": "interact",
+      "text": "Open the shrine; this consumes one key.",
+      "prompt": "F 开启",
+      "budget_s": 30,
+      "evidence": { "kind": "toast", "contains": "地灵龛" }
+    }
+  ]
+}

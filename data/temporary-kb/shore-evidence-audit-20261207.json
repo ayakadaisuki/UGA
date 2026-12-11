@@ -1,0 +1,2012 @@
+{
+  "scope": [
+    "game-shore-01",
+    "game-shore-02",
+    "game-shore-03",
+    "game-shore-04",
+    "game-shore-05",
+    "game-shore-06",
+    "game-shore-07",
+    "game-shore-08",
+    "game-shore-09",
+    "game-shore-10",
+    "game-shore-11",
+    "game-shore-12",
+    "game-shore-13",
+    "game-shore-14",
+    "game-recover-view-01",
+    "game-recover-view-02",
+    "game-recover-view-03",
+    "game-recenter-01"
+  ],
+  "candidate_review_path": "artifacts/director-20261207/shore-evidence-review/evidence-review.md",
+  "candidate_review_sha256": "41e61ecfeda5248f07d0eed365c86d6fb4c232967ae13fb6a20cfdab63165fc8",
+  "original_lesson_count": 86,
+  "original_entries_sha256": "cf3a55b4adb3ac9b6f179c2ab698100a8d0eb68c356ddea644398cb711e6134a",
+  "new_lesson_count": 11,
+  "curated_lesson_count": 97,
+  "original_86_bytes_preserved": true,
+  "candidate_mapping": [
+    {
+      "candidate_id": "SHORE-C01",
+      "final_kb_ids": [
+        "evidence-shore-controls-d1-not16"
+      ],
+      "disposition": "new_record",
+      "reason": "保留独立episode/证据结果，不与不同执行者或语义目标混合。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C02",
+      "final_kb_ids": [
+        "nav-shore-camera-no-exit-proof"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "转镜单位/出口边界与恢复镜头归因合并为一条，避免重复C17。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C03",
+      "final_kb_ids": [
+        "api-shore-water-companion-entity-misreads"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "与C04/C05合并为同组API视觉误判反例，逐episode保留来源。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C04",
+      "final_kb_ids": [
+        "api-shore-water-companion-entity-misreads"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "两次漏水同义合并，未将lead纠正计API成功。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C05",
+      "final_kb_ids": [
+        "api-shore-water-companion-entity-misreads"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "模型名/角色名与任务OCR均属于本组视觉误读，和C03/C04合并。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C06",
+      "final_kb_ids": [
+        "nav-shore-direct-four-bounded-steps"
+      ],
+      "disposition": "new_record",
+      "reason": "保留独立episode/证据结果，不与不同执行者或语义目标混合。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C07",
+      "final_kb_ids": [
+        "nav-shore09-12executed-100-106"
+      ],
+      "disposition": "new_record",
+      "reason": "保留独立episode/证据结果，不与不同执行者或语义目标混合。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C08",
+      "final_kb_ids": [
+        "model-shore09-11-story-climb-drift"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "与C10同属Lumine无依据剧情/扩展目标，合并但保留两个episode。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C09",
+      "final_kb_ids": [
+        "nav-shore11-20executed-106-94"
+      ],
+      "disposition": "new_record",
+      "reason": "保留独立episode/证据结果，不与不同执行者或语义目标混合。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C10",
+      "final_kb_ids": [
+        "model-shore09-11-story-climb-drift"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "原有model-fabricated-completion-dungeon为通用反例不改写；新条目保留岸线原日志独立事实。",
+      "unchanged_related_kb_ids": [
+        "model-fabricated-completion-dungeon"
+      ]
+    },
+    {
+      "candidate_id": "SHORE-C11",
+      "final_kb_ids": [
+        "control-shore02-12-rejection-evidence-gap"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "与C12合并为门禁拒绝证据边界，统一unverified以保留缺失原文限制。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C12",
+      "final_kb_ids": [
+        "control-shore02-12-rejection-evidence-gap"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "confidence字段已核、阈值拒绝归lead报告；和C11合并，不新建已验证门禁成功。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C13",
+      "final_kb_ids": [
+        "nav-shore14-dry-shore-water-failure"
+      ],
+      "disposition": "new_record",
+      "reason": "保留独立episode/证据结果，不与不同执行者或语义目标混合。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C14",
+      "final_kb_ids": [
+        "motor-shore14-lmb-whole-batch-withheld"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "保留独立episode/证据结果，不与不同执行者或语义目标混合。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C15",
+      "final_kb_ids": [
+        "motor-shore14-lmb-whole-batch-withheld"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "拟攻击不等于交接的通用规则已见bgi-no-request-from-thought；岸线14事实并入LMB守卫条目，不再新增BGI成功条。原ID不改。",
+      "unchanged_related_kb_ids": [
+        "bgi-no-request-from-thought"
+      ]
+    },
+    {
+      "candidate_id": "SHORE-C16",
+      "final_kb_ids": [
+        "motor-shore14-lmb-whole-batch-withheld"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "与C14同一轮终态、守卫和释放记录合并；导航入水仍另条保存。",
+      "unchanged_related_kb_ids": []
+    },
+    {
+      "candidate_id": "SHORE-C17",
+      "final_kb_ids": [
+        "nav-shore-camera-no-exit-proof"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "与C02合并；原nav-recenter-camera-boundary仅早期一次回正观察，保留不改，不据本轮推翻历史事实。",
+      "unchanged_related_kb_ids": [
+        "nav-recenter-camera-boundary"
+      ]
+    },
+    {
+      "candidate_id": "SHORE-C18",
+      "final_kb_ids": [
+        "evidence-shore14-44executed-cutoff"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "原evidence-log-counting-cutoff保留通用口径；本轮44+1及截止与C19合并为新的历史快照。",
+      "unchanged_related_kb_ids": [
+        "evidence-log-counting-cutoff"
+      ]
+    },
+    {
+      "candidate_id": "SHORE-C19",
+      "final_kb_ids": [
+        "evidence-shore14-44executed-cutoff"
+      ],
+      "disposition": "merged_into_new_record",
+      "reason": "未结算边界与本组精确批数共用截至14快照，不单独重复任务未完成条目。",
+      "unchanged_related_kb_ids": []
+    }
+  ],
+  "counts": {
+    "curated_lessons": 97,
+    "new_lessons": 11,
+    "by_category": {
+      "api_vision": 6,
+      "bgi_handoff": 6,
+      "control_ownership": 9,
+      "evidence_attribution": 17,
+      "model_hallucination": 8,
+      "navigation": 25,
+      "performance": 6,
+      "puzzle_interaction": 7,
+      "teleport": 5,
+      "ui_popup": 8
+    },
+    "by_status": {
+      "historical": 2,
+      "unverified": 7,
+      "verified_failure": 31,
+      "verified_success": 57
+    },
+    "new_by_category": {
+      "api_vision": 1,
+      "control_ownership": 2,
+      "evidence_attribution": 2,
+      "model_hallucination": 1,
+      "navigation": 5
+    },
+    "new_by_status": {
+      "unverified": 1,
+      "verified_failure": 6,
+      "verified_success": 4
+    }
+  },
+  "motor_counts": {
+    "game-shore-09": {
+      "executed": 12
+    },
+    "game-shore-11": {
+      "executed": 20
+    },
+    "game-shore-14": {
+      "executed": 12,
+      "interrupted": 1
+    }
+  },
+  "motor_totals": {
+    "executed": 44,
+    "interrupted": 1
+  },
+  "sha256_source_audit": {
+    "path": "artifacts/director-20261207/shore-evidence-review/sha256-audit.json",
+    "sha256": "2636984166545565c603e42e80e8a43548429d44a40949e4ecf31072a90f2cef",
+    "source_files_hashed": 186,
+    "image_metadata_checks": 104,
+    "proposal_binding_checks": 30,
+    "mismatches": []
+  },
+  "source_files": [
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-01\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-01/current.observation.json",
+      "byte_size": 817,
+      "sha256": "86ee8a9b9e05f57e887a37923a73c92fe51b7c8a4bc744dc94bad60583da0acf",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-01\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-01/current.png",
+      "byte_size": 826783,
+      "sha256": "80263f9cb6650670a176830602eede4564c6a9506d19761d0f1eeb7599064854",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-01\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-01/proposal/proposal.json",
+      "byte_size": 3289,
+      "sha256": "b2a07a41dc1a118fe77f08205e009e73460773a8ffd6f726de579516917f08d4",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-01\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-01/proposal/approval.json",
+      "byte_size": 628,
+      "sha256": "7c086941e2877075dead4488e9cfd1e5561b8662b101204a2b5d8e35e6adfea9",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-01\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-01/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "31f0da83bf2a54020d3754ee5725a36125512e14916847bcd6efd343c7ec05e2",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-01\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-shore-01/proposal/direct-evidence/receipt.json",
+      "byte_size": 1703,
+      "sha256": "835263d7b98b16f4d51d5bb47a543b761cd7dfb679237bcdecf188f6658a4fc1",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-01\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-shore-01/proposal/direct-evidence/before.png",
+      "byte_size": 826789,
+      "sha256": "acce263109a647bb9087ea64627d1b70071dfea4e93fd62dbd9e529718f57480",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-01\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-shore-01/proposal/direct-evidence/after.png",
+      "byte_size": 817382,
+      "sha256": "765830d8bb0483d868c6308c1f3c9b18ce175cc4ad3ede2023b8af6f91ca8316",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-01\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-01/proposal/execution.json",
+      "byte_size": 2957,
+      "sha256": "0d447b69736511b4527308a59429368bbe82370097c4dc0bb8ec183a4d51fc70",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-01\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-01/proposal/pre-execution.png",
+      "byte_size": 826873,
+      "sha256": "08a8d0931beb552033490cdfaf464b1ebc4b5db2f4416c4efd8e60395e30ac64",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-02\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-02/current.observation.json",
+      "byte_size": 816,
+      "sha256": "bf0fefdfec0a86292c643317daa21f2633e46e6d1c12b6842aa68fa4aa18d9fc",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-02\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-02/current.png",
+      "byte_size": 836137,
+      "sha256": "94508bff31e50dc0da19303acae7c6b9fb9775bd05f554925e0ab4cf6e724d2c",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-02\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-02/proposal/proposal.json",
+      "byte_size": 3579,
+      "sha256": "62648f6d028e5ff061ee8fb1a5cf8fdc82b855ec72c97c9f5d73709f3b7a951e",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-03\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-03/current.observation.json",
+      "byte_size": 817,
+      "sha256": "06d4e8e518491aed6f265cdbd654071813971f802b55222874898575cc3932e6",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-03\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-03/current.png",
+      "byte_size": 842543,
+      "sha256": "166ba33913eaf6549bdd3e47cb625487e185f8d89971d26e91b40d9fb75e4aca",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-03\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-03/proposal/proposal.json",
+      "byte_size": 3327,
+      "sha256": "4891d80d2a98f16961fb390e358b3d5822e55a101726ddd53127b1864c48afd3",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-03\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-03/proposal/approval.json",
+      "byte_size": 596,
+      "sha256": "14505bff5f007606374de7dd3293ea35afb4b10171686655b32aa03bb613bb16",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-03\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-03/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "10f61a5b5962e5d29eade5e9577e802e2d35ae6d9ad77f91605d54a707a2a382",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-03\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-shore-03/proposal/direct-evidence/receipt.json",
+      "byte_size": 1707,
+      "sha256": "245cd44d16706f0a3e69f0f2ef2d608123b320232b7b00f53492a52eccb3da57",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-03\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-shore-03/proposal/direct-evidence/before.png",
+      "byte_size": 841695,
+      "sha256": "f074ab453eb09047c730af0fa7a4e377bde8d49fa75dcd6770d846fa18698b26",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-03\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-shore-03/proposal/direct-evidence/after.png",
+      "byte_size": 804448,
+      "sha256": "0b24c4700d456a9658fd6e44d42393ce299a8f22ddf5e526a24f6d0cc7b992ae",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-03\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-03/proposal/execution.json",
+      "byte_size": 2962,
+      "sha256": "1b107d849b6656af0c5d36b0248f543d031b0dc19595504b906ed11343d90ac1",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-03\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-03/proposal/pre-execution.png",
+      "byte_size": 842607,
+      "sha256": "b49dc5ae024d5e5951ca1ef3e5860f58ecba3f28f5463681ea37fa42397ce5a8",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-04\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-04/current.observation.json",
+      "byte_size": 817,
+      "sha256": "3e1c24023b2a3a8adb182a04d1a173229729ba88a338598594733fc50af088f3",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-04\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-04/current.png",
+      "byte_size": 827337,
+      "sha256": "b5144afa58136594004b3915e4f36dec240d0c289751ada81177467ba0b457d8",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-04\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-04/proposal/proposal.json",
+      "byte_size": 3450,
+      "sha256": "bdfc26f003b70dac88541ee232bd53b5c50f558bd151758c0bac32e63f486da2",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-04\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-04/proposal/approval.json",
+      "byte_size": 623,
+      "sha256": "dfd01c644724906311df672c93d5bde9601a4014454c9497d94cd63bc56fe679",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-04\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-04/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "a58cb5d2f8ffa14e0752a3206f919b79ee4d1578e7c9d4cfbf0fed220d8b1e46",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-04\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-shore-04/proposal/direct-evidence/receipt.json",
+      "byte_size": 1706,
+      "sha256": "427cd45a053c0717eda443c967ff3bee554ba999ea29c7205474f9f2acd40cd3",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-04\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-shore-04/proposal/direct-evidence/before.png",
+      "byte_size": 825761,
+      "sha256": "527acdb43dc78e7c0344b319d56e089ce36d76fff44dfaba352ffb3601abe1a6",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-04\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-shore-04/proposal/direct-evidence/after.png",
+      "byte_size": 853980,
+      "sha256": "94cc73cbe2eaa293e81b0cf2a4e15da6ac859978a44222b6b230e0807695f527",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-04\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-04/proposal/execution.json",
+      "byte_size": 2961,
+      "sha256": "4159ce2d0e21c915d9d85cd7bec9e18c1e96913544ea41cfa7df59ed14a400c4",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-04\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-04/proposal/pre-execution.png",
+      "byte_size": 827339,
+      "sha256": "2b96f0cf8e1437463d55414b5fde5c1137c0463679aa0c2a374bc5f5e569848f",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-05\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-05/current.observation.json",
+      "byte_size": 817,
+      "sha256": "9409beeb8fb145da8a3957411d6366a8184de6581eb9f05d33e0f0020b756924",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-05\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-05/current.png",
+      "byte_size": 869632,
+      "sha256": "fcafb44cfcb92929dbb80c361066140472fc38db12e7b9b263639be14b722576",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-05\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-05/proposal/proposal.json",
+      "byte_size": 3397,
+      "sha256": "19c6e07f9396204767cb7415849f3b9ebbea36ef052fefb8688751c91295154b",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-05\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-05/proposal/approval.json",
+      "byte_size": 672,
+      "sha256": "8928f4e575d1919c4d6360596f8729034002f5ea6e35965a782aa6c88f669058",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-05\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-05/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "36eb2b0637e8ad289ff4b49c57ef98e40197a9459727b09e6a6b18de9e4951a9",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-05\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-shore-05/proposal/direct-evidence/receipt.json",
+      "byte_size": 1791,
+      "sha256": "c23231ab3f057eabdcd728c873caafad64b531ac77a5358b45fd97ff9559a0f3",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-05\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-shore-05/proposal/direct-evidence/before.png",
+      "byte_size": 868847,
+      "sha256": "85ef357702ec8e3840e23fb9fa64c38ecf71582e6dc63ddde0198ca2691fd4a7",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-05\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-shore-05/proposal/direct-evidence/after.png",
+      "byte_size": 991854,
+      "sha256": "d438e6cde1d5682dbd39b39d013be0a8341d9f1a438178105d5c2aeb237f3ba3",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-05\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-05/proposal/execution.json",
+      "byte_size": 3046,
+      "sha256": "a4cc30d544621e9034f44588d5a4e0af9780f686e8035e114fef4e9e5721cac8",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-05\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-05/proposal/pre-execution.png",
+      "byte_size": 869313,
+      "sha256": "b80213d2b329f782856dbc299cde40ed70a420945e9b609120c1ee4e6121b89b",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-06\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-06/current.observation.json",
+      "byte_size": 815,
+      "sha256": "5a1def49b6c418cea09a666bd94e3ec379ae552a46be528c16a243acd9fb2ecf",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-06\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-06/current.png",
+      "byte_size": 983050,
+      "sha256": "0c8117ae6b7bcd8a47cc81ca6d560df4ed5929d12eafb762f2e9473bbe5d3609",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-06\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-06/proposal/proposal.json",
+      "byte_size": 3528,
+      "sha256": "8bd8b63e6cf3f9f5691f2f2a90c36acf80b18d7e7b8f13e8b1f936fb6a26092a",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-06\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-06/proposal/approval.json",
+      "byte_size": 626,
+      "sha256": "dba570744b3fe499cc2e3307e8f8b450581f6d413339f7efe43b13f2b525a174",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-06\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-06/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "d09c4f3e4bb026357807617492cf156e4ebdcbec12575fa1e1c609cdefb3c612",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-06\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-shore-06/proposal/direct-evidence/receipt.json",
+      "byte_size": 1795,
+      "sha256": "ddcd317db9a38d2390b18917a08b6598bf2a76ba2481079359ff358b46050929",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-06\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-shore-06/proposal/direct-evidence/before.png",
+      "byte_size": 995401,
+      "sha256": "362d642819bfb2576a497ebfe1b3988077cb00627be5e3e7c3d68564d1e64f1b",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-06\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-shore-06/proposal/direct-evidence/after.png",
+      "byte_size": 939338,
+      "sha256": "5e0ceee8156e492a347194f6535771ed12a32bc5ab5530cc3cfac58946f7a5dd",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-06\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-06/proposal/execution.json",
+      "byte_size": 3049,
+      "sha256": "8d94b81506ed9a2b20826b2444d163440c1823521170777ae1eac40d3dfab258",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-06\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-06/proposal/pre-execution.png",
+      "byte_size": 993697,
+      "sha256": "eb3b39a42440dab7a0b779972aaac31540661fb4bd5eb33abf9784e9ccab8551",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-07\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-07/current.observation.json",
+      "byte_size": 817,
+      "sha256": "68c453a3420f99f6b99cd3e0f26766d45de46b4291823a05f2e492e14714e731",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-07\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-07/current.png",
+      "byte_size": 949182,
+      "sha256": "dd475506493ebb7d37b1c67ff513309a8f4fa92ed737856b185152217b81e746",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-07\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-07/proposal/proposal.json",
+      "byte_size": 3598,
+      "sha256": "f243363f210cb941e7e3592e122a38f95768f92613e1f7f36803f223f0bf1f05",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-07\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-07/proposal/approval.json",
+      "byte_size": 623,
+      "sha256": "449e886f8a46d4592505bee1647d31af178aaabdf04829db0a595e9f4ed75b27",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-07\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-07/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "497c0580bb5d40d4eeefc276326f22fd29d041a6cc819d63b39dedc6daa40a2f",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-07\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-shore-07/proposal/direct-evidence/receipt.json",
+      "byte_size": 1886,
+      "sha256": "707e7cf2d9bd817b204ed63ab1a4018eb85c745f7df75d65539e9ccd40856bf7",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-07\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-shore-07/proposal/direct-evidence/before.png",
+      "byte_size": 975631,
+      "sha256": "08eb4dad4031f5de8b3c224b7a389068bf76e9c6920a392eee7aba955c67353e",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-07\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-shore-07/proposal/direct-evidence/after.png",
+      "byte_size": 879223,
+      "sha256": "2cd4f39bc7ee06f199a528936285917777910dee6114c48a71ffbcfda5374860",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-07\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-07/proposal/execution.json",
+      "byte_size": 3141,
+      "sha256": "024ce9d5fb43ea976234057b88ba6193d99cf33e4aeb9328ea88e9b3a57757ae",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-07\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-07/proposal/pre-execution.png",
+      "byte_size": 977042,
+      "sha256": "9df3ebf73fc276f0b706eb68c16aeb0054ca02a7ad0b36673a9ea2e38494eb99",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-08\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-08/current.observation.json",
+      "byte_size": 817,
+      "sha256": "221d18b7582ac926ab8fbc9e518b9d4be4869da8cb531384317e049de867cc89",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-08\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-08/current.png",
+      "byte_size": 865109,
+      "sha256": "edf4c40c0d2612c253b5b34524a7796de8f9faeb725077e442b6dba2ae3a72b2",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-08\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-08/proposal/proposal.json",
+      "byte_size": 3322,
+      "sha256": "5bf619268ffc66d4360046b36e5be8b75840d0939c01a5243a31703089ca4397",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-08\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-08/proposal/approval.json",
+      "byte_size": 652,
+      "sha256": "44d0ef3ff80263f0b0510007870160412ba536f6959f028d94f26e46c403c7bc",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-08\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-08/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "118f9871d9fd7b6b17f80f7d03b43fe502d4d3d3ce5b25a0d0e4e2137e709962",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-08\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-shore-08/proposal/direct-evidence/receipt.json",
+      "byte_size": 1707,
+      "sha256": "fcd33c8b1168dfa959a83ceb65d7536c19c2ac1acb9dc7a8636b383bca8b3f24",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-08\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-shore-08/proposal/direct-evidence/before.png",
+      "byte_size": 866323,
+      "sha256": "bbaafb59256b059f9a4ed8742697a656d90c6b3ac3a898e70b1697b27fc72b3e",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-08\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-shore-08/proposal/direct-evidence/after.png",
+      "byte_size": 890165,
+      "sha256": "6c8f26537679a8c6078d4a07abd74036416b21271586fbf92e247eb9ae70b408",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-08\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-08/proposal/execution.json",
+      "byte_size": 2961,
+      "sha256": "c68f818ae5033a60eb3f34107603f4aa8fb58ab77f3da1e2ca31b283035c7bb7",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-08\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-08/proposal/pre-execution.png",
+      "byte_size": 866050,
+      "sha256": "3a90acff84b9aacb33a332be3c894730367448114f58ae8c770fc7eba1f634b1",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-09/current.observation.json",
+      "byte_size": 817,
+      "sha256": "c62a5593d1ef2dfef4086c295691a36387d386bc76c4fcb869310d15699fcd9d",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-09/current.png",
+      "byte_size": 874267,
+      "sha256": "f7bee43d726163f9ca82498859d9e18987a1ba066b9e56b07a50fed3fc31ac0d",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/proposal.json",
+      "byte_size": 3331,
+      "sha256": "6737f9c519b926cf96efa975c07be02806b696b85e4784e5f11ace807577c7c0",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/approval.json",
+      "byte_size": 685,
+      "sha256": "c57c31588b4c56359768b48fb3a9e4b8157c3486664830b8f6178fc45c8d61c6",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "a414bee287648409a851e142d4e3492d5ed00df60e762f5ff46bf725f4a96fc9",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/execution.json",
+      "byte_size": 3083,
+      "sha256": "d9966acf3b06413cb11cf9ecbd7acd561d80db53c43ad89d0698c6d3328f1f79",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/pre-execution.png",
+      "byte_size": 871111,
+      "sha256": "8899048090b7f2838cbc06082b2d7254b24eba6e849cf6f8c5d86c42e243d775",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\after-motor.png",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/after-motor.png",
+      "byte_size": 837611,
+      "sha256": "f4f1b43176980633913339c5e3ea4e7e7c92055c50ab30d790b3ef0ad033c068",
+      "roles": [
+        "referenced_image",
+        "proposal/after-motor.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\worker.json",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/worker.json",
+      "byte_size": 1133,
+      "sha256": "7598bad9beb908c91eb32977895ede030273dffb93f270b45c8582a018873a28",
+      "roles": [
+        "proposal/worker.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\motor.motor-exit.json",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/motor.motor-exit.json",
+      "byte_size": 430,
+      "sha256": "598566a9209b51350c3b044739743c61759e23c41685f186f3caffd4f177e8a0",
+      "roles": [
+        "proposal/motor.motor-exit.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\motor.final.jpg",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/motor.final.jpg",
+      "byte_size": 159937,
+      "sha256": "a2f8c7e07a37936b5c84e58845857b6dcb4b8730d4fb3fb1bb0879023c3df616",
+      "roles": [
+        "proposal/motor.final.jpg"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\motor-task.txt",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/motor-task.txt",
+      "byte_size": 382,
+      "sha256": "ba5f171ee132e7ac61ee66539371226adf92f9728c01f7af29b59258ebbadb12",
+      "roles": [
+        "proposal/motor-task.txt"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\worker-console.log",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/worker-console.log",
+      "byte_size": 4879,
+      "sha256": "039f3862036a2c0c2419df9eaea4d3160c4e69b8898fbe51930e34f49cb53872",
+      "roles": [
+        "proposal/worker-console.log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\motor-frames\\0006.jpg",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/motor-frames/0006.jpg",
+      "byte_size": 106018,
+      "sha256": "85bf5f49eab3b866a210b38c2646de7351d652ca6f519fb470cfb873d41cfc1c",
+      "roles": [
+        "proposal/motor-frames/0006.jpg"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\motor-frames\\0012.jpg",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/motor-frames/0012.jpg",
+      "byte_size": 102249,
+      "sha256": "1ad4efd8def64784086f0e06dc66dffe0f6026b780d387c86cb88e2120307909",
+      "roles": [
+        "proposal/motor-frames/0012.jpg"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\motor.jsonl",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/motor.jsonl",
+      "byte_size": 2759961,
+      "sha256": "7fc0ba36f218dae0ff66ee9d5823b7c0d173dbdc2cac36753da4db9e2e6559ab",
+      "roles": [
+        "motor_log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\motor.unchoked.jsonl",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/motor.unchoked.jsonl",
+      "byte_size": 2228,
+      "sha256": "b8c9530ba1944fa1875c98b4dcf7aed0d9c6d735094dcffcf2a23f5a1697c5f5",
+      "roles": [
+        "motor_timing_log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-09\\proposal\\motor.jsonl.server.jsonl",
+      "relative_path": "artifacts/director-20261207/game-shore-09/proposal/motor.jsonl.server.jsonl",
+      "byte_size": 392,
+      "sha256": "bcac46108879d2c2c121ea9f0ba91d4be71cc3f1f9e8bbb70a14f3747f4fe210",
+      "roles": [
+        "motor_timing_log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-10\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-10/current.observation.json",
+      "byte_size": 815,
+      "sha256": "1cece30815d855ac6011a318b30c7cededfff5007d6809721d270e80bcd71589",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-10\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-10/current.png",
+      "byte_size": 833876,
+      "sha256": "006a5546e761259184f6591bad56ef7e0023a15452b8243188f83f4494622412",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-10\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-10/proposal/proposal.json",
+      "byte_size": 3525,
+      "sha256": "66a73c0ae155a20b32d4db9ab5fcc72f7adcde8bbeaf5156b5e863e07f930964",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-10\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-10/proposal/approval.json",
+      "byte_size": 636,
+      "sha256": "39761b57acd613b1b5449722f1353be6f722db4fe2556f603396ded3cf78ada1",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-10\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-10/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "c899948f649d7040fd2d14a30e22d8dd0327dc61746c225333118e7420d9dea5",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-10\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-shore-10/proposal/direct-evidence/receipt.json",
+      "byte_size": 1892,
+      "sha256": "cccd8563408b0af27070310cc6e7f679bd9a8672ce7134033c878a7b93737cfd",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-10\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-shore-10/proposal/direct-evidence/before.png",
+      "byte_size": 855294,
+      "sha256": "ae40d9abffd54419646449541536a2393c06cd62ffff936a69f4a03983a31f6e",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-10\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-shore-10/proposal/direct-evidence/after.png",
+      "byte_size": 890273,
+      "sha256": "7136c5ce816a1d0f40d3ee000d6a73a9fddbfd843b01643148f62a421f2d8418",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-10\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-10/proposal/execution.json",
+      "byte_size": 3147,
+      "sha256": "7640ed6f312825e01453802621a97d9c39565cac958bbd56ffb549e3558915f4",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-10\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-10/proposal/pre-execution.png",
+      "byte_size": 855903,
+      "sha256": "b154bd956ca418fa2b51c416abec043b90522ad74c87a54048b72426f04b328c",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-11/current.observation.json",
+      "byte_size": 816,
+      "sha256": "f0ce9fa4b5ff9e64d29e0d56b2045a924769fd86bb59266ad473cfe9329f9503",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-11/current.png",
+      "byte_size": 871143,
+      "sha256": "59644e6b9a0e2066fe7b436a499a8ad177cf985b8c4c4d37e9b56eddc9f369c5",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/proposal.json",
+      "byte_size": 3389,
+      "sha256": "19a9de7a0d54ebc87e5c07b66b5ea64cd0b090a8da14bb3e0381318756f1b293",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/approval.json",
+      "byte_size": 668,
+      "sha256": "62cb186da7c1ea6471093b7af0ca36d5f6ec2df863e4fc258ffaab32a2a726f9",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "1e69ede7e9f61aace6a6d75abe03a5ca149644a89751447673bddef44d6b5672",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/execution.json",
+      "byte_size": 3081,
+      "sha256": "65bec858403522fde045ab8f46900cef2001c13db050d6bc56e525b4602baceb",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/pre-execution.png",
+      "byte_size": 907715,
+      "sha256": "c2ce41e1e769283119a9427dc7ae7aaa09597cf74218b01d3d6cbe4633e08a2b",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\after-motor.png",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/after-motor.png",
+      "byte_size": 902505,
+      "sha256": "acfefadbaf7126a9c1d60b5c2258c73257ec9281f2a24a6a51a6ba1d6eaf7409",
+      "roles": [
+        "referenced_image",
+        "proposal/after-motor.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\worker.json",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/worker.json",
+      "byte_size": 1139,
+      "sha256": "5018ef4c76ac9d1e3f5820e207b0b938c52850b576000dfb96b585b2efcb6a75",
+      "roles": [
+        "proposal/worker.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\motor.motor-exit.json",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/motor.motor-exit.json",
+      "byte_size": 430,
+      "sha256": "afce57207a6ae1b9b119f499deddb9dd046250d621f021aba7d43b5f0b0a5e64",
+      "roles": [
+        "proposal/motor.motor-exit.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\motor.final.jpg",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/motor.final.jpg",
+      "byte_size": 185221,
+      "sha256": "6ec175b7dd5608582d4f0952554ec701f4f2eb14021af3426c57e073f973fc93",
+      "roles": [
+        "proposal/motor.final.jpg"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\motor-task.txt",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/motor-task.txt",
+      "byte_size": 388,
+      "sha256": "0da4aad904df08aa28295033ed2505852b35731d6315959fabd4eb1d03aebc2c",
+      "roles": [
+        "proposal/motor-task.txt"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\worker-console.log",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/worker-console.log",
+      "byte_size": 7204,
+      "sha256": "88bff9a1b537e9c637c1ae67ca86e04fbada1e0c4d552dffb36bfba93972be70",
+      "roles": [
+        "proposal/worker-console.log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\motor-frames\\0006.jpg",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/motor-frames/0006.jpg",
+      "byte_size": 106224,
+      "sha256": "d9b444f0fbdc398115dd7501bd3e87c771aac9bea84249177929d6f573417c00",
+      "roles": [
+        "proposal/motor-frames/0006.jpg"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\motor-frames\\0012.jpg",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/motor-frames/0012.jpg",
+      "byte_size": 110537,
+      "sha256": "c808f69913c8e3b14131369550796ddb6f30c08a2730ef9ad5dddaa278ec42fd",
+      "roles": [
+        "proposal/motor-frames/0012.jpg"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\motor.jsonl",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/motor.jsonl",
+      "byte_size": 4822453,
+      "sha256": "968aa8d60d68ac64f399c00c0dd4f044f4b219ebdd548b5c5d16f955f9a792c7",
+      "roles": [
+        "motor_log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\motor.unchoked.jsonl",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/motor.unchoked.jsonl",
+      "byte_size": 2240,
+      "sha256": "4f830ed067521dc2ec3b422f26a89b8551680fb2e80461b4f774247c2eb0fd21",
+      "roles": [
+        "motor_timing_log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-11\\proposal\\motor.jsonl.server.jsonl",
+      "relative_path": "artifacts/director-20261207/game-shore-11/proposal/motor.jsonl.server.jsonl",
+      "byte_size": 392,
+      "sha256": "8b7707af57dfca26ddc2b0485cb2ed0f71a6be385b7328d28507069a5dcb008f",
+      "roles": [
+        "motor_timing_log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-12\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-12/current.observation.json",
+      "byte_size": 817,
+      "sha256": "f4175c6b2a29ac46d21de4114a5b7c614776fd7bd87f786e84c6705399e8a4f9",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-12\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-12/current.png",
+      "byte_size": 915910,
+      "sha256": "7796e96a4bafecce8071ece1b1e9381e856a773f28cb9f4ebd4d6c2194765d5c",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-12\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-12/proposal/proposal.json",
+      "byte_size": 3402,
+      "sha256": "92111e1624b2e80efa06d1cc229d151aed0456abe0906478884cecde7be1a184",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-13\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-13/current.observation.json",
+      "byte_size": 817,
+      "sha256": "e76a80734bd0dfc7be020e7c138396fd5958291eee77eeb8869de6c9498008f8",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-13\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-13/current.png",
+      "byte_size": 913901,
+      "sha256": "a0774fb6d2c36c974436db89b51dc8e5cc79e6fc03c068ed74564f98815594d8",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-13\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-13/proposal/proposal.json",
+      "byte_size": 3314,
+      "sha256": "afea716f1808baa1ac6d3f71e6a6401172aa3e6af9ffe018b541bb9db09f5689",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-13\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-13/proposal/approval.json",
+      "byte_size": 630,
+      "sha256": "63372e001ea63669b3dc5c5e74527a5ccc8f7f878ea54259ff4a6ad465486569",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-13\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-13/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "870323fb12e9195e6c6edf5ea02222fed148d25e29ff411a44b88897f5c29966",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-13\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-shore-13/proposal/direct-evidence/receipt.json",
+      "byte_size": 1707,
+      "sha256": "ebfd32258a65404dc2f628a6baacb26c7944338c805b7ba85a7ce9fd2deb81ce",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-13\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-shore-13/proposal/direct-evidence/before.png",
+      "byte_size": 917610,
+      "sha256": "3c8e25ca426984e2e8880e49b8807c71642c099e01360b12f272278c90ec1142",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-13\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-shore-13/proposal/direct-evidence/after.png",
+      "byte_size": 892809,
+      "sha256": "1a927e2d8fb6fa8887149433dc603565f84704a7e67d339f0246489bcd406ea5",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-13\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-13/proposal/execution.json",
+      "byte_size": 2962,
+      "sha256": "c932a1ce4795dd3734dac4043f09f928d991c7715297c1097f1c38017149dcf3",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-13\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-13/proposal/pre-execution.png",
+      "byte_size": 915566,
+      "sha256": "2abbb3db8649311280cb52ba308b809dae99c7bfe89a6bc87e900d9e40e0a541",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-shore-14/current.observation.json",
+      "byte_size": 816,
+      "sha256": "acb078aab0ad552a5eb765cc83081ef0eceb4db8e7b66b46265446a64c215c0c",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\current.png",
+      "relative_path": "artifacts/director-20261207/game-shore-14/current.png",
+      "byte_size": 897235,
+      "sha256": "6e442933e21c7552b88af24655347d7d00c9a266bbf69e678b0d7adda1088725",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/proposal.json",
+      "byte_size": 3439,
+      "sha256": "94b2f6429c04b2f30e1b3df5396042fc85e5e56b74bf3cd1e52a954fefa3cc2e",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/approval.json",
+      "byte_size": 651,
+      "sha256": "d42ab0002db1361e3d0440f62aaba36543872a872127b028c33f865e08da58b6",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "bbf435f130f0c6927a9e6995a0555a54309ead867d40b3ebceceeb4e1c500d5f",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/execution.json",
+      "byte_size": 3241,
+      "sha256": "987a21fb07d3f7a1fb858192a0ca60b130aa5a78c88b2fa319ee4a26ba7d0852",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/pre-execution.png",
+      "byte_size": 900373,
+      "sha256": "dcf7f3c45ac67d1fb3c97ae0f1b2d8c2ed53d93f56b79a47cbe86bf295698a14",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\after-motor.png",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/after-motor.png",
+      "byte_size": 961562,
+      "sha256": "99632a94c5d8be13334e42fee222a14307394e65f520f8efc4b4531d0adbb9e3",
+      "roles": [
+        "referenced_image",
+        "proposal/after-motor.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\worker.json",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/worker.json",
+      "byte_size": 1115,
+      "sha256": "05e04fb0a4dc607527b49d37a08659d0a5077db54af327510164231759297f97",
+      "roles": [
+        "proposal/worker.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\motor.motor-stop.json",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/motor.motor-stop.json",
+      "byte_size": 1302,
+      "sha256": "6559420b6c9e7c145c37c40fc223b27ec916e95542ca2f348e68075426630d85",
+      "roles": [
+        "proposal/motor.motor-stop.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\motor.motor-exit.json",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/motor.motor-exit.json",
+      "byte_size": 450,
+      "sha256": "40095171d224c9a1573c6d61afa0439e458f9c5cad6e680aa79a1137474d9307",
+      "roles": [
+        "proposal/motor.motor-exit.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\motor.final.jpg",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/motor.final.jpg",
+      "byte_size": 200544,
+      "sha256": "726729a970bfe4d88ac870c5bf9da7202ee66d64e287dc6d3e680d92705a8f76",
+      "roles": [
+        "proposal/motor.final.jpg"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\motor-task.txt",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/motor-task.txt",
+      "byte_size": 364,
+      "sha256": "defcb7f1d22eba5dba0bec0a2e4f6feaf8c3fbe7d683d0c176d25238c8774d5c",
+      "roles": [
+        "proposal/motor-task.txt"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\worker-console.log",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/worker-console.log",
+      "byte_size": 5440,
+      "sha256": "bdb7b22307d7a64ac4d122a34e5fdc632ef28041d107bf44bf1db4bb9ada0dca",
+      "roles": [
+        "proposal/worker-console.log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\motor-frames\\0006.jpg",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/motor-frames/0006.jpg",
+      "byte_size": 116002,
+      "sha256": "46c2f67a3d2ca507d7e75e0c4ff020f9f51b3fd834e474ba56984f8bc5ae6ebd",
+      "roles": [
+        "proposal/motor-frames/0006.jpg"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\motor-frames\\0012.jpg",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/motor-frames/0012.jpg",
+      "byte_size": 124189,
+      "sha256": "85d9567a6b9cb9e1919e8683da0bc2d05ab411424e1960bde78d0c8371bf765e",
+      "roles": [
+        "proposal/motor-frames/0012.jpg"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\motor.jsonl",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/motor.jsonl",
+      "byte_size": 3287745,
+      "sha256": "c24445d6e378717e74d946c49cf4056d4bba6567a1329be042bb08d63d36dee5",
+      "roles": [
+        "motor_log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\motor.unchoked.jsonl",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/motor.unchoked.jsonl",
+      "byte_size": 2852,
+      "sha256": "e56dde3b5c4f25c8489365f01bbddeb1c9bd436d4b2ae89f73ed50fcdbc0bc3d",
+      "roles": [
+        "motor_timing_log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-shore-14\\proposal\\motor.jsonl.server.jsonl",
+      "relative_path": "artifacts/director-20261207/game-shore-14/proposal/motor.jsonl.server.jsonl",
+      "byte_size": 392,
+      "sha256": "5f1a0935d436a89d2506e4ca92e00899d6cb9644865d22686c24ed7c50706296",
+      "roles": [
+        "motor_timing_log"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-01\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-01/current.observation.json",
+      "byte_size": 823,
+      "sha256": "72029da69853517d1183f9c11c18404d23339b9b896f79ff2272fabfbdfb130f",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-01\\current.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-01/current.png",
+      "byte_size": 883791,
+      "sha256": "7b1ef1f8cfbc835452a4be5fa129800d6a30074fdcb70abcfc22b9ff730342ba",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-01\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-01/proposal/proposal.json",
+      "byte_size": 3476,
+      "sha256": "26f20b778111b86174410f1e6ae9273f08aa1ca53685632fa6f01d1468fbdd23",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-01\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-01/proposal/approval.json",
+      "byte_size": 638,
+      "sha256": "2bce7a1bd4b8796afe63f165f386273fba305570561a502c12dec4ae1742b8b1",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-01\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-01/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "2fc7917a87a341f0770ad5396b3c733e804e23916950f41a8b8dba68030551d6",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-01\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-01/proposal/direct-evidence/receipt.json",
+      "byte_size": 1725,
+      "sha256": "306c755680418a028061ffb407ee9d2a53b7870f1e88fdffb1b74d64856998c5",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-01\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-01/proposal/direct-evidence/before.png",
+      "byte_size": 879574,
+      "sha256": "f93a82e8c99ddf718f048f900c8609f87c94c7d0543aaea9341e7f336bbde666",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-01\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-01/proposal/direct-evidence/after.png",
+      "byte_size": 907073,
+      "sha256": "dd0b6cded310f9fbc274137aa313c137c74a08d6e27913a6ab147b7e76485148",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-01\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-01/proposal/execution.json",
+      "byte_size": 2987,
+      "sha256": "ef92a871a10e17a30266f059a6a8d6cdf127c807d21a7249032bf241fe0d1b38",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-01\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-01/proposal/pre-execution.png",
+      "byte_size": 880120,
+      "sha256": "82d68edc322a9eb0453f2265741201884994a9ac802aeede6420505c29c51c82",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-02\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-02/current.observation.json",
+      "byte_size": 824,
+      "sha256": "7adbceabe964b563304909d069137b96f9776f590e08efcf64c515a4e7c67ae6",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-02\\current.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-02/current.png",
+      "byte_size": 873713,
+      "sha256": "ed41e61b46ccb26bd9e54996d7cac28c61ff14e7b84539c6e7f715fdf85f378d",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-02\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-02/proposal/proposal.json",
+      "byte_size": 3550,
+      "sha256": "a8ab3edbc823ae0a6efc3f4b6d2f36bafd79c1f9e8326b8fee8a55ee2644e772",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-02\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-02/proposal/approval.json",
+      "byte_size": 617,
+      "sha256": "34d3da013235ce03ac62dd2406201d63e9994ab20014f5d84d30bc9801eab7b1",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-02\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-02/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "5405781c4529e71d2a66c445a31758a1d698fb9f1db297b5799c8f85a067ad90",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-02\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-02/proposal/direct-evidence/receipt.json",
+      "byte_size": 1725,
+      "sha256": "50e23b553441cc9c8efbe8fd6c8f60d357f41383a8712fc9dcc661fcf7f05534",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-02\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-02/proposal/direct-evidence/before.png",
+      "byte_size": 871505,
+      "sha256": "c1a58344e4c4e7917b626c4fe0218fb60e11c9568d617499ef14bf02e4692731",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-02\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-02/proposal/direct-evidence/after.png",
+      "byte_size": 1004347,
+      "sha256": "d4b2571a34c6223e809134f5f6e9a50e3418618c9f5acb2d25be1567bd5f0162",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-02\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-02/proposal/execution.json",
+      "byte_size": 2987,
+      "sha256": "9641032ccc28919f3ea2e58399e88d9597ee7ca23a859abbb8678a12340ca267",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-02\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-02/proposal/pre-execution.png",
+      "byte_size": 871245,
+      "sha256": "4a417d1c2a5e451889034dd2e0b19768d60e731bc64aaf637a08ae864acb224f",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-03\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-03/current.observation.json",
+      "byte_size": 825,
+      "sha256": "1622d9e37c5cf5a83eedfc97191a4bb8fa0a184e6969c5a12e33d6a88c3af0c4",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-03\\current.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-03/current.png",
+      "byte_size": 1058496,
+      "sha256": "6f4a4c5c3db264da8add005858593069f8fee0e41e146a8e22d1c44f092675ef",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-03\\proposal\\proposal.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-03/proposal/proposal.json",
+      "byte_size": 3370,
+      "sha256": "7ed59102dd278cc38ee7d36c038a7d4d6a857470c72dfe16d850a067c85e7401",
+      "roles": [
+        "proposal/proposal.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-03\\proposal\\approval.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-03/proposal/approval.json",
+      "byte_size": 606,
+      "sha256": "08b5c1e4074fabd973364134f55197a097ba7881a3cf4bf317d2ea0d32b49f97",
+      "roles": [
+        "proposal/approval.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-03\\proposal\\consumed.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-03/proposal/consumed.json",
+      "byte_size": 147,
+      "sha256": "f8867818493be41e6e6f4e2b02e83c407a4add5716deda22c5e6072d27dbadb7",
+      "roles": [
+        "proposal/consumed.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-03\\proposal\\direct-evidence\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-03/proposal/direct-evidence/receipt.json",
+      "byte_size": 1723,
+      "sha256": "7878fc1305824c4ec682f5eb02468c714991cb881dbe14d311d11baa6e1491eb",
+      "roles": [
+        "proposal/direct-evidence/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-03\\proposal\\direct-evidence\\before.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-03/proposal/direct-evidence/before.png",
+      "byte_size": 1096450,
+      "sha256": "749b1c1cd5ae9e42f303489a5c44df940fceadb5254ae3fd76ec4a468d41807d",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-03\\proposal\\direct-evidence\\after.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-03/proposal/direct-evidence/after.png",
+      "byte_size": 881759,
+      "sha256": "3bc986bcd313328ffeff62e6a76127e377c82cae03fc3363d23fbea120d62af0",
+      "roles": [
+        "referenced_image",
+        "proposal/direct-evidence/after.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-03\\proposal\\execution.json",
+      "relative_path": "artifacts/director-20261207/game-recover-view-03/proposal/execution.json",
+      "byte_size": 2986,
+      "sha256": "dd63c98ef7fc8b82156631b7a034a644f1bc0817f66d8b49b80fc6904e8797b7",
+      "roles": [
+        "proposal/execution.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recover-view-03\\proposal\\pre-execution.png",
+      "relative_path": "artifacts/director-20261207/game-recover-view-03/proposal/pre-execution.png",
+      "byte_size": 1073489,
+      "sha256": "1c6c108c20c0f543f759b84d84efa9b728c3baa396fc1957fd59404cde2a5880",
+      "roles": [
+        "referenced_image",
+        "proposal/pre-execution.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recenter-01\\current.observation.json",
+      "relative_path": "artifacts/director-20261207/game-recenter-01/current.observation.json",
+      "byte_size": 820,
+      "sha256": "e51fb41193e51c37fd546ca333014a521e9af89f9b72090077ad47cf1a914cd2",
+      "roles": [
+        "current.observation.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recenter-01\\current.png",
+      "relative_path": "artifacts/director-20261207/game-recenter-01/current.png",
+      "byte_size": 857824,
+      "sha256": "aa2e1152cad419d46cb4a777a6bed728bba10b318848fc79eb18b467f377fcaf",
+      "roles": [
+        "referenced_image",
+        "current.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recenter-01\\recenter\\receipt.json",
+      "relative_path": "artifacts/director-20261207/game-recenter-01/recenter/receipt.json",
+      "byte_size": 2443,
+      "sha256": "e9fa0cabfb3077a6e3f2ef916d6896253523b3ab4d4c5b37f6dacc0493e635c6",
+      "roles": [
+        "recenter/receipt.json"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recenter-01\\recenter\\before.png",
+      "relative_path": "artifacts/director-20261207/game-recenter-01/recenter/before.png",
+      "byte_size": 858695,
+      "sha256": "beffac9db461c4060bfddc579b60a71c80d80dd33663ffe4bbfcef1dd3517e18",
+      "roles": [
+        "referenced_image",
+        "recenter/before.png"
+      ]
+    },
+    {
+      "path": "F:\\Universal Game Agent\\artifacts\\director-20261207\\game-recenter-01\\recenter\\after.png",
+      "relative_path": "artifacts/director-20261207/game-recenter-01/recenter/after.png",
+      "byte_size": 863612,
+      "sha256": "35e0fb754c158450c71ef6c875b4a24b04bbc4b2222927e2cad44cd06497be18",
+      "roles": [
+        "referenced_image",
+        "recenter/after.png"
+      ]
+    }
+  ],
+  "limitations": [
+    "02过期/12置信度拒绝原文未持久化，拒绝原因和绝对无输入保留lead报告归因，相关条目unverified。",
+    "只核至shore14历史状态；最终浅水90m、当前角色20353/20353，未见任务结算；没有15以后状态。",
+    "模型叙述、lead纠错、局部输入、守卫/清理和任务语义结果分别归因；哈希不能证明语义正确或自主完成。"
+  ],
+  "merge_audit_directory": "artifacts/director-20261207/shore-kb-merge-20261207"
+}

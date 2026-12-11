@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "route_id": "snezhnaya-shrine-02",
+  "region": "Snezhnaya / 彩冰镇",
+  "source": {
+    "kind": "video",
+    "url": "https://www.bilibili.com/video/BV1BMgj6MEz4/",
+    "page": 28,
+    "cid": 40918125566,
+    "window": "1:23-1:52",
+    "note": "ASR: 采冰镇左下方这个传送锚点 → 西北方向地图左上角 → 走到悬崖边 → 右前方地灵龛直接能看到"
+  },
+  "blocks": [
+    {
+      "id": "b1-teleport",
+      "kind": "teleport",
+      "anchor": "caibing-town-southwest",
+      "text": "Teleport to the waypoint south-west of Caibing Town.",
+      "budget_s": 120
+    },
+    {
+      "id": "b2-northwest",
+      "kind": "look",
+      "bearing": 315,
+      "text": "Face north-west, the top-left corner of the minimap.",
+      "cue": "the minimap arrow pointing to the upper-left edge",
+      "budget_s": 20
+    },
+    {
+      "id": "b3-cliff",
+      "kind": "goto",
+      "text": "Walk north-west until the ground ends at a cliff edge.",
+      "cue": "the snow field ending in a hard horizontal line with open air beyond",
+      "approach_m": 4,
+      "budget_s": 120,
+      "on_fail": "replan",
+      "evidence": { "kind": "prompt", "contains": "开启" }
+    },
+    {
+      "id": "b4-aim",
+      "kind": "look",
+      "bearing": 315,
+      "text": "Keep facing north-west; the shrine is ahead and slightly right, visible from here.",
+      "cue": "a pale stone arch with a glowing sigil, right of centre",
+      "budget_s": 20
+    },
+    {
+      "id": "b5-approach",
+      "kind": "goto",
+      "text": "Close the distance to the shrine, stopping in interaction range.",
+      "cue": "the arch filling the middle of the frame, base on your own ground level",
+      "approach_m": 2,
+      "budget_s": 90,
+      "on_fail": "replan",
+      "evidence": { "kind": "prompt", "contains": "开启" }
+    },
+    {
+      "id": "b6-open",
+      "kind": "interact",
+      "text": "Open the shrine; this consumes one key.",
+      "prompt": "F 开启",
+      "budget_s": 30,
+      "evidence": { "kind": "toast", "contains": "地灵龛" }
+    }
+  ]
+}

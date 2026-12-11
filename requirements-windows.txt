@@ -1,0 +1,6 @@
+# Windows keyboard primitive also used by ok-script.
+PyDirectInput==1.0.4
+# Decode and analyze target-window frames.
+Pillow==12.2.0
+# Track child-process ancestry for safe controller ownership checks.
+psutil==7.2.2

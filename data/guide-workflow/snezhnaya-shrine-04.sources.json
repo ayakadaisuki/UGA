@@ -1,0 +1,32 @@
+{
+  "note": "本地来源清单。author.uid 留空是如实记录：仓库里只有 BVID 与分P/CID，没有上传者 mid。",
+  "author": {
+    "bvid": "BV1BMgj6MEz4",
+    "uid": null,
+    "how_known": "BVID、page 28、cid 40918125566 记录在 data/guides/snezhnaya-shrine-04.json；上传者 UID 本地素材未记录，故不填。",
+    "display": null
+  },
+  "sources": [
+    {
+      "id": "p28-asr",
+      "kind": "on_site_narration",
+      "file": "artifacts/video/p28.asr.txt",
+      "what": "同一视频第 28 段的语音识别文本（边玩边说）",
+      "trusted": true
+    },
+    {
+      "id": "p28-frames",
+      "kind": "video_observation",
+      "file": "artifacts/video/frames/",
+      "what": "同一段视频按秒抽帧，用于画面观察；帧不能替代口述里的意图",
+      "trusted": true
+    },
+    {
+      "id": "p28-track",
+      "kind": "route_track",
+      "file": "data/routes/snezhnaya-shrine-04.track.json",
+      "what": "小地图基准图与地标像素位置，用于路线证据，不是视频原文",
+      "trusted": true
+    }
+  ]
+}

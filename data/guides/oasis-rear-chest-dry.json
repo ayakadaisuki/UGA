@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "route_id": "oasis-rear-chest-dry",
+  "region": "至冬 / 特普洛绿洲",
+  "source": {
+    "kind": "field_observation",
+    "user_hint": "传送后稍向右是封印箱，约转半圈后有已解锁但未开启的箱子。",
+    "video": null,
+    "author_uid": null,
+    "calibration_evidence": "artifacts/oasis-chests/runs/survey-c87fw39d",
+    "runtime": {"reference_geometry":[167,126,107],"start_tolerance_px":3.2,"travel_limit_px":60,"walk_pulse_ms":540,"max_walks":45,"stop_frames":2,"marker":"marker.png","context":"rear-context.png","sealed_context":"right-context.png","allow_interact":false,"terminal_offset":[-33.01,27.70],"terminal_tolerance_px":6.5,"expected_prompt":"精致的宝箱"}
+  },
+  "blocks": [
+    {"id":"teleport","kind":"teleport","anchor":"oasis-ice-statue","text":"只传送至详情显示特普洛绿洲的七天神像-冰。确认落点与本地参照，不复用白桦雪葬地小地图。","budget_s":45},
+    {"id":"exclude-sealed","kind":"verify","text":"右侧石台有红色符文围住的箱子；只观察并排除它。离屏白色提示不代表这个箱已解锁。","cue":"石台、树和蓝色神像，箱底有红色封印符文。","budget_s":20},
+    {"id":"search-rear","kind":"goto","text":"从默认视角原地转向身后。在彩色屋檐的建筑前寻找楼梯右侧的堆货；同时确认白色箱形标记位于这组货箱上方。","cue":"台阶右侧、堆叠货箱前、无红色封印的圆顶箱；起点实拍标记约35m。","budget_s":30},
+    {"id":"approach","kind":"goto","text":"先对准对应标记，穿过桥头两盏灯之间进入广场，小步走向楼梯右侧；每步后松键重看。","cue":"只读箱子上方距离，不读左侧凯亚任务。遮挡或定位异常时停步。","budget_s":75},
+    {"id":"park","kind":"verify","text":"停车两帧。必须同时有正确的闭合箱体和指向宝箱的交互提示才计干跑成功。此路线没有打开、拾取或领奖步骤。","cue":"闭合箱体与宝箱名称，不是调查、对话或七天神像。","evidence":{"kind":"manual"},"budget_s":10}
+  ]
+}

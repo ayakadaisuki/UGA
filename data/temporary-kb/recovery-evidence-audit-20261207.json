@@ -1,0 +1,659 @@
+{
+  "schema_version": 1,
+  "scope": "Offline KB/document curation only. This subtask sent no game, desktop or API input and wrote no runtime/source code or original receipt. Saved main-agent-menu receipts and static screenshots were reviewed; no BGI raw log was opened.",
+  "prior_lesson_count": 78,
+  "actor": "main_agent_menu_intervention",
+  "actor_boundary": "复苏、补血、选人和取消均由lead独立菜单干预；不是API/Lumine/BGI动作。DPI源码修正由dpi-click-fix完成并由lead审查，本整理仅读代码与既有测试日志。",
+  "visual_reviews": [
+    {
+      "path": "artifacts/director-20261207/game-revive-03/current.png",
+      "observed": "瑞希复苏窗口，美味的提瓦特煎蛋选中、存量9，说明恢复150生命；这是复苏前画面。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-revive-03/confirm/after.png",
+      "observed": "复苏窗口关闭，瑞希队伍槽位恢复绿色极低生命条；任务寻找「圣物」100m。底部4758/20353是当时主角色奥黛塔，不是瑞希血量；后续补血面板再次见瑞希存活。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-05/quantity/before.png",
+      "observed": "瑞希被选中，使用数量1，食品122；绿色实际生命极低，黄色是待用一份的预览。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-05/quantity/after.png",
+      "observed": "两次加号点击后使用数量仍为1、食品仍122，不能由completed=true说已设为3份。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-06/confirm/after.png",
+      "observed": "食品121；瑞希第一次食品回血，绿条仍未满，数量1。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-07/after.png",
+      "observed": "食品119；瑞希绿条完整且饱食。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-08/after.png",
+      "observed": "选中奥黛塔，食品119；当前绿条约两成，黄色为一份预览。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-09/after.png",
+      "observed": "食品117；第三次同位确认点击打开生命值已满、是否继续使用弹窗。计划三份并未实耗三份。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-10/after.png",
+      "observed": "点击取消后回选人面板，食品仍117；奥黛塔绿条完整，没有多用一份。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-11/after.png",
+      "observed": "选中万叶，食品117；瑞希/奥黛塔/七七绿条已满，万叶仍不足半血，黄色为下一份预览。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-12/after.png",
+      "observed": "食品116，万叶实际绿色约六成，黄色预览到满不能算已满。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-13/after.png",
+      "observed": "食品115，四人绿色生命条完整；只支持此时队伍恢复结果。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-14/after.png",
+      "observed": "返回食品背包，甜甜花酿鸡实际库存115。"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-15/after.png",
+      "observed": "返回世界场景，主角色奥黛塔20353/20353，队伍绿条已满；任务仍寻找「圣物」100m，镜头仍被近物遮挡，世界任务未完成。"
+    }
+  ],
+  "food_ledger": [
+    {
+      "step": "heal06",
+      "character": "梦见月瑞希",
+      "before": 122,
+      "after": 121,
+      "used": 1,
+      "requested_confirmation_clicks": 1,
+      "image": "artifacts/director-20261207/game-heal-06/confirm/after.png"
+    },
+    {
+      "step": "heal07",
+      "character": "梦见月瑞希",
+      "before": 121,
+      "after": 119,
+      "used": 2,
+      "requested_confirmation_clicks": 2,
+      "image": "artifacts/director-20261207/game-heal-07/after.png"
+    },
+    {
+      "step": "heal09",
+      "character": "奥黛塔",
+      "before": 119,
+      "after": 117,
+      "used": 2,
+      "requested_confirmation_clicks": 3,
+      "note": "第三次进入满血继续使用弹窗，不代表又消耗一份。",
+      "image": "artifacts/director-20261207/game-heal-09/after.png"
+    },
+    {
+      "step": "heal10",
+      "character": "奥黛塔",
+      "before": 117,
+      "after": 117,
+      "used": 0,
+      "requested_cancel_clicks": 1,
+      "image": "artifacts/director-20261207/game-heal-10/after.png"
+    },
+    {
+      "step": "heal12",
+      "character": "枫原万叶",
+      "before": 117,
+      "after": 116,
+      "used": 1,
+      "requested_confirmation_clicks": 1,
+      "image": "artifacts/director-20261207/game-heal-12/after.png"
+    },
+    {
+      "step": "heal13",
+      "character": "枫原万叶",
+      "before": 116,
+      "after": 115,
+      "used": 1,
+      "requested_confirmation_clicks": 1,
+      "image": "artifacts/director-20261207/game-heal-13/after.png"
+    }
+  ],
+  "food_totals": {
+    "item": "美味的甜甜花酿鸡",
+    "before": 122,
+    "after": 115,
+    "used": 7,
+    "by_character": {
+      "梦见月瑞希": 3,
+      "奥黛塔": 2,
+      "枫原万叶": 2,
+      "七七": 0
+    },
+    "eighth_portion_used": false,
+    "revive_egg_excluded_from_chicken_count": true
+  },
+  "dpi_boundary": {
+    "initial_receipt": "artifacts/director-20261207/game-revive-02/receipt.json",
+    "initial_error": "_Failure: client_size_changed",
+    "initial_input_sent": false,
+    "initial_inputs_released": true,
+    "initial_completed": false,
+    "logical_size_reported_by_lead": [
+      853,
+      480
+    ],
+    "physical_screenshot_size": [
+      1280,
+      720
+    ],
+    "diagnosis_attribution": "853x480逻辑尺寸由lead的独立诊断及revive03 review报告，原revive02 receipt自身只直接证明client_size_changed与零输入；KB不冒充进行了新的实机DPI测量。",
+    "fix_source": "uga/director_external.py",
+    "fix_lines": [
+      220,
+      256
+    ],
+    "preserved_checks": "GetClientRect与ClientToScreen均在physical_pixels内；真实尺寸/位置变化必须继续拒绝。capture后resize在移鼠前拒绝，input_sent=false；移鼠后resize或move在mouse-down前拒绝，input_sent可为true但鼠标按钮无事件。",
+    "test_source": "tests/test_director_external.py",
+    "test_lines": [
+      606,
+      690
+    ],
+    "saved_regression_log": "artifacts/director-20261207/integration-tests-08.log",
+    "saved_regression_result": "204 tests, 1.091s, OK; software regression evidence only"
+  },
+  "quest_boundary": {
+    "quest": "寻找「圣物」",
+    "distance_m": 100,
+    "world_quest_complete": false,
+    "bgi_second_zero_sent": false,
+    "recovery_is_bgi_success": false
+  },
+  "reviewed_at": "2026-12-06T22:24:03+00:00",
+  "receipts": [
+    {
+      "path": "artifacts/director-20261207/game-revive-02/receipt.json",
+      "sha256": "1674cc8740f36ce113c152f94396561e53f660f46f63d1b4e922b41acab8cc73",
+      "source": "main_agent_menu_intervention",
+      "review": "主代理当前看到使用道具复苏角色对话框，已选美味的提瓦特煎蛋9个，复活回复150生命；点击确认一次复苏1号瑞希。",
+      "key": null,
+      "click": [
+        800,
+        536
+      ],
+      "input_sent": false,
+      "inputs_released": true,
+      "completed": false,
+      "error": "_Failure: client_size_changed",
+      "before": {
+        "path": "artifacts/director-20261207/game-revive-02/before.png",
+        "sha256": "1ce59b9450c552e759bf25f9341a1c5dcb0944207fd95f15b5bb07bb9d688e37",
+        "observed_at": 1796594494.3638434
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-revive-03/confirm/receipt.json",
+      "sha256": "1d88a26e4c8e6273f64601446e6ed8991955691a767f85ff3c3976d066228c56",
+      "source": "main_agent_menu_intervention",
+      "review": "再次查看新图确认仍是瑞希复苏窗口，煎蛋9个选中。已证实默认853x480为DPI逻辑尺寸，physical_pixels为1280x720与截图一致；保留全部校验并在物理像素上下文点击确认。",
+      "key": null,
+      "click": [
+        800,
+        536
+      ],
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-revive-03/confirm/before.png",
+        "sha256": "f816a2375000029f2c754cd16ae63d76f5c7e8df70ce36e3ec68434ee95dc52a",
+        "observed_at": 1796594688.389731
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-revive-03/confirm/after.png",
+        "sha256": "a00132cbefd85701f2a2c7e219ac8531921063640519d03027df3cea0683db47",
+        "observed_at": 1796594689.476165
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-05/quantity/receipt.json",
+      "sha256": "431f99101776cc024f716e575a6771317b84279a985906dc0a706ba97f61be64",
+      "source": "main_agent_menu_intervention",
+      "review": "新图当前选梦见月瑞希，数量1，生命刚复苏极低；数量加号833,421静态不移动，点击两次设为3份食品再检查。",
+      "key": null,
+      "click": [
+        833,
+        421
+      ],
+      "click_count": 2,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-05/quantity/before.png",
+        "sha256": "5ccf55add5bba5dcb3228f70208c8b6f45977235ce345bd243aa033586c9d5d1",
+        "observed_at": 1796594938.9126444
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-05/quantity/after.png",
+        "sha256": "4418e0e687b69fe185db04bad30e80b68c3b502bd9aeae0a313d1e6fa5cc476e",
+        "observed_at": 1796594940.3795342
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-06/confirm/receipt.json",
+      "sha256": "c4de998b19aba2e7f081da2485fe0a20c0998f7766a43a7978c37143a4aca199",
+      "source": "main_agent_menu_intervention",
+      "review": "当前梦见月瑞希被选中，回复食品数量仍为1，加号未改变数量；只确认这一份并检查实际回血和食品存量。",
+      "key": null,
+      "click": [
+        785,
+        513
+      ],
+      "click_count": 1,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-06/confirm/before.png",
+        "sha256": "247d1078ba0dc1b39159bc48df0b5f488a4b766d036fda0bf1dbe6779dca6383",
+        "observed_at": 1796595107.469222
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-06/confirm/after.png",
+        "sha256": "a878ecbcede84e04c7532b36a1ab93b7879daf71a0e50dac879abc646756d365",
+        "observed_at": 1796595108.647689
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-07/receipt.json",
+      "sha256": "e126b7fcd85e7aee62d018ef2b33e1cfff41571f92f1689687891d310501fea5",
+      "source": "main_agent_menu_intervention",
+      "review": "首次确认后食品122降121且瑞希回血，面板保持，当前不足一半生命；同一确认按钮可分别使用两份完成本轮回复，随后复核。",
+      "key": null,
+      "click": [
+        785,
+        513
+      ],
+      "click_count": 2,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-07/before.png",
+        "sha256": "f59e634f150f3f45ebfe014738542ec90878a319c77772fbadf6fb94bf83eac3",
+        "observed_at": 1796595127.1360745
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-07/after.png",
+        "sha256": "2e81f71af479a6835b13d0b0f297a3e68c53c75b4c31dbd035165ac9cec3bf11",
+        "observed_at": 1796595128.580228
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-08/receipt.json",
+      "sha256": "e3e9eafae9f73086cfe5dd256e74303fb33d19f3ae59c5976177981a484f3cf3",
+      "source": "main_agent_menu_intervention",
+      "review": "瑞希生命条已满且饱食，食品119份，第二角色生命约两成；点击第二头像切换回复对象，暂不确认。",
+      "key": null,
+      "click": [
+        602,
+        295
+      ],
+      "click_count": 1,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-08/before.png",
+        "sha256": "49df50b298c984cb8a5b22f2b821f83cef28d3b15e6e16fbe46906859b12bcc3",
+        "observed_at": 1796595148.3411362
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-08/after.png",
+        "sha256": "306350d9e537881a5cfecfae7056604519154629c022be1ad9ce3d737c7486fe",
+        "observed_at": 1796595149.5175564
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-09/receipt.json",
+      "sha256": "2dc8fb75d482394d1d3fe748e274f2c92e70eea6383be447705216da02961e12",
+      "source": "main_agent_menu_intervention",
+      "review": "当前选中奥黛塔，实血约23%，食品回复24%加1500，预计三份至满；确认按钮静态，最多点击三次后检查回血与存量。",
+      "key": null,
+      "click": [
+        785,
+        513
+      ],
+      "click_count": 3,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-09/before.png",
+        "sha256": "64f96f53c3475a6048faaacdd675fbd561564277b4ab86a9693b6bdf3f9c60a6",
+        "observed_at": 1796595169.8799758
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-09/after.png",
+        "sha256": "adaae36b3114779071436fc9f3dadb5b04f7df2fb54858674e9f17104f6d1dad",
+        "observed_at": 1796595171.6435473
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-10/receipt.json",
+      "sha256": "6ddecb5ac556bea5720f7cc5dbcf9930573ea1408963e406747a5e354bf0625c",
+      "source": "main_agent_menu_intervention",
+      "review": "画面提示生命值已满是否继续使用，说明奥黛塔已满血；点击左侧取消，避免浪费剩余食品，随后检查选人面板。",
+      "key": null,
+      "click": [
+        511,
+        506
+      ],
+      "click_count": 1,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-10/before.png",
+        "sha256": "a507b2b9c9c4d79af2173540bdd253401e72c8e1adb9984d09edeb7bcfb58a82",
+        "observed_at": 1796595197.96305
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-10/after.png",
+        "sha256": "4c0e3cf65e5840bd26e9ee750beacc069c97c7e55fd9f14a0641e78578627373",
+        "observed_at": 1796595199.1286187
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-11/receipt.json",
+      "sha256": "63425756ad1b4ef46571882da1a05cb8d330057bfcc31aa35f1f3dbe21ff7a66",
+      "source": "main_agent_menu_intervention",
+      "review": "瑞希与奥黛塔生命条均已满，万叶约三成，七七满血；选择第三位万叶补血，确认前先检查。",
+      "key": null,
+      "click": [
+        696,
+        295
+      ],
+      "click_count": 1,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-11/before.png",
+        "sha256": "8967a9323f3909ef5b1305327374d9a26f3e16e8fbc279f335603cebfcd920be",
+        "observed_at": 1796595221.5571659
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-11/after.png",
+        "sha256": "73fefc52bb3032f25a3ec38e9aaca436d4d3bad50ea11d4554a92c4cf8b20680",
+        "observed_at": 1796595222.731051
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-12/receipt.json",
+      "sha256": "3c895a04a9415ca68af1a8b775a173202f4507ec72e189a51c02e75f19c1afc7",
+      "source": "main_agent_menu_intervention",
+      "review": "万叶已选中，生命不足一半，先确认一份甜甜花酿鸡，再依据实际生命条判断是否继续。",
+      "key": null,
+      "click": [
+        785,
+        513
+      ],
+      "click_count": 1,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-12/before.png",
+        "sha256": "58038c8bcdc9d39d12a8a72743012d7f0aa2496bcb929319124971b0ba6f498a",
+        "observed_at": 1796595251.9051485
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-12/after.png",
+        "sha256": "c630f6fbd9d62e97751e5ebeec233b1a5b0f1f813dfae809e39653348c4e8dfc",
+        "observed_at": 1796595253.0841737
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-13/receipt.json",
+      "sha256": "2ff34f1779336872c28a9e2cfd01ef1661c463337c3d46e04eb9148309744e2e",
+      "source": "main_agent_menu_intervention",
+      "review": "首份后万叶绿色生命约六成，黄色为下一份预览，仍未满；再用一份并检查是否补满。",
+      "key": null,
+      "click": [
+        785,
+        513
+      ],
+      "click_count": 1,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-13/before.png",
+        "sha256": "4809c123a90adbd9473ab55fb9974743ecd0c242bdbd4bc7c63402d62833381d",
+        "observed_at": 1796595284.2936535
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-13/after.png",
+        "sha256": "c825910e71d129719185ce822860d82fba84f63ea9ccfca071707be3bf442b17",
+        "observed_at": 1796595285.4760344
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-14/receipt.json",
+      "sha256": "9f960464455eb3d51d849f4d979e2f225c12e382d1f5b853700b3ef838e1e1ce",
+      "source": "main_agent_menu_intervention",
+      "review": "四人生命条均为完整绿色，食品从122至115，本轮回复完成；关闭选人面板返回背包。",
+      "key": "esc",
+      "click": null,
+      "click_count": 1,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-14/before.png",
+        "sha256": "3596a733a19f462a0510530c8e60dd1e57146894ecf90c65ab8083b34f36c894",
+        "observed_at": 1796595313.1778455
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-14/after.png",
+        "sha256": "3504966331d519f758552f92883f74ccfabd7e65d82385160e1913238417e139",
+        "observed_at": 1796595314.1302915
+      }
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-15/receipt.json",
+      "sha256": "b7f4a4c9bd646e3e6bdc832a4a5c494a0392d04b1d1a29ea695f79ab3a2b8f37",
+      "source": "main_agent_menu_intervention",
+      "review": "已返回食品背包，甜甜花酿鸡115份；关闭背包回到场景，重新检查当前任务和镜头位置。",
+      "key": "esc",
+      "click": null,
+      "click_count": 1,
+      "input_sent": true,
+      "inputs_released": true,
+      "completed": true,
+      "before": {
+        "path": "artifacts/director-20261207/game-heal-15/before.png",
+        "sha256": "4b0810bf1cf63e97c67da702d27e1c90acb388ad885ce2b6ae271f75e1cba0b0",
+        "observed_at": 1796595343.3568795
+      },
+      "after": {
+        "path": "artifacts/director-20261207/game-heal-15/after.png",
+        "sha256": "db9bd4b2fc471fac5e85de30625932e2840c022ca63043f0d50e4a8cea21271f",
+        "observed_at": 1796595344.3303685
+      }
+    }
+  ],
+  "source_hashes": [
+    {
+      "path": "artifacts/director-20261207/game-heal-05/quantity/after.png",
+      "sha256": "4418e0e687b69fe185db04bad30e80b68c3b502bd9aeae0a313d1e6fa5cc476e"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-05/quantity/before.png",
+      "sha256": "5ccf55add5bba5dcb3228f70208c8b6f45977235ce345bd243aa033586c9d5d1"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-05/quantity/receipt.json",
+      "sha256": "431f99101776cc024f716e575a6771317b84279a985906dc0a706ba97f61be64"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-06/confirm/after.png",
+      "sha256": "a878ecbcede84e04c7532b36a1ab93b7879daf71a0e50dac879abc646756d365"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-06/confirm/before.png",
+      "sha256": "247d1078ba0dc1b39159bc48df0b5f488a4b766d036fda0bf1dbe6779dca6383"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-06/confirm/receipt.json",
+      "sha256": "c4de998b19aba2e7f081da2485fe0a20c0998f7766a43a7978c37143a4aca199"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-07/after.png",
+      "sha256": "2e81f71af479a6835b13d0b0f297a3e68c53c75b4c31dbd035165ac9cec3bf11"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-07/before.png",
+      "sha256": "f59e634f150f3f45ebfe014738542ec90878a319c77772fbadf6fb94bf83eac3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-07/receipt.json",
+      "sha256": "e126b7fcd85e7aee62d018ef2b33e1cfff41571f92f1689687891d310501fea5"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-08/after.png",
+      "sha256": "306350d9e537881a5cfecfae7056604519154629c022be1ad9ce3d737c7486fe"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-08/before.png",
+      "sha256": "49df50b298c984cb8a5b22f2b821f83cef28d3b15e6e16fbe46906859b12bcc3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-08/receipt.json",
+      "sha256": "e3e9eafae9f73086cfe5dd256e74303fb33d19f3ae59c5976177981a484f3cf3"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-09/after.png",
+      "sha256": "adaae36b3114779071436fc9f3dadb5b04f7df2fb54858674e9f17104f6d1dad"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-09/before.png",
+      "sha256": "64f96f53c3475a6048faaacdd675fbd561564277b4ab86a9693b6bdf3f9c60a6"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-09/receipt.json",
+      "sha256": "2dc8fb75d482394d1d3fe748e274f2c92e70eea6383be447705216da02961e12"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-10/after.png",
+      "sha256": "4c0e3cf65e5840bd26e9ee750beacc069c97c7e55fd9f14a0641e78578627373"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-10/before.png",
+      "sha256": "a507b2b9c9c4d79af2173540bdd253401e72c8e1adb9984d09edeb7bcfb58a82"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-10/receipt.json",
+      "sha256": "6ddecb5ac556bea5720f7cc5dbcf9930573ea1408963e406747a5e354bf0625c"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-11/after.png",
+      "sha256": "73fefc52bb3032f25a3ec38e9aaca436d4d3bad50ea11d4554a92c4cf8b20680"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-11/before.png",
+      "sha256": "8967a9323f3909ef5b1305327374d9a26f3e16e8fbc279f335603cebfcd920be"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-11/receipt.json",
+      "sha256": "63425756ad1b4ef46571882da1a05cb8d330057bfcc31aa35f1f3dbe21ff7a66"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-12/after.png",
+      "sha256": "c630f6fbd9d62e97751e5ebeec233b1a5b0f1f813dfae809e39653348c4e8dfc"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-12/before.png",
+      "sha256": "58038c8bcdc9d39d12a8a72743012d7f0aa2496bcb929319124971b0ba6f498a"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-12/receipt.json",
+      "sha256": "3c895a04a9415ca68af1a8b775a173202f4507ec72e189a51c02e75f19c1afc7"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-13/after.png",
+      "sha256": "c825910e71d129719185ce822860d82fba84f63ea9ccfca071707be3bf442b17"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-13/before.png",
+      "sha256": "4809c123a90adbd9473ab55fb9974743ecd0c242bdbd4bc7c63402d62833381d"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-13/receipt.json",
+      "sha256": "2ff34f1779336872c28a9e2cfd01ef1661c463337c3d46e04eb9148309744e2e"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-14/after.png",
+      "sha256": "3504966331d519f758552f92883f74ccfabd7e65d82385160e1913238417e139"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-14/before.png",
+      "sha256": "3596a733a19f462a0510530c8e60dd1e57146894ecf90c65ab8083b34f36c894"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-14/receipt.json",
+      "sha256": "9f960464455eb3d51d849f4d979e2f225c12e382d1f5b853700b3ef838e1e1ce"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-15/after.png",
+      "sha256": "db9bd4b2fc471fac5e85de30625932e2840c022ca63043f0d50e4a8cea21271f"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-15/before.png",
+      "sha256": "4b0810bf1cf63e97c67da702d27e1c90acb388ad885ce2b6ae271f75e1cba0b0"
+    },
+    {
+      "path": "artifacts/director-20261207/game-heal-15/receipt.json",
+      "sha256": "b7f4a4c9bd646e3e6bdc832a4a5c494a0392d04b1d1a29ea695f79ab3a2b8f37"
+    },
+    {
+      "path": "artifacts/director-20261207/game-revive-02/before.png",
+      "sha256": "1ce59b9450c552e759bf25f9341a1c5dcb0944207fd95f15b5bb07bb9d688e37"
+    },
+    {
+      "path": "artifacts/director-20261207/game-revive-02/receipt.json",
+      "sha256": "1674cc8740f36ce113c152f94396561e53f660f46f63d1b4e922b41acab8cc73"
+    },
+    {
+      "path": "artifacts/director-20261207/game-revive-03/confirm/after.png",
+      "sha256": "a00132cbefd85701f2a2c7e219ac8531921063640519d03027df3cea0683db47"
+    },
+    {
+      "path": "artifacts/director-20261207/game-revive-03/confirm/before.png",
+      "sha256": "f816a2375000029f2c754cd16ae63d76f5c7e8df70ce36e3ec68434ee95dc52a"
+    },
+    {
+      "path": "artifacts/director-20261207/game-revive-03/confirm/receipt.json",
+      "sha256": "1d88a26e4c8e6273f64601446e6ed8991955691a767f85ff3c3976d066228c56"
+    },
+    {
+      "path": "artifacts/director-20261207/game-revive-03/current.png",
+      "sha256": "f01cbf6195f7a234dca16686d5e2194290d510b28892a0a6894a5249e3c733a7"
+    },
+    {
+      "path": "artifacts/director-20261207/integration-tests-08.log",
+      "sha256": "0ad1142ae91d12f4383fb926a989c58d97e2b2de980dc769c4ddd75f1bf0a273"
+    },
+    {
+      "path": "tests/test_director_external.py",
+      "sha256": "3f06f2dfe1289abb6b776acd08e6ca19788aceabb6793353435d73d3d8c1e636"
+    },
+    {
+      "path": "uga/director_external.py",
+      "sha256": "932d425c4b4a7c30eb3befa320d2470231509e2ee394fdb4b6d2cab12e8db0d0"
+    }
+  ],
+  "mutable_helper_note": "The main-only helper changed concurrently after review. It is excluded from retained evidence hashes; actor attribution is established directly by the 13 original main_agent_menu_intervention receipts. This KB subtask did not modify or revert the helper."
+}

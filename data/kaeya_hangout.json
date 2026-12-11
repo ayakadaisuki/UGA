@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "character": "凯亚",
+  "event": "鬼话与甜酒",
+  "act": 1,
+  "locale": "zh-CN",
+  "verified_on": "2026-11-29",
+  "sources": {
+    "bgi_asset": {
+      "kind": "primary_asset",
+      "title": "BetterGI AutoSkip 邀约结局关键词配置",
+      "version": "0.67.0",
+      "published_at": "2026-11-09T18:26:08Z",
+      "commit": "6c222e1f1d0b8a6c7a1321cebee6fc626920c932",
+      "url": "https://github.com/babalae/better-genshin-impact/blob/6c222e1f1d0b8a6c7a1321cebee6fc626920c932/BetterGenshinImpact/GameTask/AutoSkip/Assets/hangout.json#L19-L42",
+      "release_url": "https://github.com/babalae/better-genshin-impact/releases/tag/0.67.0",
+      "local_path": "F:/BetterGI/GameTask/AutoSkip/Assets/hangout.json",
+      "git_blob": "81cb78b31b6a53f8c7ae6db526843599b78482f1",
+      "sha256": "550f8a17fe35f6b9bda525158b1bdaa8d5b8c86faa10e8daeb6fcf8214898206"
+    },
+    "bgi_trigger": {
+      "kind": "primary_code",
+      "title": "BetterGI 0.67.0 HangoutOptionChoose / FindHangoutTargetOption",
+      "version": "0.67.0",
+      "url": "https://github.com/babalae/better-genshin-impact/blob/6c222e1f1d0b8a6c7a1321cebee6fc626920c932/BetterGenshinImpact/GameTask/AutoSkip/AutoSkipTrigger.cs#L432-L565"
+    },
+    "bgi_regrouped": {
+      "kind": "primary_asset",
+      "title": "上游按角色分组后的同一资源，凯亚五个数组未变",
+      "commit": "1e37823c7901a48198a88b6bfeca486346cad5ab",
+      "published_at": "2026-11-15T14:47:39Z",
+      "url": "https://github.com/babalae/better-genshin-impact/blob/1e37823c7901a48198a88b6bfeca486346cad5ab/BetterGenshinImpact/GameTask/AutoSkip/Assets/hangout.json#L21-L46"
+    },
+    "guide_ali213": {
+      "kind": "secondary_walkthrough",
+      "title": "游侠网：原神凯亚邀约任务全结局攻略",
+      "game_version": "3.8",
+      "published_on": "2023-07-26",
+      "url": "https://gl.ali213.net/html/2023-7/1108159.html"
+    },
+    "guide_9game": {
+      "kind": "secondary_walkthrough",
+      "title": "139游戏网攻略（九游转载）：凯亚邀约事件全结局达成攻略",
+      "game_version": "3.8",
+      "published_on": "2023-07-27",
+      "url": "https://www.9game.cn/yuanshen/8431561.html"
+    }
+  },
+  "branches": {
+    "stage.performance": {"node": "他乡友", "place": "须弥·奥摩斯港戏台附近", "visible_text": "凯亚对演出感兴趣吗？", "keywords": ["凯亚对演出感兴趣吗"], "source": "bgi_asset", "display_source": "guide_ali213"},
+    "stage.expenses": {"node": "他乡友", "place": "须弥·奥摩斯港戏台附近", "visible_text": "刚刚说到哪了？差旅费？", "keywords": ["刚刚说到哪了"], "source": "bgi_asset", "display_source": "guide_ali213"},
+    "reunion.no_public_funds": {"node": "久别重逢", "place": "须弥·奥摩斯港", "visible_text": "不可以为了一己私欲花费公款", "keywords": ["不可以为了一己私欲花费公款"], "source": "bgi_asset", "display_source": "guide_ali213"},
+    "reunion.new_place": {"node": "久别重逢", "place": "须弥·奥摩斯港", "visible_text": "我带凯亚去没去过的地方玩吧", "keywords": ["我带凯亚去没去过的地方玩吧"], "source": "bgi_asset", "display_source": "guide_ali213"},
+    "souvenir.relax": {"node": "纪念品", "place": "蒙德城门口", "visible_text": "我可以陪凯亚一起放松，不会无聊", "keywords": ["我可以陪凯亚一起放松"], "source": "bgi_asset", "display_source": "guide_ali213"},
+    "souvenir.deliver": {"node": "纪念品", "place": "蒙德城门口", "visible_text": "我可以帮凯亚一起送纪念品，不会麻烦", "keywords": ["我可以帮凯亚一起送纪念品"], "source": "bgi_asset", "display_source": "guide_ali213"},
+    "home.tomorrow": {"node": "归家", "place": "蒙德·骑士团总部办公室门口", "visible_text": "明天去吧", "keywords": ["明天去吧"], "source": "bgi_asset", "display_source": "guide_9game"},
+    "home.day_after_tomorrow": {"node": "归家", "place": "蒙德·骑士团总部办公室门口", "visible_text": "后天去吧", "keywords": ["后天去吧"], "source": "bgi_asset", "display_source": "guide_9game"}
+  },
+  "endings": [
+    {
+      "id": "kaeya-1", "name": "问题", "source_key": "凯亚结局1:问题",
+      "bgi_keywords": ["凯亚对演出感兴趣吗"],
+      "decisions": ["stage.performance"],
+      "resume_node": "他乡友", "resume_decision": "stage.performance",
+      "strategy": "在奥摩斯港把话题转向演出。进入「舞台」后跟随任务，BGI 没有第二个结局分歧词。",
+      "follow_up": [], "guide_sources": ["guide_ali213", "guide_9game"]
+    },
+    {
+      "id": "kaeya-2", "name": "不系之舟", "source_key": "凯亚结局2:不系之舟",
+      "bgi_keywords": ["刚刚说到哪了", "不可以为了一己私欲花费公款", "我可以陪凯亚一起放松"],
+      "decisions": ["stage.expenses", "reunion.no_public_funds", "souvenir.relax"],
+      "resume_node": "纪念品", "resume_decision": "souvenir.relax",
+      "strategy": "谈差旅费，反对公款私用。到蒙德城门口选陪凯亚放松，而不是帮忙送礼；再按指引前往教堂广场。",
+      "follow_up": [], "guide_sources": ["guide_ali213", "guide_9game"]
+    },
+    {
+      "id": "kaeya-3", "name": "温暖的葡萄", "source_key": "凯亚结局3:温暖的葡萄",
+      "bgi_keywords": ["刚刚说到哪了", "不可以为了一己私欲花费公款", "我可以帮凯亚一起送纪念品", "明天去吧"],
+      "decisions": ["stage.expenses", "reunion.no_public_funds", "souvenir.deliver", "home.tomorrow"],
+      "resume_node": "归家", "resume_decision": "home.tomorrow",
+      "strategy": "走送纪念品路线，到骑士团把酒庄行程定在明天；按任务日程前往晨曦酒庄，继续「酒之香」。",
+      "follow_up": [{"kind": "game_time", "after_game_days": 1, "place": "晨曦酒庄", "hint": "按任务要求把游戏内日期推进到次日，再按指引前往酒庄。", "source": "guide_ali213"}],
+      "guide_sources": ["guide_ali213", "guide_9game"]
+    },
+    {
+      "id": "kaeya-4", "name": "我们的太阳", "source_key": "凯亚结局4:我们的太阳",
+      "bgi_keywords": ["刚刚说到哪了", "不可以为了一己私欲花费公款", "我可以帮凯亚一起送纪念品", "后天去吧"],
+      "decisions": ["stage.expenses", "reunion.no_public_funds", "souvenir.deliver", "home.day_after_tomorrow"],
+      "resume_node": "归家", "resume_decision": "home.day_after_tomorrow",
+      "strategy": "若「归家」已解锁，从该节点开始，在骑士团办公室外与凯亚对话，改选后天。两天后的酒庄剧情区别于明天的「酒之香」。",
+      "follow_up": [
+        {"kind": "game_time", "after_game_days": 2, "place": "晨曦酒庄", "hint": "选择后天后，将游戏内日期推进到两天后；具体钟点看当前任务栏。", "source": "guide_9game"},
+        {"kind": "quest", "place": "晨曦酒庄门口及室内", "hint": "前往晨曦酒庄找门口的凯亚；依「家之味」任务提示与酒庄里的人交谈。", "source": "guide_9game"}
+      ],
+      "guide_sources": ["guide_ali213", "guide_9game"]
+    },
+    {
+      "id": "kaeya-5", "name": "线人或是朋友", "source_key": "凯亚结局5:线人或是朋友",
+      "bgi_keywords": ["刚刚说到哪了", "我带凯亚去没去过的地方玩吧"],
+      "decisions": ["stage.expenses", "reunion.new_place"],
+      "resume_node": "久别重逢", "resume_decision": "reunion.new_place",
+      "strategy": "若「久别重逢」已解锁，从该节点在奥摩斯港提议去新地方，进入璃月线；旅程中的硬币提示与结局分歧不是同一件事。",
+      "follow_up": [
+        {"kind": "quest", "place": "璃月港", "hint": "进入「行处春风飞鸟羽」，跟随导航与港内人物交谈，接着做「旧人情」「赌徒们」。", "source": "guide_ali213"},
+        {"kind": "game_time", "after_game_days": 1, "place": "璃月港", "hint": "与吴船长交谈后按任务要求等到游戏次日，再继续会面。", "source": "guide_9game"},
+        {"kind": "puzzle", "context": "赌徒们", "round_answers": ["正面", "正面", "反面"], "hint": "摸下巴提示正面，扶额提示反面；仅在对应轮次和提示可见时采用。三轮不是新结局，也不是 BGI 配置词。", "source": "guide_9game"},
+        {"kind": "quest", "place": "璃月", "hint": "随后继续「海钓」并完成剧情；到这里不代表已取得结局，要看结局卡。", "source": "guide_ali213"}
+      ],
+      "guide_sources": ["guide_ali213", "guide_9game"]
+    }
+  ],
+  "limitations": [
+    "本表是简体中文对话分歧数据，不是可执行脚本；不含坐标、对话完整台本、按键序列或已完成存档。",
+    "BGI 的凯亚资产只给结局名与选项关键词。visible_text、节点、地图、续接策略和硬币提示来自游戏 3.8 时的攻略；未验证当前客户端全部文案、标点与时段。",
+    "数组顺序用于描述从头经历的分歧；BGI 0.67.0 运行时匹配当前画面与整条目标路线的关键词，不按数组下标盲点。",
+    "原版 BGI 未命中时可能退回未选项或第一项；目标明确的代理不应照搬，应在当前可见候选中唯一命中再选。不确定时重读画面或请求人工确认。",
+    "resume_node 是可尝试的最后一个相关分歧，而非存档证据：只有游戏界面显示该节点已解锁才能从此开始，否则先从已解锁的上游节点推进。",
+    "不自动解锁邀约、移动、传送、调时或验证结局。权威完成依据是游戏显示目标结局卡或旅程记录。"
+  ]
+}

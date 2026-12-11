@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "route_id": "inexhaustible-rivers",
+  "title": "不可使一切江河干涸",
+  "analysis_dir": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis",
+  "stages": [
+    {"id":"S01_TO_FIRST_MIRROR","type":"navigate","steps":["V1-030"],"start_heading_deg":215,"start_heading_min_dist_m":72,"interact_keywords":["使用"],"instruction":"从传送高台先向左绕过石柱走左侧石阶和主石桥（勿从右侧断木边缘直冲掉到下层屋顶），沿主石桥前往第一个折光机关并确认[F 使用]后按F进入。","start_anchor":"V1-030","ref_frame":"current_0949000.jpg","exit_gate":{"type":"device_aim_enter","next":"V1-031"}},
+    {"id":"S02_AIM_FIRST_MIRROR","type":"device_aim","steps":["V1-031"],"instruction":"使用折光机关，将光束照向上方晶石；连通后长按跳跃退出机关视角。","ref_frame":"current_0963000.jpg","exit_gate":{"type":"beam_reflected","next":"V1-032"}},
+    {"id":"S03_TO_BLUEPRINT","type":"navigate","steps":["V1-032"],"instruction":"继续跟随小任务追踪点穿过门并上楼梯。","ref_frame":"current_0977000.jpg","exit_gate":{"type":"minimap_anchor","next":"V1-033"}},
+    {"id":"S04_GET_BLUEPRINT","type":"interact","steps":["V1-033"],"instruction":"在上方获取临时折光机关蓝图。","ref_frame":"current_0985000.jpg","exit_gate":{"type":"minimap_anchor","next":"V1-034"}},
+    {"id":"S05_BUILD_FIRST_COPY","type":"build_place","steps":["V1-034"],"instruction":"将蓝图机关放在光线路径上拦截光束，再照向小任务追踪点的晶石。","ref_frame":"current_0997000.jpg","exit_gate":{"type":"minimap_anchor","next":"V1-035"}},
+    {"id":"S06_GLIDE_NARROW_LEDGE","type":"glide","steps":["V1-035"],"instruction":"沿上层窄石台前进到第二个建造位置，注意平台边缘。","allow_glide":true,"ref_frame":"current_1013000.jpg","exit_gate":{"type":"minimap_anchor","next":"V1-036"}},
+    {"id":"S07_BUILD_SECOND_COPY","type":"build_place","steps":["V1-036"],"instruction":"在追踪点附近稍靠自己一侧放置机关，拦截光线并照亮下层窗边晶石。","ref_frame":"current_1033000.jpg","exit_gate":{"type":"minimap_anchor","next":"V1-037"}},
+    {"id":"S08_LOWER_MIRROR_AIM","type":"glide","steps":["V1-037"],"instruction":"下到下层操作原有折光机关，将光束照向左前方底座。","allow_glide":true,"ref_frame":"current_1049000.jpg","exit_gate":{"type":"quest_text","quest_keywords":["树妖","守卫"]}},
+    {"id":"S09_DEFEAT_GUARDIAN","type":"combat","steps":["V1-038"],"instruction":"击败出现的树妖守卫，等待战斗结束并确认获得棱晶线索。","quest_keywords":["树妖","守卫"],"ref_frame":"current_1057000.jpg","exit_gate":{"type":"combat_end","next":"V1-039","quest_keywords":["棱晶","圣物"]}},
+    {"id":"S10_PICKUP_AND_RETURN_TREE","type":"navigate","steps":["V1-039","V1-040"],"instruction":"拾取场地中央发光的树心棱晶，跟随任务追踪前往巨树下方。","quest_keywords":["棱晶","圣物"],"ref_frame":"finale_1072000.jpg","exit_gate":{"type":"minimap_anchor","next":"V1-041"}},
+    {"id":"S11_DELIVER_PRISM","type":"interact","steps":["V1-041"],"instruction":"绕到红色晶体下方种子状物体正面，交付树心的棱晶。","ref_frame":"finale_1111000.jpg","exit_gate":{"type":"quest_text","quest_keywords":["水流","离开遗迹"]}},
+    {"id":"S12_LEAVE_ALONG_STREAM","type":"navigate","steps":["V1-042","V1-043","V1-044"],"instruction":"跟随任务追踪沿水流和滑道离开遗迹，继续前行直到动画触发。","allow_follow_quest":true,"allow_glide":true,"quest_keywords":["水流","离开遗迹"],"ref_frame":"finale_1171000.jpg","exit_gate":{"type":"quest_text","quest_keywords":["新基捷城"]}},
+    {"id":"S13_RETURN_CITY_FINISH","type":"dialog","steps":["V1-045"],"instruction":"传送至新基捷城任务点，跟随追踪完成对话，确认绿色任务完成横幅。","allow_follow_quest":true,"allow_teleport":true,"allow_done":true,"quest_keywords":["新基捷城"],"ref_frame":"finale_1201000.jpg","exit_gate":{"type":"green_banner"}}
+  ]
+}

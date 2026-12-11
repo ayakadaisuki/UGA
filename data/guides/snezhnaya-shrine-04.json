@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "route_id": "snezhnaya-shrine-04",
+  "region": "Snezhnaya / 谒圣三峡",
+  "source": {
+    "kind": "video",
+    "url": "https://www.bilibili.com/video/BV1BMgj6MEz4/",
+    "page": 28,
+    "cid": 40918125566,
+    "window": "2:39-3:20",
+    "note": "ASR: 叶圣三峡右上方七天神像 → 西方向地图左边下楼梯 → 西南方向贴着左侧一直走，走到取暖灯 → 南方向地图下方，左前方地灵龛；暴风雪较大看不太清",
+    "track": "data/routes/snezhnaya-shrine-04.track.json"
+  },
+  "blocks": [
+    {
+      "id": "b1-teleport",
+      "kind": "teleport",
+      "anchor": "yesheng-gorge-statue-northeast",
+      "text": "Teleport to the statue of the seven north-east of Yesheng Gorge.",
+      "budget_s": 120
+    },
+    {
+      "id": "b2-west",
+      "kind": "look",
+      "bearing": 270,
+      "text": "Face west, the left edge of the minimap, and walk to the top of the stairs.",
+      "cue": "a stone staircase descending ahead of you",
+      "budget_s": 20
+    },
+    {
+      "id": "b3-stairs",
+      "kind": "goto",
+      "text": "Descend the stairs, then turn south-west and keep to the left-hand wall the whole way.",
+      "cue": "the stairs ending, a wall or rock face running along your left",
+      "approach_m": 4,
+      "budget_s": 150,
+      "on_fail": "replan",
+      "evidence": { "kind": "route", "contains": "stairs_end", "within_px": 12 }
+    },
+    {
+      "id": "b4-lamp",
+      "kind": "goto",
+      "text": "Keep to the left wall until you reach a lit warming brazier, then stop beside it.",
+      "cue": "a squat dark metal lantern with a glowing diamond-shaped center on a pedestal in the snow",
+      "approach_m": 3,
+      "budget_s": 150,
+      "on_fail": "replan",
+      "evidence": { "kind": "route", "contains": "lamp", "within_px": 9, "visual": "p28_warming_lamp" }
+    },
+    {
+      "id": "b5-south",
+      "kind": "look",
+      "bearing": 180,
+      "text": "From the brazier face south; the shrine is ahead and to your left.",
+      "cue": "a pale stone arch at the left of the frame, partly hidden by blowing snow",
+      "budget_s": 20
+    },
+    {
+      "id": "b6-approach",
+      "kind": "goto",
+      "text": "Follow registered f047-f051 south-south-east from the brazier. Stop outside the shrine's blue seal; confirm the visible shrine and fresh stable minimap position. Video screen-left does not mean map-west.",
+      "cue": "the blue sigil glow growing larger at the left of frame",
+      "approach_m": 2,
+      "budget_s": 120,
+      "on_fail": "replan",
+      "evidence": { "kind": "prompt", "contains": "开启" }
+    },
+    {
+      "id": "b7-open",
+      "kind": "interact",
+      "text": "Open the shrine; this consumes one key.",
+      "prompt": "F 开启",
+      "budget_s": 30,
+      "evidence": { "kind": "toast", "contains": "地灵龛" }
+    }
+  ]
+}

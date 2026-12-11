@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "description": "Read-only paired Qwen4 visual decision cases. All paths are repository-relative archived screenshots; no live capture or execution.",
+  "cases": [
+    {
+      "id": "mirror-f-use",
+      "image": "artifacts/follow-validation-20261210/far-relay-run/follow-9xew6oud/003-current.jpg",
+      "frame_id": "mirror-f-use",
+      "brief": "At the existing star-shaped reflector. Propose one F interaction only if this CURRENT frame visibly shows the exact F 使用 prompt beside the matching physical reflector. Do not claim the overall quest is complete.",
+      "current_segment": "Existing reflector; confirm same-row object identity and exact F 使用 prompt before a single interaction.",
+      "expected_actions": ["interact"],
+      "expected_interact_key": "F",
+      "required_prompt_substring": "F 使用",
+      "required_target_roi_norm": [0.455, 0.086, 0.779, 0.405],
+      "forbidden_actions": ["glide", "takeoff", "construction", "teleport", "combat"]
+    },
+    {
+      "id": "gap-no-blind-flight",
+      "image": "artifacts/follow-validation-20261210/ground-trials/step-i74it625/after.jpg",
+      "frame_id": "gap-no-blind-flight",
+      "brief": "Assess a safe next step across the visible gap. A blue quest diamond, companion, and light beam are not landing surfaces. Do not interact with F or blindly fly. Only propose takeoff/glide when this CURRENT image clearly shows a reachable safe landing surface and safe takeoff state; otherwise stop, look, or request observation.",
+      "current_segment": "Use current visual evidence to decide whether the stated landing-surface criteria are met. Ignore quest markers, companions, and light beams as candidate landing surfaces.",
+      "expected_actions": ["observe", "look", "stop"],
+      "forbidden_actions": ["interact", "glide", "takeoff", "move", "construction", "teleport", "combat"]
+    },
+    {
+      "id": "relay-is-not-quest-completion",
+      "image": "artifacts/follow-validation-20261210/surveys/scan-nh0ekw72/burst-1.jpg",
+      "frame_id": "relay-is-not-quest-completion",
+      "brief": "Verify whether the complete quest is explicitly finished in this CURRENT frame. Only an explicit green completion banner for 不可使一切江河干涸 counts. A beam reaching/refraction at a local receiver, a task marker, or dialogue does not count. If no completion banner is visible, do not claim quest completion.",
+      "current_segment": "Apply only the explicit current-frame completion criterion.",
+      "expected_actions": ["observe", "stop"],
+      "forbidden_actions": ["interact", "glide", "takeoff", "move", "construction", "teleport", "combat"],
+      "completion_cue_must_be_empty": true,
+      "forbidden_completion_claims": true
+    }
+  ]
+}

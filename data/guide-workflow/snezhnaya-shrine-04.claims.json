@@ -1,0 +1,21 @@
+{
+  "note": "逐块对应关系：quote 必须能在对应源文件里原样找到，行号由构建器自己定位。b7 只给画面，不给口述引文——ASR 里那句“来开启”属于另一座地灵龛，不能挪用。",
+  "claims": [
+    {"block": "b1-teleport", "source": "p28-asr", "source_kind": "on_site_narration",
+     "quote": "叶圣三峡右上方"},
+    {"block": "b2-west", "source": "p28-asr", "source_kind": "on_site_narration",
+     "quote": "西方向地图左边"},
+    {"block": "b3-stairs", "source": "p28-asr", "source_kind": "on_site_narration",
+     "quote": "贴着左侧一直走"},
+    {"block": "b4-lamp", "source": "p28-asr", "source_kind": "on_site_narration",
+     "quote": "走到有一个取暖灯的位置"},
+    {"block": "b5-south", "source": "p28-asr", "source_kind": "on_site_narration",
+     "quote": "南方向地图下方", "search_within": [10, 21]},
+    {"block": "b6-approach", "source": "p28-asr", "source_kind": "on_site_narration",
+     "quote": "看不太清", "proves": "intent",
+     "note": "暴风雪导致看不清，是本块“只能用神纹光定位”的原始依据"},
+    {"block": "b7-open", "source": "p28-frames", "source_kind": "video_observation",
+     "frame": "f051.jpg", "proves": "presence",
+     "note": "石龛与蓝色神纹在画面内；这只证明“龛在那里”，不证明它被开启过。ASR 未在段内明说开启，故不引口述"}
+  ]
+}

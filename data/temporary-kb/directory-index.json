@@ -1,0 +1,365 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-07T16:55:00+00:00",
+  "directory_count": 43,
+  "document_count": 98,
+  "scope": "Fixed cached94 source paths plus3 exact beam/blueprint/later-review Markdown sources plus1 explicit idle-unlock R2 review; no repository discovery",
+  "directories": [
+    {
+      "path": ".",
+      "document_count": 14,
+      "documents": [
+        "UGA-P28-闭环寻路复验-20261201.md",
+        "UGA-交接报告-20261129-第二轮.md",
+        "UGA-交接报告-BGI后台RDP乱视角寻箱-20261202.md",
+        "UGA-交接报告-乱视角寻箱-20261201.md",
+        "UGA-交接报告.md",
+        "UGA-凯亚寻路阶段报告-20261130.md",
+        "UGA-初步乱视角模型寻箱-20261201.md",
+        "UGA-官方9B凯亚测试交接-20261130.md",
+        "UGA-实测-绿洲双箱与末端取景-20261201.md",
+        "UGA-测试报告-神像到取暖灯-20261201.md",
+        "UGA-阶段报告-20261130.md",
+        "UGA-阶段报告-20261201.md",
+        "UGA-阶段目标计划书-固定作者攻略与露天双箱-20261201.md",
+        "发行说明-20261130.md"
+      ]
+    },
+    {
+      "path": "artifacts",
+      "document_count": 6,
+      "documents": [
+        "artifacts/checkpoint-20261130-0345.md",
+        "artifacts/checkpoint-20261130-0405.md",
+        "artifacts/checkpoint-20261130-0418.md",
+        "artifacts/checkpoint-20261130-release.md",
+        "artifacts/checkpoint-20261130-round4.md",
+        "artifacts/docs-update-summary-20261130.md"
+      ]
+    },
+    {
+      "path": "artifacts/crystal-tree-20261206",
+      "document_count": 1,
+      "documents": [
+        "artifacts/crystal-tree-20261206/progress.md"
+      ]
+    },
+    {
+      "path": "artifacts/crystal-tree-20261206/guide",
+      "document_count": 1,
+      "documents": [
+        "artifacts/crystal-tree-20261206/guide/verified-route.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/beam-blueprint-kb-merge-20261207",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/beam-blueprint-kb-merge-20261207/later-review.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/blueprint-construct-experience-review-20261207",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/blueprint-construct-experience-review-20261207/review.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/climb-map-evidence-review",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/climb-map-evidence-review/evidence-review.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/climb-map-kb-merge-20261207",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/climb-map-kb-merge-20261207/merge-report.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/first-beam-experience-review-20261207",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/first-beam-experience-review-20261207/lead-integration-audit.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/hall-route-evidence-review",
+      "document_count": 3,
+      "documents": [
+        "artifacts/director-20261207/hall-route-evidence-review/AUDIT.md",
+        "artifacts/director-20261207/hall-route-evidence-review/evidence-review.md",
+        "artifacts/director-20261207/hall-route-evidence-review/receipt-extract.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/hall-route-kb-merge-20261207",
+      "document_count": 2,
+      "documents": [
+        "artifacts/director-20261207/hall-route-kb-merge-20261207/merge-plan.md",
+        "artifacts/director-20261207/hall-route-kb-merge-20261207/merge-report.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/idle-unlock-kb-r2",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/idle-unlock-kb-r2/REVIEW.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/main-direct-helper-review",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/main-direct-helper-review/REPORT.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/post-hall-experience-review-20261207",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/post-hall-experience-review-20261207/REVIEW.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/relic-bridge-route-review",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/relic-bridge-route-review/review.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/relic-route-second-review",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/relic-route-second-review/review.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/road-room-evidence-review",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/road-room-evidence-review/evidence-review.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/road-room-kb-merge-20261207",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/road-room-kb-merge-20261207/merge-report.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/road-room-kb-plan",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/road-room-kb-plan/merge-plan.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/shore-evidence-review",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/shore-evidence-review/evidence-review.md"
+      ]
+    },
+    {
+      "path": "artifacts/director-20261207/shore-late-evidence-review",
+      "document_count": 1,
+      "documents": [
+        "artifacts/director-20261207/shore-late-evidence-review/evidence-review.md"
+      ]
+    },
+    {
+      "path": "artifacts/dsh-sessions",
+      "document_count": 1,
+      "documents": [
+        "artifacts/dsh-sessions/previous-resume-digest.md"
+      ]
+    },
+    {
+      "path": "artifacts/gs-20261129",
+      "document_count": 1,
+      "documents": [
+        "artifacts/gs-20261129/实验记录.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-kaeya-20261204",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-kaeya-20261204/Lumine2-Kaeya-test-report.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-kaeya-followup-20261204",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-kaeya-followup-20261204/Lumine2-Kaeya-followup-report.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-kaeya-guide-20261204",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-kaeya-guide-20261204/handoff-20261205.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-kaeya-repair-20261204",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-kaeya-repair-20261204/Lumine2-Kaeya-repair-report.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-photo-event-20261205",
+      "document_count": 13,
+      "documents": [
+        "artifacts/lumine2-photo-event-20261205/cavern-bank-oy-pm-audit.md",
+        "artifacts/lumine2-photo-event-20261205/cavern-entry-or-ox-audit.md",
+        "artifacts/lumine2-photo-event-20261205/cavern-marker-qm-rh-audit.md",
+        "artifacts/lumine2-photo-event-20261205/cavern-recovery-po-ql-audit.md",
+        "artifacts/lumine2-photo-event-20261205/cavern-story-rj-rz-audit.md",
+        "artifacts/lumine2-photo-event-20261205/episode-metrics.md",
+        "artifacts/lumine2-photo-event-20261205/layered-waypoint-case.md",
+        "artifacts/lumine2-photo-event-20261205/oasis-beam-nj-nz-audit.md",
+        "artifacts/lumine2-photo-event-20261205/oasis-navigation-sa-th-audit.md",
+        "artifacts/lumine2-photo-event-20261205/oasis-river-of-ol-audit.md",
+        "artifacts/lumine2-photo-event-20261205/progress.md",
+        "artifacts/lumine2-photo-event-20261205/standalone-teleport-assessment-20261205.md",
+        "artifacts/lumine2-photo-event-20261205/timed-photo-executor.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-unchoked-20261205",
+      "document_count": 4,
+      "documents": [
+        "artifacts/lumine2-unchoked-20261205/README.md",
+        "artifacts/lumine2-unchoked-20261205/final-results.md",
+        "artifacts/lumine2-unchoked-20261205/handoff-20261205.md",
+        "artifacts/lumine2-unchoked-20261205/inference-audit.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-unchoked-20261205/bench-all-on-cold",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-unchoked-20261205/bench-all-on-cold/BENCH-SUMMARY.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-unchoked-20261205/bench-all-on-stream",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-unchoked-20261205/bench-all-on-stream/BENCH-SUMMARY.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-unchoked-20261205/bench-baseline-cold",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-unchoked-20261205/bench-baseline-cold/BENCH-SUMMARY.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-unchoked-20261205/bench-baseline-stream",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-unchoked-20261205/bench-baseline-stream/BENCH-SUMMARY.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-unchoked-20261205/bench-resolution540-1252",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-unchoked-20261205/bench-resolution540-1252/BENCH-SUMMARY.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-unchoked-20261205/bench-resolution720-1252",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-unchoked-20261205/bench-resolution720-1252/BENCH-SUMMARY.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-unchoked-20261205/bench-vit-off-cold",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-unchoked-20261205/bench-vit-off-cold/BENCH-SUMMARY.md"
+      ]
+    },
+    {
+      "path": "artifacts/lumine2-unchoked-20261205/bench-vit-off-stream",
+      "document_count": 1,
+      "documents": [
+        "artifacts/lumine2-unchoked-20261205/bench-vit-off-stream/BENCH-SUMMARY.md"
+      ]
+    },
+    {
+      "path": "artifacts/oasis-model-search",
+      "document_count": 1,
+      "documents": [
+        "artifacts/oasis-model-search/preflight-blocked-20261202.md"
+      ]
+    },
+    {
+      "path": "artifacts/p28-lamp-evidence",
+      "document_count": 1,
+      "documents": [
+        "artifacts/p28-lamp-evidence/report.md"
+      ]
+    },
+    {
+      "path": "artifacts/p28-shrine-20261206",
+      "document_count": 1,
+      "documents": [
+        "artifacts/p28-shrine-20261206/final-audit.md"
+      ]
+    },
+    {
+      "path": "artifacts/video-guides-20261207/BV17dxS6uEnC",
+      "document_count": 1,
+      "documents": [
+        "artifacts/video-guides-20261207/BV17dxS6uEnC/GUIDE.md"
+      ]
+    },
+    {
+      "path": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis",
+      "document_count": 1,
+      "documents": [
+        "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/GUIDE.md"
+      ]
+    },
+    {
+      "path": "docs",
+      "document_count": 20,
+      "documents": [
+        "docs/GameScaling-走动与UI实验.md",
+        "docs/Lumine2-GameScaling9B-寻箱改造计划.md",
+        "docs/P28全程跟跑与战斗恢复实测-20261206.md",
+        "docs/P28视频跟跑-成功经验-20261206.md",
+        "docs/P28视频跟跑实测结果-20261206.md",
+        "docs/director-control.md",
+        "docs/kaeya_hangout.md",
+        "docs/凯亚光柱对白实测-20261130.md",
+        "docs/凯亚实测报告-20261130.md",
+        "docs/凯亚攻略寻路-20261130.md",
+        "docs/凯亚港区起点实测-20261130.md",
+        "docs/凯亚视觉导航实测-20261130.md",
+        "docs/剧情测试.md",
+        "docs/原神-新手攻略-完整版.md",
+        "docs/原神-新手攻略-模型用.md",
+        "docs/固定作者攻略生成流程.md",
+        "docs/本地harness验收.md",
+        "docs/特普洛绿洲双箱-现场示范攻略.md",
+        "docs/第三方来源与许可.md",
+        "docs/视频寻路与宝箱实测攻略-20261206.md"
+      ]
+    }
+  ]
+}

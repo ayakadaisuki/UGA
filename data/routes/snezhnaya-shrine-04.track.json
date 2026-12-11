@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "route_id": "snezhnaya-shrine-04",
+  "note": "P28 BV1BMgj6MEz4, 2:48-3:20. Offsets are reference-video mini-map pixels measured from the frame-43 player position, chained through adjacent-frame similarity fits. Not world coordinates and not metres.",
+  "units": "reference mini-map pixels (frame width 768, mini-map radius 112)",
+  "reference": {
+    "frames": "artifacts/video/frames",
+    "pattern": "f{:03d}.jpg",
+    "first_index": 1,
+    "period_s": 4,
+    "center": [113.0, 105.0],
+    "radius": 112.0,
+    "landing_view_dx": [-800,-800,-800,-800],
+    "landing_view_note": "At the verified statue landing only: rotate in place before measuring the input response, so the walking view usually faces the stairs. These deltas are not measurements of yaw; no key is held, and W/S/D/A are calibrated AFTER the turns.",
+    "approach_path": [[0,0], [-5.19,0.12], [-7.10,1.82], [-9.53,5.96], [-18.99,19.46], [-28.13,33.08]],
+    "approach_note": "Half-second video samples in the f043 chart: 170.0, 171.5, 172.0, 173.0, 178.0, 182.0 s. The first leg goes west before descending; do not cut the corner.",
+    "shrine_path": [[0,0], [-5.19,0.12], [-7.10,1.82], [-9.53,5.96], [-18.99,19.46], [-28.13,33.08], [-27.85,36.19], [-23.75,54.72], [-18.47,73.82], [-12.53,94.29], [-8.82,105.85]],
+    "shrine_path_note": "Full route through registered video frames f047-f051 after the lamp. Lamp is intermediate; terminal point is outside the sealed shrine. No interaction or reward input. Registered displacement from lamp is south-south-east (+19.31,+72.77), not south-west.",
+    "live_geometry_ratios": [0.0869791667, 0.1166666667, 0.0557291667]
+  },
+  "frames": {
+    "43": [0.0, 0.0],
+    "44": [-9.53, 5.96],
+    "45": [-18.99, 19.46],
+    "46": [-28.13, 33.08],
+    "47": [-27.85, 36.19],
+    "48": [-23.75, 54.72],
+    "49": [-18.47, 73.82],
+    "50": [-12.53, 94.29],
+    "51": [-8.82, 105.85]
+  },
+  "landmarks": {
+    "statue": {"frame": 43, "offset": [0.0, 0.0], "time": "2:48", "what": "七天神像旁"},
+    "stairs_end": {"frame": 45, "offset": [-18.99, 19.46], "time": "2:56", "what": "楼梯/山脊下到岩壁前"},
+    "lamp": {"frame": 46, "offset": [-28.13, 33.08], "time": "3:00", "what": "取暖灯旁"},
+    "shrine": {"frame": 51, "offset": [-8.82, 105.85], "time": "3:20", "what": "龛门前"}
+  }
+}

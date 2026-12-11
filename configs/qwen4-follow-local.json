@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "base_url": "http://127.0.0.1:8090/v1",
+  "model": "Qwen4-35B-A3B-Parasyte",
+  "api_key_dpapi": "",
+  "timeout_s": 60,
+  "max_tokens": 160,
+  "enable_thinking": false
+}

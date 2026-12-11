@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "route_id": "snezhnaya-shrine-03",
+  "region": "Snezhnaya / 赫斯伯德斯之馆",
+  "source": {
+    "kind": "video",
+    "url": "https://www.bilibili.com/video/BV1BMgj6MEz4/",
+    "page": 28,
+    "cid": 40918125566,
+    "window": "2:08-2:39",
+    "note": "ASR: 赫斯伯利德斯之馆左下方偏左的这个地下传送，别传错了 → 西南方向 → 前方塔楼后面有个地灵龛，需要从塔楼的左边绕过去"
+  },
+  "blocks": [
+    {
+      "id": "b1-teleport",
+      "kind": "teleport",
+      "anchor": "hesperides-hall-underground-southwest",
+      "text": "Teleport to the underground waypoint south-west of Hesperides Hall. Pick the left one, not the right.",
+      "budget_s": 120
+    },
+    {
+      "id": "b2-southwest",
+      "kind": "look",
+      "bearing": 225,
+      "text": "Face south-west, the bottom-left corner of the minimap.",
+      "cue": "the minimap arrow pointing to the lower-left edge",
+      "budget_s": 20
+    },
+    {
+      "id": "b3-tower",
+      "kind": "goto",
+      "text": "Walk toward the tower ahead; the shrine is hidden behind it, so aim for the tower's left side.",
+      "cue": "a tall stone tower standing directly ahead, its left flank open snow",
+      "approach_m": 6,
+      "budget_s": 150,
+      "on_fail": "replan",
+      "evidence": { "kind": "prompt", "contains": "开启" }
+    },
+    {
+      "id": "b4-go-around",
+      "kind": "goto",
+      "text": "Round the tower on its left until the shrine comes into view behind it.",
+      "cue": "the tower moving to your right edge, open ground opening up behind it",
+      "approach_m": 3,
+      "budget_s": 90,
+      "on_fail": "replan",
+      "evidence": { "kind": "prompt", "contains": "开启" }
+    },
+    {
+      "id": "b5-approach",
+      "kind": "goto",
+      "text": "Close the distance and stop in interaction range of the shrine.",
+      "cue": "the pale stone arch filling the middle of the frame",
+      "approach_m": 2,
+      "budget_s": 60,
+      "on_fail": "replan",
+      "evidence": { "kind": "prompt", "contains": "开启" }
+    },
+    {
+      "id": "b6-open",
+      "kind": "interact",
+      "text": "Open the shrine; this consumes one key.",
+      "prompt": "F 开启",
+      "budget_s": 30,
+      "evidence": { "kind": "toast", "contains": "地灵龛" }
+    }
+  ]
+}

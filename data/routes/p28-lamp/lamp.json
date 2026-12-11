@@ -1,0 +1,195 @@
+{
+  "version": "lamp-evidence/1",
+  "what": "Conservative \"is the warming brazier visible\" check for the statue -> brazier acceptance run. Two witnesses (local parts layout, edge template) must both agree; one witness alone is reported as an abstention.",
+  "hud_rects": [
+    [
+      0.0,
+      0.0,
+      0.3,
+      0.42
+    ],
+    [
+      0.0,
+      0.2,
+      0.21,
+      0.34
+    ],
+    [
+      0.3,
+      0.0,
+      0.7,
+      0.07
+    ],
+    [
+      0.6,
+      0.0,
+      1.0,
+      0.09
+    ],
+    [
+      0.8,
+      0.16,
+      1.0,
+      0.63
+    ],
+    [
+      0.28,
+      0.85,
+      0.64,
+      0.94
+    ],
+    [
+      0.66,
+      0.84,
+      1.0,
+      1.0
+    ],
+    [
+      0.0,
+      0.85,
+      0.08,
+      0.95
+    ]
+  ],
+  "hud_circle": [
+    0.0881,
+    0.1134,
+    0.05
+  ],
+  "warm": {
+    "hue_min": 3,
+    "hue_max": 50,
+    "sat_min": 60,
+    "val_min": 185,
+    "hot_hue_max": 55,
+    "hot_sat_min": 25,
+    "hot_val_min": 215,
+    "close_px": 5
+  },
+  "shape": {
+    "min_area_px": 120,
+    "min_area_frac": 6e-05,
+    "min_side_px": 8,
+    "extent_range": [
+      0.33,
+      0.86
+    ],
+    "aspect_range": [
+      0.5,
+      1.75
+    ],
+    "solidity_min": 0.6
+  },
+  "parts": {
+    "dark_ratio": 0.8,
+    "roof_spans": [
+      [
+        0.55,
+        1.1
+      ],
+      [
+        0.7,
+        1.35
+      ],
+      [
+        0.9,
+        1.55
+      ]
+    ],
+    "plinth_spans": [
+      [
+        0.85,
+        1.35
+      ],
+      [
+        1.05,
+        1.6
+      ],
+      [
+        1.25,
+        1.9
+      ]
+    ],
+    "roof_min": 0.55,
+    "plinth_min": 0.45,
+    "side_min": 0.08,
+    "side_strict": 0.18,
+    "vent_sat_min": 60,
+    "vent_val_min": 190,
+    "vent_min_px": 6,
+    "vent_min_count": 2
+  },
+  "template": {
+    "accept": 0.55,
+    "strong": 0.75,
+    "review": 0.4,
+    "overlap_min": 0.3,
+    "min_size_px": 48,
+    "min_edge_std": 12.0,
+    "scales": [
+      0.45,
+      0.55,
+      0.65,
+      0.75,
+      0.85,
+      0.95,
+      1.0,
+      1.05,
+      1.15,
+      1.3,
+      1.5,
+      1.75,
+      2.0
+    ]
+  },
+  "templates": [
+    {
+      "name": "video-f046",
+      "file": "tpl-video-f046.png",
+      "box": [
+        0,
+        0,
+        82,
+        108
+      ],
+      "core_box": [
+        26,
+        53,
+        31,
+        30
+      ],
+      "source_width": 768,
+      "crop_from": "artifacts/video/frames/f046.jpg",
+      "crop_box": [
+        400,
+        272,
+        482,
+        380
+      ]
+    },
+    {
+      "name": "live-close",
+      "file": "tpl-live-close.png",
+      "box": [
+        0,
+        0,
+        210,
+        340
+      ],
+      "core_box": [
+        39,
+        159,
+        114,
+        97
+      ],
+      "source_width": 1920,
+      "crop_from": "artifacts/p28-navigation/pilot/move-erscumat/stop-1.png",
+      "crop_box": [
+        1215,
+        620,
+        1425,
+        960
+      ]
+    }
+  ]
+}

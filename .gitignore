@@ -1,0 +1,11 @@
+# Project-local Python environments and artifacts
+.venv/
+__pycache__/
+*.py[cod]
+.coverage
+artifacts/
+models/
+references/
+tools/
+# Local provider credentials (Windows DPAPI encrypted)
+.private/

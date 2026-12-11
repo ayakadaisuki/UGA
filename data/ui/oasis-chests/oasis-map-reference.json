@@ -1,0 +1,20 @@
+{
+  "source": "artifacts/oasis-chests/batches/heldout-ovdh2_ax/trial-2/map.jpg",
+  "source_sha256": "8e8167cf9cecd9429a565c06356e24cb7d6568dc60f7a141e128aeed4ac652a6",
+  "crop_xyxy": [
+    170,
+    90,
+    1750,
+    990
+  ],
+  "crop_size": [
+    1580,
+    900
+  ],
+  "reference_sha256": "5a841c9a8a686960ba6d1bd2ea5c0014649565dc331259891ded9622833f116b",
+  "reference_click_xy": [
+    821,
+    431
+  ],
+  "target": "center of the Teplo Oasis ice-statue selection point, transferred from previously successful reset evidence"
+}
