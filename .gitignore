@@ -9,3 +9,6 @@ references/
 tools/
 # Local provider credentials (Windows DPAPI encrypted)
 .private/
+# Local IDE / driver artifacts
+.qoder/settings.local.json
+NVIDIA Corporation/

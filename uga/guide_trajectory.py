@@ -10,6 +10,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from .path_progress import parse_video_timestamp
+
 
 def estimate_minimap_shift(prev_gray72: np.ndarray, next_gray72: np.ndarray) -> tuple[float, float, float]:
     """Match previous terrain core in next minimap; return image-space translation and NCC."""
@@ -21,6 +23,69 @@ def estimate_minimap_shift(prev_gray72: np.ndarray, next_gray72: np.ndarray) -> 
 
 def shift_to_compass_deg(shift_x: float, shift_y: float) -> float:
     return math.degrees(math.atan2(-shift_x, shift_y)) % 360.0
+
+
+def match_path_anchor(live: dict, anchors: list, *, forward_fresh: bool = False) -> dict | None:
+    from .guide_tracker import shortest_turn_deg
+
+    if not live['valid'] or live['std_v'] < 8:
+        return None
+    matches = []
+    timed = []
+    for index, reference, terrain in anchors:
+        if not terrain['valid'] or terrain['std_v'] < 8 or not reference.get('path_hint'):
+            continue
+        if 'timestamp' in reference:
+            seconds = parse_video_timestamp(reference['timestamp'])
+            if seconds is None:
+                continue
+            timed.append((seconds, index, reference))
+        if abs(live['mean_v'] - terrain['mean_v']) > 12:
+            continue
+        x, y, corr = estimate_minimap_shift(live['gray72'], terrain['gray72'])
+        distance = math.hypot(x, y)
+        if corr >= 0.88 and distance <= 3:
+            matches.append((corr - 0.04 * distance, index, reference, x, y, corr))
+    if not matches:
+        return None
+    matches.sort(key=lambda item: item[0], reverse=True)
+    score, index, reference, x, y, corr = matches[0]
+    if len(matches) > 1 and score - matches[1][0] < 0.02:
+        return None
+    result = {'reference_index': index, 'ncc': round(corr, 4), 'shift_px': [x, y],
+              'hint': reference['path_hint'], 'arrival_candidate': reference.get('role') == 'arrival'}
+    result['reference_source'] = 'video' if 'timestamp' in reference else 'live'
+    if 'timestamp' in reference:
+        result['timestamp'] = reference['timestamp']
+        if not result['arrival_candidate']:
+            next_reference = _next_video_reference(timed, index)
+            if next_reference:
+                result['next_video_reference'] = next_reference
+    if reference.get('video_marker'):
+        result['video_marker'] = reference['video_marker']
+    bearing = reference.get('path_bearing')
+    if (forward_fresh and bearing is not None and live.get('heading_deg') is not None
+            and live.get('heading_confidence', 0) >= 0.6):
+        error = shortest_turn_deg(live['heading_deg'], bearing)
+        result.update(heading_deg=live['heading_deg'], bearing=bearing, turn_error_deg=round(error, 1))
+    return result
+
+
+def _next_video_reference(timed: list, current_index: int) -> dict | None:
+    """Return the next unique timed landmark in this route block, never by list order."""
+    current = [seconds for seconds, index, _ in timed if index == current_index]
+    if len(current) != 1:
+        return None
+    now = current[0]
+    if sum(seconds == now for seconds, _, _ in timed) != 1:
+        return None
+    next_time = min((seconds for seconds, _, _ in timed if seconds > now), default=None)
+    next_rows = [(index, ref) for seconds, index, ref in timed if seconds == next_time]
+    if len(next_rows) != 1:
+        return None
+    index, reference = next_rows[0]
+    return {'reference_index': index, 'timestamp': reference['timestamp'],
+            'hint': reference['path_hint']}
 
 
 def _seconds(value: Any) -> float | None:

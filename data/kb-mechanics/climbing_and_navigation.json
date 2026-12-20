@@ -1,0 +1,20 @@
+{
+  "id": "mech-climbing-and-navigation",
+  "title": "攀爬脱攀、悬崖安全导航与元素视野使用",
+  "tier": "mechanics",
+  "evidence_level": "verified_mechanics",
+  "tags": ["climbing", "攀爬", "脱攀", "导航", "悬崖", "元素视野", "卡死", "避障"],
+  "triggers": ["climbing", "卡住", "卡墙", "悬崖", "窄路", "找路", "stairs", "楼梯"],
+  "steps": [
+    "误贴障碍墙进入 climbing 态且并非目标矮阶/翻越点时，立即使用 climb_control(drop) 按 X 脱攀并转向绕行。",
+    "需要翻越低矮石阶或岩台时，使用短步 climb_control(climb) 并监控体力弧；一旦恢复 on_ground 立即停止攀爬输入。",
+    "靠近悬崖、窄边或未知落差区域时，缩短单步移动时长，先转视角确认前方落脚点与地形连续性。",
+    "室内楼梯、门洞或复杂结构中若小地图朝向滞后，以当前画面几何透视与任务追踪标记为主，切勿依赖未校准的盲目 follow_quest。"
+  ],
+  "avoid": [
+    "禁止在悬崖边使用长按 W 冲刺或无地面安全检查的 follow_quest。",
+    "禁止体力临界仍持续攀爬导致摔落扣血。",
+    "禁止连续多次原地盲转不移动也不查知识库。"
+  ],
+  "verification": "脱攀以退出 climbing 恢复 on_ground 为准；导航推进以距离持续缩短或关键地标/交互点进入视野为准。"
+}

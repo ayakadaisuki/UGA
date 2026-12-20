@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "uga-lumine2": {
+      "command": "F:\\UGA\\.venv\\Scripts\\python.exe",
+      "args": [
+        "-B",
+        "-X",
+        "utf8",
+        "-m",
+        "uga.mcp_server"
+      ],
+      "cwd": "F:\\UGA"
+    }
+  }
+}

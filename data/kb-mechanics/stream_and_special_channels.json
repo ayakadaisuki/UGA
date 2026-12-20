@@ -1,0 +1,18 @@
+{
+  "id": "mech-stream-and-cutscene",
+  "title": "水流束线通道、自动滑道与过场动画零误输入守卫",
+  "tier": "mechanics",
+  "evidence_level": "verified_mechanics",
+  "tags": ["stream", "水流", "滑道", "过场动画", "ui_or_cutscene", "特殊机关", "零误输入"],
+  "triggers": ["ui_or_cutscene", "水流", "滑道", "过场", "动画", "通道", "传送光环"],
+  "steps": [
+    "触发水流束线、自动滑道或传送光环前，先通过 OCR 核对屏幕实际显示的交互按键提示，绝不盲猜 G 或 T。",
+    "进入特殊自动通行视角或无常规大世界移动 HUD 的过场动画态（ui_or_cutscene）后，严格输出 wait 静待动画与通道自动结束。",
+    "待常规角色 HUD 与可控状态恢复后，再重新识别当前任务子目标与周边环境继续行动。"
+  ],
+  "avoid": [
+    "禁止在过场动画或自动水流通道期间盲按 Esc、Space 或 WASD 导致误跳过或中断通行。",
+    "禁止未核对屏幕按键提示就盲按特殊交互键。"
+  ],
+  "verification": "通道/过场结束以恢复常规大世界 HUD（on_ground/gliding）且左上角任务子目标文字切换为准。"
+}

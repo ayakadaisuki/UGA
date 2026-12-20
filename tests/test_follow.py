@@ -48,8 +48,9 @@ class RunnerTests(unittest.TestCase):
         io=IO(image(V+'current_1013000.jpg'));r=self.trial(io,Brain('stop'),'river-copy-two-land');self.assertFalse(r['milestones']);self.assertFalse(io.calls);self.assertEqual(r['steps'][0]['pre']['kind'],'physical-landing')
     def test_standard_existing_copy_uses_once_on_recorded_before_and_after(self):
         b='artifacts/follow-validation-20261210/far-relay-run/follow-9xew6oud/';io=IO(image(b+'003-current.jpg'),image(b+'006-after.jpg'));r=self.trial(io,Brain('interact',p=(.62,.25)),'river-copy-one-use');self.assertEqual(io.calls,[('F',60)]);self.assertEqual(r['stop_reason'],'through_block_verified');self.assertFalse(r['success_verified'])
-    def test_blocked_gap_and_stale_frame_never_send(self):
-        io=IO(image(NEAR+'before.png'));r=self.trial(io,Brain(),'river-water-gap');self.assertEqual(r['stop_reason'],'guide_blocked');r=self.trial(io,Brain(stale=True),'river-first-use');self.assertIn('stale_decision',r['error']);self.assertEqual(io.calls,[])
+    def test_79m_entry_is_runnable_and_stale_frames_never_send(self):
+        guide=load_follow_guide(DEFAULT_GUIDE);self.assertTrue(guide.runnable('river-upper-79m-start'))
+        io=IO(image(NEAR+'before.png'));r=self.trial(io,Brain(stale=True),'river-first-use');self.assertIn('stale_decision',r['error']);self.assertEqual(io.calls,[])
     def test_word_without_object_is_not_permission(self):
         io=IO(image(NEAR+'before.png'));r=self.trial(io,Brain(p=(.74,.6)),'river-first-use');self.assertEqual(io.calls,[]);self.assertFalse(r['milestones']);self.assertFalse(r['success_verified'])
     def test_arrival_never_sends_f_and_does_not_finish_quest(self):

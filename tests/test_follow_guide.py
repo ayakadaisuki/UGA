@@ -13,12 +13,27 @@ class FollowGuideTests(TestCase):
     def test_river_route_and_sidecar_load(self):
         route = load_follow_guide(RIVER)
         self.assertEqual(route.guide.route_id, 'river-first-mirror-run')
-        self.assertFalse(route.runnable('river-water-gap'))
+        start = route.block('river-upper-79m-start')
+        self.assertTrue(start.runnable)
+        self.assertEqual(start.metadata['status'], 'historical-local-only')
+        self.assertEqual(start.block.bearing, 215)
+        self.assertTrue(any(ref['image'].endswith('qwen4-jwrngl1i/041-after.jpg') for ref in start.references))
+        self.assertTrue(any(ref['image'].endswith('qwen4-jwrngl1i/080-after.jpg') and
+                            ref.get('role') == 'arrival' for ref in start.references))
         self.assertTrue(route.runnable('river-first-mirror'))
         self.assertTrue(route.block('river-first-use').metadata['wake_before_interact'])
         self.assertIn('outgoing-light-ray', route.block('river-first-mirror').metadata['visual_affordances'])
         self.assertEqual(route.block('river-first-mirror').references[0]['verification'], 'verified-historical')
         self.assertEqual(sum(b.id == 'river-first-exit' for b in route.guide.blocks), 1)
+
+    def test_only_final_stair_views_can_witness_arrival(self):
+        route = load_follow_guide(RIVER)
+        for block, timestamp in [('river-short-stairs', '15:59'), ('river-blueprint-stairs', '16:19')]:
+            refs = route.block(block).references
+            arrivals = [r['timestamp'] for r in refs if r.get('role') == 'arrival' and r.get('roi_norm')]
+            self.assertEqual(arrivals, [timestamp])
+            self.assertEqual(refs[0]['role'], 'navigation-reference')
+            self.assertTrue(refs[0]['path_hint'])
 
     def test_historical_is_not_live_success(self):
         route = load_follow_guide(RIVER)

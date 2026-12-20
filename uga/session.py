@@ -88,7 +88,8 @@ def _save_frame(frame: Image, path: Path) -> dict:
 
 def _compare(before: Image, after: Image) -> dict:
     """Low-resolution visual difference plus conservative minimap motion cues."""
-    defaults = {"minimap_shift_px": [0.0, 0.0], "player_translated": False, "camera_whip": False}
+    defaults = {"minimap_shift_px": [0.0, 0.0], "player_translated": False, "camera_whip": False,
+                "minimap_match_shift_px": [0.0, 0.0], "minimap_match_ncc": None}
     if before.size != after.size:
         return {"visual_delta": "size_changed", "effect": "unknown", **defaults}
     first = before.convert("L").resize((96, 54))
@@ -104,7 +105,7 @@ def _compare(before: Image, after: Image) -> dict:
     if (width >= 480 and height > 0 and abs(width / height - 16 / 9) <= 0.08):
         from .observation import inspect_hud
 
-        if inspect_hud(before)["minimap_present"] and inspect_hud(after)["minimap_present"]:
+        if inspect_hud(before, fast_mode=True)["minimap_present"] and inspect_hud(after, fast_mode=True)["minimap_present"]:
             import numpy as np
             from PIL import Image as PILImage
 
@@ -149,12 +150,195 @@ def _compare(before: Image, after: Image) -> dict:
                         ncc = float(np.dot(left, right) / denominator)
                         if ncc > best_ncc:
                             best_ncc, best_dx, best_dy = ncc, dx, dy
-                if best_ncc >= 0.35 and float(np.hypot(best_dx, best_dy)) >= 1.8:
-                    result["minimap_shift_px"] = [round(float(best_dx), 2), round(float(best_dy), 2)]
-                    result["player_translated"] = True
+                if best_ncc >= 0.35:
+                    match_shift = [round(float(best_dx), 2), round(float(best_dy), 2)]
+                    result["minimap_match_shift_px"] = match_shift
+                    result["minimap_match_ncc"] = round(best_ncc, 5)
+                    if float(np.hypot(best_dx, best_dy)) >= 1.8:
+                        result["minimap_shift_px"] = match_shift
+                        result["player_translated"] = True
 
-    result["camera_whip"] = bool(changed_ratio >= 0.28 and not result["player_translated"])
+    if changed_ratio >= 0.28 and not result["player_translated"]:
+        # A close-up avatar can fill the center while the scenery stays still.
+        sides = [delta[y * 96 + x] for y in range(8, 49) for x in (*range(18, 30), *range(72, 84))]
+        result["camera_whip"] = sum(value >= 12 for value in sides) >= len(sides) * 0.18
     return result
+
+
+def _masked_ncc(first, second, mask, dx: int = 0, dy: int = 0, *, min_pixels: int = 1) -> float | None:
+    import numpy as np
+
+    ax0, ax1 = max(0, -dx), min(96, 96 - dx)
+    ay0, ay1 = max(0, -dy), min(96, 96 - dy)
+    bx0, bx1 = ax0 + dx, ax1 + dx
+    by0, by1 = ay0 + dy, ay1 + dy
+    valid = mask[ay0:ay1, ax0:ax1] & mask[by0:by1, bx0:bx1]
+    if int(valid.sum()) < min_pixels:
+        return None
+    left = first[ay0:ay1, ax0:ax1][valid]
+    right = second[by0:by1, bx0:bx1][valid]
+    left = left - left.mean()
+    right = right - right.mean()
+    denominator = float(np.sqrt(np.dot(left, left) * np.dot(right, right)))
+    if denominator <= 1e-8:
+        return None
+    return float(np.dot(left, right) / denominator)
+
+
+def _verified_minimap_micro_shift(before: Image, after: Image, shift: list[float]) -> bool:
+    """Confirm a camera-whip-flagged 1px shift comes from rigid minimap terrain, not camera turn or UI noise."""
+    if before.size != after.size:
+        return False
+    width, height = before.size
+    if not (width >= 480 and height > 0 and abs(width / height - 16 / 9) <= 0.08):
+        return False
+    dx, dy = int(round(shift[0])), int(round(shift[1]))
+    if dx == 0 and dy == 0:
+        return False
+    from .observation import inspect_hud
+
+    if not (inspect_hud(before, fast_mode=True)["minimap_present"]
+            and inspect_hud(after, fast_mode=True)["minimap_present"]):
+        return False
+
+    import numpy as np
+    from PIL import Image as PILImage
+
+    yy, xx = np.ogrid[:96, :96]
+    distance = np.hypot(xx - 48, yy - 48)
+    ring = (distance >= 13) & (distance <= 39)
+    center = distance <= 12
+
+    def minimap_layers(image: Image):
+        rgb = np.asarray(image.convert("RGB"))
+        center_x, center_y = 0.0881 * width, 0.1134 * height
+        radius = 0.046 * width
+        x0, x1 = int(np.floor(center_x - radius)), int(np.ceil(center_x + radius))
+        y0, y1 = int(np.floor(center_y - radius)), int(np.ceil(center_y + radius))
+        crop_u8 = rgb[max(0, y0):min(height, y1), max(0, x0):min(width, x1)]
+        crop_f = crop_u8.astype(np.float32)
+        gray = 0.299 * crop_f[..., 0] + 0.587 * crop_f[..., 1] + 0.114 * crop_f[..., 2]
+        patch_gray = np.asarray(PILImage.fromarray(gray).resize(
+            (96, 96), PILImage.Resampling.BILINEAR), dtype=np.float32)
+        patch_rgb = np.asarray(PILImage.fromarray(crop_u8).resize(
+            (96, 96), PILImage.Resampling.BILINEAR), dtype=np.float32)
+        spread = float(patch_gray[ring].std())
+        centered = patch_gray - patch_gray[ring].mean()
+        gy, gx = np.gradient(centered)
+        return patch_rgb, patch_gray, np.hypot(gx, gy), spread
+
+    rgb1, gray1, grad1, std1 = minimap_layers(before)
+    rgb2, gray2, grad2, std2 = minimap_layers(after)
+    if min(std1, std2) < 4.0 or min(float(grad1[ring].std()), float(grad2[ring].std())) < 1.0:
+        return False
+
+    # Rigid terrain translation must clearly beat zero shift globally and in all four ring quadrants.
+    ring_shift = _masked_ncc(grad1, grad2, ring, dx, dy, min_pixels=64)
+    ring_zero = _masked_ncc(grad1, grad2, ring, 0, 0, min_pixels=64)
+    if ring_shift is None or ring_zero is None or ring_shift < 0.85 or (ring_shift - ring_zero) < 0.10:
+        return False
+
+    for quadrant in (
+        ring & (xx < 48) & (yy < 48),
+        ring & (xx >= 48) & (yy < 48),
+        ring & (xx < 48) & (yy >= 48),
+        ring & (xx >= 48) & (yy >= 48),
+    ):
+        q_shift = _masked_ncc(grad1, grad2, quadrant, dx, dy, min_pixels=64)
+        q_zero = _masked_ncc(grad1, grad2, quadrant, 0, 0, min_pixels=64)
+        if q_shift is None or q_zero is None or q_shift < 0.80 or (q_shift - q_zero) < 0.05:
+            return False
+
+    # Reject camera-cone sweep or minimap brightness disruption after shift alignment.
+    aligned_gray = _masked_ncc(gray1, gray2, ring, dx, dy, min_pixels=64)
+    if aligned_gray is None or aligned_gray < 0.95:
+        return False
+
+    # Reject heading rotation of the center cyan player arrow.
+    cyan1 = np.maximum(0.0, (rgb1[..., 2] + rgb1[..., 1]) * 0.5 - rgb1[..., 0])
+    cyan2 = np.maximum(0.0, (rgb2[..., 2] + rgb2[..., 1]) * 0.5 - rgb2[..., 0])
+    arrow_ncc = _masked_ncc(cyan1, cyan2, center, 0, 0, min_pixels=64)
+    return arrow_ncc is not None and arrow_ncc >= 0.82
+
+
+def minimap_displacement(before: Image, after: Image, *, previous: Image | None = None) -> dict | None:
+    delta = _compare(before, after)
+    ncc = delta["minimap_match_ncc"] or 0
+    if delta["player_translated"] and ncc >= 0.5:
+        return {"mode": "settled_minimap_match", "shift_px": delta["minimap_shift_px"], "ncc": ncc}
+    if previous is None or ncc < 0.8:
+        return None
+    shift = delta["minimap_match_shift_px"]
+    if not any(shift):
+        return None
+    earlier = _compare(before, previous)
+    if (earlier["minimap_match_ncc"] or 0) < 0.8 or earlier["minimap_match_shift_px"] != shift:
+        return None
+    if delta.get("camera_whip") or earlier.get("camera_whip"):
+        if not (_verified_minimap_micro_shift(before, after, shift)
+                and _verified_minimap_micro_shift(before, previous, shift)):
+            return None
+    return {"mode": "confirmed_micro_shift", "shift_px": shift, "frames": 2,
+            "min_ncc": min(ncc, earlier["minimap_match_ncc"])}
+
+
+class MinimapTranslationTracker:
+    def __init__(self):
+        self.shifts = []
+        self.zero_observations = 0
+        self.last_confident_zero = False
+        self.last_confident_motion = False
+
+    def clear(self):
+        self.shifts.clear()
+        self.zero_observations = 0
+        self.last_confident_zero = False
+        self.last_confident_motion = False
+
+    def observe(self, delta: dict) -> dict | None:
+        from math import hypot, isfinite
+
+        self.last_confident_zero = False
+        self.last_confident_motion = False
+        if not isinstance(delta, dict) or delta.get("camera_whip") is True:
+            self.clear()
+            return None
+        if delta.get("player_translated") is True:
+            evidence = {"mode": "single_frame_minimap_match",
+                        "shift_px": delta.get("minimap_shift_px")}
+            self.clear()
+            return evidence
+        raw_shift = delta.get("minimap_match_shift_px")
+        confidence = delta.get("minimap_match_ncc")
+        if (not isinstance(raw_shift, (list, tuple)) or len(raw_shift) != 2
+                or any(type(value) not in (int, float) or not isfinite(value) for value in raw_shift)
+                or type(confidence) not in (int, float) or not isfinite(confidence)
+                or confidence < 0.5):
+            self.clear()
+            return None
+        dx, dy = float(raw_shift[0]), float(raw_shift[1])
+        if hypot(dx, dy) < 0.5:
+            self.last_confident_zero = True
+            self.zero_observations += 1
+            if self.zero_observations >= 2:
+                self.shifts.clear()
+            return None
+        self.last_confident_motion = True
+        self.zero_observations = 0
+        self.shifts.append((dx, dy, float(confidence)))
+        self.shifts = self.shifts[-4:]
+        net_x = sum(item[0] for item in self.shifts)
+        net_y = sum(item[1] for item in self.shifts)
+        path_length = sum(hypot(item[0], item[1]) for item in self.shifts)
+        net_length = hypot(net_x, net_y)
+        if len(self.shifts) >= 2 and net_length >= 1.8 and net_length / path_length >= 0.75:
+            evidence = {"mode": "accumulated_forward_minimap_match",
+                        "shift_px": [round(net_x, 2), round(net_y, 2)],
+                        "frames": len(self.shifts),
+                        "min_ncc": round(min(item[2] for item in self.shifts), 5)}
+            self.clear()
+            return evidence
+        return None
 
 
 def new_run(directory: Path, prefix: str) -> Path:

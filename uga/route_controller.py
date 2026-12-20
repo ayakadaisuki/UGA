@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import math
+
+from .player_state import is_gliding_state
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +21,7 @@ STEP_TYPE_BASE_ACTIONS: dict[str, frozenset[str]] = {
     "interact": frozenset({"walk", "turn", "look", "key_tap", "wait", "kb_search"}),
     "device_aim": frozenset({"look", "key_tap", "wait"}),
     "build_place": frozenset({"walk", "turn", "look", "key_tap", "mouse_click", "click_client", "wait", "kb_search"}),
-    "glide": frozenset({"walk", "turn", "look", "jump_glide", "glide_steer", "key_tap", "wait", "kb_search"}),
+    "glide": frozenset({"walk", "turn", "look", "jump_glide", "glide_steer", "glide_cancel_land", "climb_control", "key_tap", "wait", "kb_search"}),
     "combat": frozenset({"combat_round", "walk", "turn", "look", "key_tap", "wait"}),
     "teleport": frozenset({"teleport_waypoint", "walk", "turn", "look", "key_tap", "wait"}),
     "dialog": frozenset({"walk", "turn", "look", "key_tap", "mouse_click", "click_client", "wait", "done"}),
@@ -50,6 +52,9 @@ class RouteStage:
     start_anchor: dict[str, Any] | None = None
     quest_keywords: tuple[str, ...] = ()
     interact_keywords: tuple[str, ...] = ()
+    executable: bool = True
+    verification_contract: dict[str, Any] | None = None
+    target_ref_path: str | None = None
 
 
 # Legacy fallback stage table used when no external route JSON is supplied.
@@ -74,12 +79,15 @@ def _policy_sets(
     allow_done: bool = False,
 ) -> tuple[frozenset[str], frozenset[str]]:
     allowed = set(STEP_TYPE_BASE_ACTIONS.get(step_type, STEP_TYPE_BASE_ACTIONS["navigate"]))
+    allowed.add("kb_search")  # Read-only; cannot touch controls even in device/dialog stages.
     if allow_follow:
         allowed.update(("follow_quest", "align_quest"))
     if allow_glide:
-        allowed.update(("jump_glide", "glide_steer"))
+        allowed.update(("jump_glide", "glide_steer", "glide_cancel_land", "climb_control"))
     if allow_teleport:
         allowed.add("teleport_waypoint")
+    # Flight recovery is a safety override, not a route-planning privilege.
+    allowed.add("glide_cancel_land")
     if allow_done:
         allowed.add("done")
     forbidden: set[str] = set()
@@ -118,11 +126,19 @@ class VideoGuideRouteController:
         guide_tracker: Any = None,
         route_path: Path | str | None = None,
         fallback_mode: bool = False,
+        allow_needs_review: bool = False,
+        use_default_route: bool = True,
     ) -> None:
         self.steps_path = Path(steps_path).resolve()
+        self.bound_pack_id: str | None = None
         self.route_path = Path(route_path).resolve() if route_path else None
         self.guide_tracker = guide_tracker
         self.fallback_mode = bool(fallback_mode)
+        self.allow_needs_review = bool(allow_needs_review)
+        self.verification_result = None
+        self.optical_verification_required = False
+        self.aim_alignment = None
+        self._last_known_distance_m: float | None = None
         self.data_driven = False
         self.quest_title = ""
         self.analysis_dir = self.steps_path.parent
@@ -145,6 +161,7 @@ class VideoGuideRouteController:
         self._device_aim_dy_hist: list[int] = []
         self._aim_off_scene_steps: int = 0
         self._aim_search_idx: int = 0
+        self._aim_dither_active: bool = False
         self._stage_enter_step: int = 0
         self._step_counter: int = 0
         self._prev_pstate: str | None = None
@@ -174,6 +191,10 @@ class VideoGuideRouteController:
                 self.data_driven = True
                 return
 
+        if not use_default_route:
+            self.fallback_mode = True
+            self.stages = [self._build_fallback_stage()]
+            return
         self.stages = self._build_legacy_stages()
 
     @classmethod
@@ -203,6 +224,34 @@ class VideoGuideRouteController:
 
     def _load_route_json(self, path: Path) -> list[RouteStage]:
         payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload.get("schema_version") == 2:
+            from .guide_pack_runtime import load_runtime_guide
+            runtime = load_runtime_guide(path, allow_needs_review=self.allow_needs_review)
+            self.analysis_dir = runtime.analysis_dir
+            self.quest_title = runtime.pack_id
+            stages = []
+            for item in runtime.stages:
+                if not item["executable"]:
+                    continue
+                node_id = item["id"]
+                node = next(n for n in payload["nodes"] if n["id"] == node_id)
+                primitive = item["type"]
+                step_type = primitive if primitive in STEP_TYPE_BASE_ACTIONS else "navigate"
+                allowed, forbidden = _policy_sets(step_type, allow_follow=False, allow_glide=False,
+                                                   allow_teleport=False)
+                frames = node.get("evidence_frames") or []
+                ref_path = _resolve_frame_path(path.parent, frames[0].get("path") if frames else None)
+                stages.append(RouteStage(
+                    node_id, node_id, tuple(item["steps"]),
+                    str(item.get("instruction") or "Guide Pack v2 step requires reviewed instruction"),
+                    allowed, forbidden, False, False, False, "short", "reviewed verification contract",
+                    ref_path, step_type=step_type, exit_gate={"type": "beam_reflected"} if step_type == "device_aim" else None,
+                    executable=True, verification_contract=runtime.verification_contracts[node_id]))
+            if not stages:
+                raise ValueError(f"Guide Pack v2 {runtime.pack_id} has no explicitly reviewed executable nodes")
+            self.bound_pack_id = runtime.pack_id
+            self.data_driven = True
+            return stages
         self.quest_title = str(payload.get("title") or payload.get("quest_id") or "").strip()
         raw_dir = payload.get("analysis_dir")
         if raw_dir:
@@ -231,6 +280,7 @@ class VideoGuideRouteController:
                 allow_done=allow_done,
             )
             ref_path = _resolve_frame_path(self.analysis_dir, item.get("ref_frame"))
+            target_ref_path = _resolve_frame_path(self.analysis_dir, item.get("target_ref_frame"))
             raw_heading = item.get("target_heading_deg")
             target_heading = float(raw_heading) if raw_heading is not None else None
             q_kws = tuple(str(k) for k in (item.get("quest_keywords") or []) if k)
@@ -270,6 +320,7 @@ class VideoGuideRouteController:
                     start_anchor=start_anchor,
                     quest_keywords=q_kws,
                     interact_keywords=tuple(str(k).strip() for k in (item.get("interact_keywords") or ()) if str(k).strip()),
+                    target_ref_path=target_ref_path,
                 )
             )
         return stages
@@ -319,6 +370,14 @@ class VideoGuideRouteController:
     def stage(self) -> RouteStage:
         return self.stages[self.stage_index]
 
+    def confirm_green_banner(self, verified: bool) -> bool:
+        """Accept independent completion evidence only for the current terminal gate."""
+        return (
+            verified is True
+            and self.stage_index == len(self.stages) - 1
+            and (self.stage.exit_gate or {}).get("type") == "green_banner"
+        )
+
     def active_step_window(self) -> tuple[str, ...]:
         """Video step IDs permitted for windowed minimap localization (current + next stage)."""
         if self.fallback_mode:
@@ -360,6 +419,10 @@ class VideoGuideRouteController:
         raise ValueError(f"Unknown route stage: {stage_id}")
 
     def _on_stage_changed(self) -> None:
+        self.verification_result = None
+        self.optical_verification_required = False
+        self.aim_alignment = None
+        self._last_known_distance_m: float | None = None
         self._device_aim_steps = 0
         self._device_aim_entered_in_stage = False
         self._beam_ok_confirmed = False
@@ -462,6 +525,9 @@ class VideoGuideRouteController:
         if gtype == "beam_reflected":
             if not self._device_aim_entered_in_stage:
                 return False
+            if self.optical_verification_required:
+                result = self.verification_result
+                return bool(result is not None and getattr(result, "state", None) == "pass" and state == "on_ground")
             return bool(self._beam_ok_confirmed and state == "on_ground")
         if gtype == "hud_return":
             return self._prev_pstate == "device_aim" and state == "on_ground"
@@ -529,8 +595,24 @@ class VideoGuideRouteController:
         hud: dict[str, Any] | None = None,
         minimap_gray: Any = None,
         aim_scene: dict[str, Any] | None = None,
+        verification_result: Any = None,
+        aim_alignment: Any = None,
     ) -> RouteStage:
         self.distance_m = distance_m
+        if distance_m is not None:
+            self._last_known_distance_m = float(distance_m)
+        elif bool((guide_loc or {}).get("in_quest_ring")):
+            self._last_known_distance_m = None
+        if aim_alignment is not None:
+            self.aim_alignment = aim_alignment
+        elif (pstate.get("state") if isinstance(pstate, dict) else getattr(pstate, "state", None)) != "device_aim":
+            self.aim_alignment = None
+        if verification_result is not None:
+            self.optical_verification_required = True
+            self.verification_result = verification_result
+        if self.optical_verification_required and self.verification_result is not None:
+            if getattr(self.verification_result, "state", None) != "pass":
+                self._beam_ok_confirmed = False
         state = pstate.get("state") if isinstance(pstate, dict) else getattr(pstate, "state", None)
         was_walk = self._last_action_was_walk
         if was_walk and (distance_m is not None or minimap_gray is not None):
@@ -596,7 +678,8 @@ class VideoGuideRouteController:
                     self._aim_off_scene_steps += 1
                 else:
                     self._aim_off_scene_steps = 0
-                    self._aim_search_idx = 0
+                    if not self._aim_dither_active:
+                        self._aim_search_idx = 0
         thought_txt = str(decision.get("thought") or "")
         layer_cue = ("其它地图层级" in q or "其他地图层级" in q or "其它地图层级" in thought_txt or "其他地图层级" in thought_txt)
         if layer_cue:
@@ -675,6 +758,7 @@ class VideoGuideRouteController:
             self._device_aim_dy_hist = []
             self._aim_off_scene_steps = 0
             self._aim_search_idx = 0
+            self._aim_dither_active = False
         if result.get("reason") == "ledge_ahead":
             self._ledge_recovery_pending = True
         elif kind in {"turn", "look"} or (result.get("ok") and kind != "walk"):
@@ -763,9 +847,9 @@ class VideoGuideRouteController:
             or self._off_track_steps >= 4
             or self._layer_mismatch_steps >= 3
             or self._consecutive_cliff_blocks >= 4
-            or self._pocket_stuck_walks >= 4
-            or self._pocket_stuck_steps >= 12
-            or (self._step_counter - self._stage_enter_step) >= 35
+            or self._pocket_stuck_walks >= 8
+            or self._pocket_stuck_steps >= 24
+            or (self._step_counter - self._stage_enter_step) >= 60
         ):
             return True
         return False
@@ -794,9 +878,26 @@ class VideoGuideRouteController:
         action = dict(decision)
         kind = action.get("kind")
         state = pstate.get("state") if isinstance(pstate, dict) else getattr(pstate, "state", None)
+        physical_state = pstate.get("physical_state", state) if isinstance(pstate, dict) else getattr(pstate, "physical_state", state)
+        gliding = is_gliding_state(pstate)
         safety = ground_safety or {}
         stage = self.stage
         meta = decision_meta or {}
+        # Read-only retrieval is handled outside the actuator in every stage.
+        if kind == "kb_search":
+            return action, None
+        if kind == "done":
+            # Only the caller of confirm_green_banner can attest to independent evidence.
+            return self._override({"kind": "wait", "ms": 350}, "终局门控：模型提议不能确认任务完成，等待独立横幅验收")
+        protected_specials = {"glide_cancel_land", "climb_control"}
+        blocked_states = {"ui_or_cutscene", "dialog_or_confirm", "map", "device_aim"}
+        if kind in protected_specials and (state in blocked_states or physical_state in blocked_states):
+            return self._override({"kind": "wait", "ms": 350},
+                                  f"状态门控：{physical_state or state} 下禁止执行特技原语")
+        if kind == "glide_cancel_land" and not gliding:
+            return self._override({"kind": "wait", "ms": 250}, "状态门控：仅确认滑翔时允许收伞/下落着陆")
+        if kind == "climb_control" and state != "climbing" and physical_state != "climbing":
+            return self._override({"kind": "wait", "ms": 250}, "状态门控：仅确认攀爬时允许攀爬/脱攀")
 
         if kind == "align_quest" and not stage.allow_follow_quest:
             side = safety.get("safe_side")
@@ -804,6 +905,17 @@ class VideoGuideRouteController:
             return self._override(replacement, "路线锁拦截：当前阶段禁止align_quest对准跨断崖任务标，请按视频攻略视觉地标转向")
 
         if state == "on_ground" and kind == "key_tap" and str(action.get("key", "")).lower() == "f":
+            gate_type = (stage.exit_gate or {}).get("type")
+            if (
+                self.data_driven
+                and stage.step_type == "navigate"
+                and not stage.interact_keywords
+                and gate_type not in {"device_aim_enter", "interact", "dialog"}
+            ):
+                return self._override(
+                    {"kind": "turn", "deg": -60.0},
+                    "阶段导航拦截：本阶段为纯导航阶段（无交互目标），禁止重复按F进入已解机关，转向离开",
+                )
             if hud is not None and hud.get("f_prompt_visible") is False:
                 self._blocked_f_count += 1
                 return self._override({"kind": "turn", "deg": 45.0}, "交互拦截：当前画面无[F]交互提示（左下Enter是聊天框，装饰蓝晶不可交互），请转向寻找正确路线或真正机关")
@@ -834,6 +946,15 @@ class VideoGuideRouteController:
                 "状态纠偏：当前处于大世界地面(on_ground)而非机关瞄准视角，禁止把普通相机当作光束微调，请继续寻找目标机关[F]交互",
             )
 
+        if gliding:
+            # Ground-only recovery state is stale once the character is confirmed airborne.
+            self._ledge_recovery_pending = False
+            if kind == "walk":
+                keys = [str(k).lower() for k in action.get("keys", ["w"]) if str(k).lower() in {"w", "a", "s", "d"}]
+                return self._override({"kind": "glide_steer", "keys": keys or ["w"],
+                    "duration_ms": min(1200, max(200, int(action.get("duration_ms", 300)))), "dx": 0},
+                    "滑翔态忽略地面断层恢复锁，并将步行转换为空中控制")
+
         if self._ledge_recovery_pending and kind == "walk" and action.get("mode") != "tap":
             replacement = self._cliff_avoid_action(safety)
             self._consecutive_cliff_blocks += 1
@@ -847,8 +968,74 @@ class VideoGuideRouteController:
             return self._override({"kind": "wait", "ms": 350}, "状态门控拦截：当前处于界面/过场态(ui_or_cutscene)，禁止盲目移动")
 
         if state == "device_aim":
+            if self.data_driven and stage.step_type != "device_aim":
+                return self._override(
+                    {"kind": "key_tap", "key": "space", "hold_ms": 1000},
+                    "非瞄准阶段误入机关视角，立即长按Space退出",
+                )
             if not (kind == "look" or (kind == "key_tap" and str(action.get("key", "")).lower() == "space") or kind == "wait"):
                 return self._override({"kind": "key_tap", "key": "space", "hold_ms": 1000}, "瞄准状态仅允许look、Space退出或wait")
+            if self.optical_verification_required and stage.step_type == "device_aim" and (stage.exit_gate or {}).get("type") == "beam_reflected":
+                result = self.verification_result
+                vstate = getattr(result, "state", None) if result is not None else None
+                vreasons = tuple(getattr(result, "reasons", ()) or ()) if result is not None else ()
+                if vstate == "pass":
+                    if not (kind == "key_tap" and str(action.get("key", "")).lower() == "space"):
+                        return self._override(
+                            {"kind": "key_tap", "key": "space", "hold_ms": 1000},
+                            "独立光学验收已连续通过(pass)，立即长按Space退出机关视角",
+                        )
+                    return action, None
+                elif vstate == "unknown" and "insufficient_consecutive_frames" in vreasons:
+                    return self._override(
+                        {"kind": "wait", "ms": 350},
+                        "独立光学验收检测到折射候选帧，保持镜头静止等待连续帧确认",
+                    )
+                align = self.aim_alignment
+                if align is not None and getattr(align, "scene_matched", False):
+                    s_act = getattr(align, "suggested_action", None)
+                    dx_n = getattr(align, "dx_norm", None)
+                    dy_n = getattr(align, "dy_norm", None)
+                    in_dither_band = (
+                        dx_n is not None
+                        and dy_n is not None
+                        and abs(float(dx_n)) < 0.09
+                        and abs(float(dy_n)) < 0.09
+                    )
+                    if s_act == "hold":
+                        self._aim_dither_active = True
+                    elif not in_dither_band:
+                        self._aim_dither_active = False
+                    if s_act == "nudge_look" and dx_n is not None and dy_n is not None and not self._aim_dither_active:
+                        servo_dx = max(-180, min(180, int(round(900.0 * float(dx_n)))))
+                        servo_dy = max(-180, min(180, int(round(900.0 * float(dy_n)))))
+                        if abs(servo_dx) >= 8 or abs(servo_dy) >= 8:
+                            return self._override(
+                                {"kind": "look", "dx": servo_dx, "dy": servo_dy},
+                                f"视觉伺服闭环对齐(conf={getattr(align, 'confidence', 0.0):.2f},dx_n={dx_n:+.3f},dy_n={dy_n:+.3f})",
+                            )
+                    elif s_act == "hold" or self._aim_dither_active:
+                        # 2D fine spiral sweep around aligned reference without getting pulled back by tight nudge_look deadband
+                        dither = (
+                            (-12, 0), (-12, 0), (0, -12), (12, 0), (12, 0), (12, 0),
+                            (0, 12), (0, 12), (-12, 0), (-12, 0), (-12, 0), (-12, 0),
+                            (0, -12), (0, -12), (12, 0), (12, 0),
+                        )
+                        d_dx, d_dy = dither[self._aim_search_idx % len(dither)]
+                        self._aim_search_idx += 1
+                        return self._override(
+                            {"kind": "look", "dx": d_dx, "dy": d_dy},
+                            f"视觉伺服已对准目标视野，微幅2D锁晶石(dx={d_dx:+d},dy={d_dy:+d})",
+                        )
+                elif align is not None and getattr(align, "suggested_action", None) == "reacquire":
+                    self._aim_dither_active = False
+                    reacq = ((0, -160), (0, -160), (0, -160), (0, 160), (-160, 0), (160, 0), (0, 160))
+                    r_dx, r_dy = reacq[self._aim_search_idx % len(reacq)]
+                    self._aim_search_idx += 1
+                    return self._override(
+                        {"kind": "look", "dx": r_dx, "dy": r_dy},
+                        f"视觉伺服重定位(reacquire,conf={getattr(align, 'confidence', 0.0):.2f})，扫视(dx={r_dx:+d},dy={r_dy:+d})回目标捕获域",
+                    )
             off_scene = isinstance(aim_scene, dict) and aim_scene.get("ref_checked") and aim_scene.get("scene_matched") is False
             # Gate premature/hallucinated Space exit on data-driven device_aim stages until beam_ok is visually & semantically valid.
             if (
@@ -857,8 +1044,13 @@ class VideoGuideRouteController:
                 and stage.step_type == "device_aim"
                 and (stage.exit_gate or {}).get("type") == "beam_reflected"
             ):
-                valid_beam, invalid_reason = self._beam_ok_visually_valid(meta, aim_scene)
-                if not valid_beam and self._device_aim_steps < 20:
+                if self.optical_verification_required:
+                    result = self.verification_result
+                    valid_beam = result is not None and getattr(result, "state", None) == "pass"
+                    invalid_reason = None if valid_beam else "independent optical verification is not pass"
+                else:
+                    valid_beam, invalid_reason = self._beam_ok_visually_valid(meta, aim_scene)
+                if not valid_beam and (self.optical_verification_required or self._device_aim_steps < 20):
                     if off_scene:
                         sw_dx, sw_dy = self._OFF_SCENE_SWEEP_PATTERN[self._aim_search_idx % len(self._OFF_SCENE_SWEEP_PATTERN)]
                         self._aim_search_idx += 1
@@ -866,9 +1058,12 @@ class VideoGuideRouteController:
                             {"kind": "look", "dx": sw_dx, "dy": sw_dy},
                             f"机关验收门控({invalid_reason})：当前画面未对准图3场景，禁止按Space退出，先扫视(dx={sw_dx:+d},dy={sw_dy:+d})找回开阔视野",
                         )
+                    fine_pattern = ((-35, -35), (0, -40), (35, -35), (-45, 0), (45, 0), (0, 35))
+                    f_dx, f_dy = fine_pattern[self._aim_search_idx % len(fine_pattern)]
+                    self._aim_search_idx += 1
                     return self._override(
-                        {"kind": "look", "dx": 0, "dy": -80},
-                        f"机关验收门控({invalid_reason})：尚未确认光束命中并折射，禁止提前按Space退出，请对照图3微调look",
+                        {"kind": "look", "dx": f_dx, "dy": f_dy},
+                        f"机关验收门控({invalid_reason})：尚未确认光束命中并折射，禁止提前按Space退出，自动2D微调(dx={f_dx:+d},dy={f_dy:+d})对准晶石",
                     )
             if kind == "look":
                 dx = int(action.get("dx", 0))
@@ -888,20 +1083,36 @@ class VideoGuideRouteController:
                             {"kind": "look", "dx": sw_dx, "dy": sw_dy},
                             f"机关视野找回：画面未匹配图3(hist={aim_scene.get('hist_sim')},dark={aim_scene.get('dark_ratio')})，自动执行扫视(dx={sw_dx:+d},dy={sw_dy:+d})脱离岩壁找回目标",
                         )
-                sat_dx_pos = len(self._device_aim_dx_hist) >= 5 and all(v > 0 for v in self._device_aim_dx_hist[-5:]) and dx > 0
-                sat_dx_neg = len(self._device_aim_dx_hist) >= 5 and all(v < 0 for v in self._device_aim_dx_hist[-5:]) and dx < 0
-                sat_dy_neg = len(self._device_aim_dy_hist) >= 5 and all(v < 0 for v in self._device_aim_dy_hist[-5:]) and dy < 0
-                sat_dy_pos = len(self._device_aim_dy_hist) >= 5 and all(v > 0 for v in self._device_aim_dy_hist[-5:]) and dy > 0
+                in_open_scene = isinstance(aim_scene, dict) and aim_scene.get("ref_checked") and aim_scene.get("scene_matched") is True
+                sat_window = 10 if in_open_scene else 5
+                sat_dx_pos = len(self._device_aim_dx_hist) >= sat_window and all(v > 0 for v in self._device_aim_dx_hist[-sat_window:]) and dx > 0
+                sat_dx_neg = len(self._device_aim_dx_hist) >= sat_window and all(v < 0 for v in self._device_aim_dx_hist[-sat_window:]) and dx < 0
+                sat_dy_neg = len(self._device_aim_dy_hist) >= sat_window and all(v < 0 for v in self._device_aim_dy_hist[-sat_window:]) and dy < 0
+                sat_dy_pos = len(self._device_aim_dy_hist) >= sat_window and all(v > 0 for v in self._device_aim_dy_hist[-sat_window:]) and dy > 0
                 if sat_dx_pos or sat_dx_neg or sat_dy_neg or sat_dy_pos:
-                    sweep_dx = -350 if sat_dx_pos else (350 if sat_dx_neg else dx)
-                    sweep_dy = 250 if sat_dy_neg else (-250 if sat_dy_pos else dy)
+                    if in_open_scene:
+                        sweep_dx = -45 if sat_dx_pos else (45 if sat_dx_neg else (-45 if (self._aim_search_idx % 2 == 0) else 45))
+                        sweep_dy = 40 if sat_dy_neg else (-40 if sat_dy_pos else 0)
+                        self._aim_search_idx += 1
+                    else:
+                        sweep_dx = -350 if sat_dx_pos else (350 if sat_dx_neg else dx)
+                        sweep_dy = 250 if sat_dy_neg else (-250 if sat_dy_pos else dy)
                     self._device_aim_dx_hist.clear()
                     self._device_aim_dy_hist.clear()
                     return self._override(
                         {"kind": "look", "dx": sweep_dx, "dy": sweep_dy},
-                        f"机关瞄准饱和拉回：已连续5步同向微调未命中（可能顶死岩壁/仰角上限），自动反向扫视(dx={sweep_dx:+d},dy={sweep_dy:+d})找回开阔视野",
+                        f"机关瞄准饱和拉回：已连续{sat_window}步同向微调未命中，自动调整(dx={sweep_dx:+d},dy={sweep_dy:+d})重新搜索目标",
                     )
             return action, None
+
+        if gliding:
+            if kind == "walk":
+                keys = [str(k).lower() for k in action.get("keys", ["w"]) if str(k).lower() in {"w", "a", "s", "d"}]
+                return self._override({"kind": "glide_steer", "keys": keys or ["w"],
+                    "duration_ms": min(1200, max(200, int(action.get("duration_ms", 300)))), "dx": 0},
+                    "滑翔态地面步行改为空中姿态控制；不应用地面安全评估")
+            if kind in {"glide_steer", "glide_cancel_land"}:
+                return action, None
 
         if kind == "key_tap" and str(action.get("key", "")).lower() == "space":
             hold_ms = int(action.get("hold_ms") or action.get("duration_ms") or action.get("ms") or 0)
@@ -914,12 +1125,25 @@ class VideoGuideRouteController:
         if kind == "teleport_waypoint" and self._recovery_teleport_unlocked():
             return action, None
 
+        _eff_d = self.distance_m if self.distance_m is not None else (
+            None if bool((guide_loc or {}).get("in_quest_ring")) else self._last_known_distance_m
+        )
+        _pocket_limit = (
+            12
+            if (
+                stage.start_heading_deg is not None
+                and stage.start_heading_min_dist_m is not None
+                and _eff_d is not None
+                and _eff_d >= stage.start_heading_min_dist_m
+            )
+            else 6
+        )
         if (
             stage.step_type == "navigate"
             and state == "on_ground"
             and not (hud or {}).get("f_prompt_visible")
             and self._post_teleport_grace_steps == 0
-            and self._pocket_stuck_walks >= 6
+            and self._pocket_stuck_walks >= _pocket_limit
             and kind != "teleport_waypoint"
         ):
             stuck_walks = self._pocket_stuck_walks
@@ -997,6 +1221,27 @@ class VideoGuideRouteController:
                     mode = "short"
             if (safety.get("risk_level") == "caution" or safety.get("safe_for_long") is False or low_hp) and mode == "long":
                 mode = "short"
+            eff_dist = self.distance_m if self.distance_m is not None else (
+                None if bool((guide_loc or {}).get("in_quest_ring")) else self._last_known_distance_m
+            )
+            in_narrow_entry = (
+                stage.start_heading_deg is not None
+                and stage.start_heading_min_dist_m is not None
+                and eff_dist is not None
+                and eff_dist >= stage.start_heading_min_dist_m
+            )
+            if in_narrow_entry:
+                hd_now = (guide_loc or {}).get("heading_deg")
+                if hd_now is not None:
+                    delta_entry = shortest_turn_deg(float(hd_now), float(stage.start_heading_deg))
+                    if abs(delta_entry) > 15.0:
+                        clamped = max(-90.0, min(90.0, round(delta_entry, 1)))
+                        return self._override(
+                            {"kind": "turn", "deg": clamped},
+                            f"窄入口航向保护：当前航向{float(hd_now):.1f}°偏离入口安全航向{float(stage.start_heading_deg):.0f}°({delta_entry:+.1f}°)，禁止直行，先转向{clamped:+.1f}°",
+                        )
+                if mode == "long":
+                    mode = "short"
             if unverified_heading and mode == "long":
                 mode = "short"
             if (
@@ -1066,6 +1311,20 @@ class VideoGuideRouteController:
                     {"kind": "walk", "keys": ["w"], "mode": mode, "duration_ms": dur, "sprint": False},
                     f"刚完成转向且航向未刷新，禁止连续大转({deg:+.0f}°)，先{mode}前行刷新朝向",
                 )
+            if (stage.step_type == "navigate" and state == physical_state == "on_ground"
+                    and guide_loc and heading is None and target is not None and abs(deg) >= 60
+                    and not guide_loc.get("off_track") and not self._ledge_recovery_pending
+                    and "walk" in stage.allowed_actions and "walk" not in stage.forbidden_actions
+                    and not self._consecutive_cliff_blocks and not self._recent_climbing_steps
+                    and not self._walk_stall_steps and not self._layer_mismatch_steps
+                    and not self._start_anchor_mismatch and safety.get("walkable") is True
+                    and safety.get("risk_level") in {"safe", "caution"} and meta.get("safe") is not False
+                    and not self._recovery_teleport_unlocked()):
+                # A lookahead corridor is not evidence of its direction in the live frame.
+                # Probe a traversable surface before choosing the sign of a large rotation.
+                return self._override({"kind": "walk", "keys": ["w"], "mode": "tap",
+                                       "duration_ms": 60, "sprint": False},
+                                      "导航航向未知：先在可行地面轻点W刷新朝向，不按图3猜大转方向")
             if (
                 heading is not None
                 and target is not None

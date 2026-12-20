@@ -11,7 +11,7 @@
   },
   "blocks": [
     {"id":"river-entry-check","kind":"verify","text":"先核当前任务仍是‘利用荧光的束流激活台座’，并确认角色处于该大厅；只把当前截图与独立参考图对照，不推定方位。","cue":"任务文字与大型遗迹大厅","budget_s":20,"evidence":{"kind":"manual","text":"现场操作者确认场景和任务一致"}},
-    {"id":"river-water-gap","kind":"goto","text":"从当前浅水/巨大蓝晶附近找到上层回廊入口；仓内静态视频从已经上层的15:49画面开始，现有材料没有浅水到入口的可靠连续参照，先停下补新鲜现场地标图与方向，不执行移动。","cue":"未提供可核验的浅水到上层入口视觉参照","budget_s":20,"evidence":{"kind":"manual","text":"需补当前现场浅水至入口参照后解锁"}},
+    {"id":"river-upper-79m-start","kind":"goto","text":"新鲜画面与79m上层高台起点匹配时，沿左侧实心草坡和石阶进入主石桥，再沿栏杆走向首面星形折光镜；入口实测约215°，58m前用短步。勿从右侧断木边缘直冲；镜前停下复核F使用，不自行交互。","cue":"79m高台、左侧草坡接主石桥、横向白束与星形镜","bearing":215,"approach_m":2,"budget_s":120,"evidence":{"kind":"scene","contains":"首面星形折光镜前的石阶与横向白束"}},
     {"id":"river-upper-corridor","kind":"goto","text":"仅当操作者确认已位于上层且当前视图与参考帧相符后，沿墙边长石廊前进；不沿用视频屏幕方向作为世界方位。","cue":"石廊沿墙延伸；石栏/横向白束为环境参照","approach_m":4,"budget_s":30,"evidence":{"kind":"scene","contains":"进入短阶前的上层石廊"}},
     {"id":"river-short-stairs","kind":"goto","text":"沿上层廊到短石阶并上到蓝草平台；只在匹配到左侧倒塌木架、右侧金边门、横向白束和金属星形镜架的组合时继续。","cue":"短阶、蓝草平台、倒木架、金边门、横向白束","approach_m":3,"budget_s":30,"evidence":{"kind":"scene","contains":"蓝草平台与原有金属星镜同屏"}},
     {"id":"river-first-mirror","kind":"goto","text":"靠近第一原有星形折光机关，确认普通角色HUD和‘F 使用’提示；不连续试按。","cue":"带金属支架的星形镜架，横向白束穿过镜心","prompt":"F 使用","approach_m":2,"budget_s":90,"evidence":{"kind":"prompt","contains":"F 使用"}},

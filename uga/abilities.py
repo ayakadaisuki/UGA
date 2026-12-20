@@ -226,8 +226,8 @@ def run(driver, steps, *, cancel_check=None) -> list[dict]:
         elif step.op == 'look':
             driver.apply_look(*step.look)
         elif step.op == 'chunk':
-            receipt['input'] = driver.execute(build_plan(step.chunk), cancel_check=cancel_check,
-                                              carry=False)
+            plan = build_plan(step.chunk, native_keys=getattr(driver, 'native_lumine_timing', False) is True)
+            receipt['input'] = driver.execute(plan, cancel_check=cancel_check, carry=False)
         receipts.append(receipt)
     return receipts
 

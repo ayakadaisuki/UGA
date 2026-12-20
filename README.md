@@ -1,4 +1,12 @@
-# Universal Game Agent — 本地剧情 Harness
+# Universal Game Agent (UGA)
+
+> **最新开发进度总览（2026-12-21）**：详见 [docs/UGA-开发进度总览-20261221.md](docs/UGA-开发进度总览-20261221.md) · 项目架构与代理约定见 [AGENTS.md](AGENTS.md) · 最近实机阶段总结见 [docs/handoff/UGA-阶段总结-20261215.md](docs/handoff/UGA-阶段总结-20261215.md) 与 [docs/handoff/UGA-交接报告-20261215-1600.md](docs/handoff/UGA-交接报告-20261215-1600.md)。
+>
+> 当前已落地「API 大模型总指挥 + 原生 Lumine2 执行层 + 共享 MCP / 20 档命名镜头 + 任务追踪 / 统一知识库 / 地图传送」与 UGA V2（Qwen4 本地推理 + 15 Hz 空中快环反射），开发按用户要求保持暂停状态。下方保留早期本地剧情 Harness 与各阶段历史说明。
+
+---
+
+## 本地剧情 Harness（早期基线）
 
 **当前源码的交互入口是项目自带 GUI**（`python -m uga harness`），包含两个标签页：
 

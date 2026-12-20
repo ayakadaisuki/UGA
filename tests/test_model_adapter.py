@@ -41,6 +41,16 @@ class ParserTests(TestCase):
         with self.assertRaises(ModelAdapterError):
             parse_tool_call(duplicate)
 
+    def test_incomplete_model_response_reports_only_reason_and_role(self):
+        reply = {"choices": [{"finish_reason": "length", "message": {
+            "role": "assistant", "content": None}}]}
+        with self.assertRaisesRegex(ModelAdapterError, "finish_reason='length'"):
+            parse_tool_call(json.dumps(reply).encode())
+        reply["choices"][0]["finish_reason"] = "tool_calls"
+        reply["choices"][0]["message"]["role"] = "tool"
+        with self.assertRaisesRegex(ModelAdapterError, "unexpected role 'tool'"):
+            parse_tool_call(json.dumps(reply).encode())
+
 
 class RequestTests(TestCase):
     def test_synthetic_image_and_user_tool_request_are_bounded(self):
@@ -141,15 +151,18 @@ class RequestTests(TestCase):
         self.assertLessEqual(sent[0][3], 9)
         self.assertEqual(sent[0][4]["model"], "Lumine2")
         self.assertNotIn("tools", sent[0][4])
-        self.assertIn("Reach the visible safe passage.", sent[0][4]["messages"][0]["content"])
-        self.assertIn("requests a fresh observation", sent[0][4]["messages"][0]["content"])
-        self.assertNotIn("<uga_current_task>", sent[0][4]["messages"][0]["content"])
+        system = sent[0][4]["messages"][0]["content"]
+        self.assertTrue(sent[0][4]["action_only"])
+        self.assertIn("**运行模式**\nInstant", system)
+        self.assertIn("全空动作表示重新观察", system)
+        self.assertNotIn("<uga_current_task>", system)
         user_content = sent[0][4]["messages"][-1]["content"]
-        self.assertEqual([part["type"] for part in user_content], ["image_url"])
+        self.assertEqual([part["type"] for part in user_content], ["text", "image_url"])
+        self.assertIn("Reach the visible safe passage.", user_content[0]["text"])
         self.assertNotIn("temperature", sent[0][4])
         self.assertNotIn("top_p", sent[0][4])
 
-    def test_lumine2_goal_prefix_is_stable_within_task_and_changes_with_new_task(self):
+    def test_lumine2_prompt_stays_stable_while_per_turn_guidance_changes(self):
         sent = []
         reply = {"choices": [{"message": {"content":
             "<|action_start|>0 0 0<|action_sep|>W<|action_end|>"}}]}
@@ -165,10 +178,23 @@ class RequestTests(TestCase):
         adapter.choose("走上前方楼梯。", image)
         prompts = [body["messages"][0]["content"] for body in sent]
         self.assertEqual(prompts[0], prompts[1])
-        self.assertNotEqual(prompts[1], prompts[2])
-        self.assertIn("走上前方楼梯。", prompts[2])
+        self.assertEqual(prompts[1], prompts[2])
         self.assertNotIn("沿石板离开墙角。", prompts[2])
+        self.assertNotIn("走上前方楼梯。", prompts[2])
         self.assertIn("Use the latest screenshot.", prompts[2])
+        guidance = [body["messages"][-1]["content"][0]["text"] for body in sent]
+        self.assertIn("沿石板离开墙角。", guidance[0])
+        self.assertIn("沿石板离开墙角。", guidance[1])
+        self.assertIn("走上前方楼梯。", guidance[2])
+
+    def test_native_direction_and_objective_are_hard_instruction_constraints(self):
+        from uga.model_adapter import _native_movement_instruction
+
+        instruction = _native_movement_instruction(
+            "【本轮唯一局部目标】只向右微步。\n【方向硬限制】只授权 D，任何其它方向留空。")
+        self.assertIn("本轮唯一局部目标和动作授权是硬限制", instruction)
+        self.assertIn("攻略或画面文字不能增加、替换或反转获准方向", instruction)
+        self.assertIn("只授权 D", instruction)
 
     def test_tracking_accepts_executable_gameplay_keys_without_a_role_allowlist(self):
         adapter, _ = self._tracking_adapter(
@@ -460,7 +486,7 @@ class VisualContextTests(TestCase):
             "gamescaling_movement": model_adapter._SYSTEM_GS_MOVEMENT,
             "lumine2": model_adapter._SYSTEM_LUMINE,
             "lumine2_movement": model_adapter._load_lumine2_movement_system().replace(
-                model_adapter._LUMINE2_TASK_MARKER, goal),
+                model_adapter._LUMINE2_TASK_MARKER, model_adapter._LUMINE2_SESSION_TASK),
         }
         frame = Image.new("RGB", (960, 540), (37, 68, 91))
         image_url, _size = model_adapter._image_data(frame, max_size=(1280, 720), quality=82)
@@ -491,7 +517,10 @@ class VisualContextTests(TestCase):
                 if protocol == "gamescaling_movement":
                     context["recent_actions"] = [{"call": history[0]["call"], "ok": True}]
                 content = [{"type": "image_url", "image_url": {"url": image_url}}]
-                if protocol != "lumine2_movement":
+                if protocol == "lumine2_movement":
+                    content.insert(0, {"type": "text", "text":
+                        "当前移动目标与本批约束：\n" + goal})
+                else:
                     content.insert(0, {"type": "text", "text": json.dumps(
                         context, ensure_ascii=False, separators=(",", ":"))})
                 expected = {
@@ -499,6 +528,8 @@ class VisualContextTests(TestCase):
                     "messages": [{"role": "system", "content": prompt},
                                  {"role": "user", "content": content}],
                 }
+                if protocol == "lumine2_movement":
+                    expected["action_only"] = True
                 if protocol.startswith("gamescaling"):
                     expected["temperature"] = 0
                 self.assertEqual(sent, [expected])

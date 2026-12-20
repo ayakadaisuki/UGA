@@ -23,15 +23,21 @@ from typing import Any, Callable
 import urllib.request
 
 import numpy as np
+from PIL import Image
 
 from .controller_lease import ControllerLease
 from . import director_kb
+from .knowledge_hub import KnowledgeHub, KnowledgeSlotState
+from .phase6_verifiers import verify_live_completion
+from .quest_hud_ocr import QuestTrackerWatcher, read_quest_tracker
 from .director_native import CONTROLLER_LEASE_PATH
 from .follow_brain import ProviderConfig
 from .native_capture import async_key_held
 from .observation import assess_device_aim_scene, capture_window, inspect_hud
-from .player_state import detect_player_state
-from .guide_tracker import GuideTracker
+from .player_state import detect_player_state, get_physical_state, is_gliding_state
+from .airborne_reflex import AirborneReflexGuard, InputCoordinator, InputInterrupted
+from .timing import ActionTimer
+from .guide_tracker import GuideTracker, locate_route_stage
 from .qwen4_hud import task_detail
 from .session import new_run
 from .status_overlay import StatusOverlay
@@ -84,6 +90,7 @@ SYSTEM_PROMPT = """你是 UGA（Universal Game Agent）视觉决策智能体，�
 
 字段：
 - s: world|glide|device|build|dlg|combat|cutscene|map|quest_complete
+- glide_cancel_land：仅在确认滑翔/空中时用 mode=fold_reopen 或 plunge；climb_control 用 mode=climb 或 drop
 - d: 仅当左上角任务栏明确显示数字米数(如63m)时才填整数；若显示"已到达任务区域"或无数字，必须省略d，绝不编造！
 - st: 当前阶段目标(<=24字，随进度自动更新)
 - t: 本步视觉判断与思考(<=22字)
@@ -93,7 +100,7 @@ SYSTEM_PROMPT = """你是 UGA（Universal Game Agent）视觉决策智能体，�
   【高层工具】
   {"k":"teleport_waypoint","target":"nearest_quest|<锚点ID/名称/如471或sumeru_dendro_statue>","region":"<可选大区名>","area":"<可选子区域名>","x":<可选X>,"y":<可选Y>}  # 自动开地图→右下角切区域→标准缩放→定位选点/面板区域核验→点击传送→等待落地
   {"k":"teleport_statue_heal","region":"<可选大区名>","target":"<可选神像ID>"}  # 自动回血工具：传送至须弥·化城郭七天神像-草(id=471)并原地等待5秒自动复活回血（仅在需要回血/复活时按需调用）
-  {"k":"kb_search","q":"知识库查询关键词(<=20字)"}  # 查阅本地视频攻略知识库
+  {"k":"kb_search","q":"知识库查询关键词(<=20字)","scope":"all|guide|mechanics|pitfalls"}  # 只读本地知识库，不发键鼠输入
   {"k":"combat_round"}  # 全队自动技能循环战斗
   {"k":"done","sum":"完成依据(<=15字)"}  # 仅画面明确出现绿色「任务完成」横幅且任务名匹配时使用
   【底层操控（仅工具无法直接完成时使用）】
@@ -216,6 +223,17 @@ def validate_action(action: dict[str, Any]) -> dict[str, Any]:
         dur = max(200, min(3000, int(round(float(action.get("ms", action.get("duration_ms", 1000)))))))
         dx = max(-300, min(300, int(round(float(action.get("dx", 0))))))
         return {"kind": "glide_steer", "keys": keys, "duration_ms": dur, "dx": dx}
+    if kind == "glide_cancel_land":
+        mode = str(action.get("mode", "")).lower().strip()
+        if mode not in {"fold_reopen", "plunge"}:
+            raise ValueError("glide_cancel_land mode must be fold_reopen or plunge")
+        return {"kind": kind, "mode": mode, "fall_ms": max(150, min(1800, int(action.get("fall_ms", 700))))}
+    if kind == "climb_control":
+        mode = str(action.get("mode", "")).lower().strip()
+        if mode not in {"climb", "drop"}:
+            raise ValueError("climb_control mode must be climb or drop")
+        keys = [str(k).lower() for k in (action.get("keys") or ["w"]) if str(k).lower() in {"w", "a", "s", "d"}]
+        return {"kind": kind, "mode": mode, "keys": keys or ["w"], "duration_ms": max(100, min(3000, int(action.get("ms", 1000))))}
     if kind == "key_tap":
         key = str(action.get("key", "")).lower().strip()
         if key not in ALLOWED_KEYS:
@@ -278,7 +296,10 @@ def validate_action(action: dict[str, Any]) -> dict[str, Any]:
         q = str(action.get("q") or action.get("query") or "").strip()[:60]
         if not q:
             raise ValueError("kb_search requires nonempty query")
-        return {"kind": "kb_search", "query": q}
+        scope = action.get("scope", "all")
+        if scope not in ("all", "guide", "mechanics", "pitfalls"):
+            raise ValueError("invalid kb_search scope")
+        return {"kind": "kb_search", "query": q, **({"scope": scope} if "scope" in action else {})}
     if kind == "wait":
         ms = max(200, min(4000, int(round(float(action.get("ms", 1000))))))
         return {"kind": "wait", "ms": ms}
@@ -312,6 +333,100 @@ def query_kb_context(query: str, *, limit: int = 2, max_chars: int = 380) -> str
         parts.append(f"[{h.get('id','kb')}] {title[:70]} => {body[:170]}")
     text = " | ".join(parts)
     return text[:max_chars]
+
+
+class LoopKnowledge:
+    """Slow-loop owner of OCR, passive guidance and expiring manual evidence."""
+
+    def __init__(self, objective):
+        self.hub = KnowledgeHub()
+        self.slots = KnowledgeSlotState()
+        self.watcher = QuestTrackerWatcher()
+        self.quest = {"objective": objective}
+        self.physical_state = None
+        self.stage = None
+        self.last_query_stage = None
+        self.bound_pack_id = None
+        self.route_candidate = None
+        self.guide_match = None
+        self.binding = None
+        self.reason = None
+        self.auto_hit_ids = []
+        self.auto_ref_frame = None
+        self.last_refresh = None
+        self.last_manual_step = None
+        self.manual_distance = None
+        self.manual_stage = None
+        self.unblocked_after_kb = None
+
+    def search(self, step, decision):
+        action = decision["action"]
+        card = self.query(action["query"], action.get("scope", "all"), 225)
+        self.slots.set_active_card(card)
+        self.last_manual_step = step
+        self.manual_distance = decision.get("distance_m")
+        self.manual_stage = self.stage
+        self.unblocked_after_kb = None
+        return card
+
+    def observe_tracker(self, image):
+        snapshot = read_quest_tracker(image, timeout_s=1.0)
+        event = self.watcher.update(snapshot)
+        if snapshot.get('visible') and (snapshot.get('objective') or snapshot.get('title')):
+            self.quest = event
+            # Neither model-generated quest text nor a stale title inherited
+            # from the previous tracker can authorize a new route.
+            self.route_candidate = self.hub.match_executable_route(
+                snapshot.get('title') or '', snapshot.get('objective') or '')
+            return snapshot
+        return None
+
+    def refresh(self, history):
+        stalled, _ = _is_stalled(history)
+        self.reason = "连续移动无进展" if stalled else None
+        changed = self.hub.should_refresh(quest_snapshot=self.quest, physical_state=self.physical_state,
+                                          stuck_reason=self.reason, consecutive_stuck=4 if stalled else 0)
+        if changed or self.stage != self.last_query_stage:
+            self.last_query_stage = self.stage
+            card = self.query(self.stage or "", "all", 75)
+            self.guide_match = card.get('guide_match')
+            self.slots.set_auto_brief(card["text"])
+            self.slots.auto_kb_calls += 1
+            self.auto_hit_ids = card["hit_ids"]
+            self.auto_ref_frame = card["ref_frame"]
+            self.last_refresh = self.hub.last_refresh_reason or "route_stage_changed"
+
+    def query(self, text, scope, budget):
+        return self.hub.query(quest_snapshot=self.quest, physical_state=self.physical_state,
+                              query_text=text, scope=scope, stuck_reason=self.reason, token_budget=budget)
+
+    def consume_decision(self, decision, step):
+        self.slots.tick_step()
+        stage = decision.get("route_stage")
+        if self.last_manual_step is not None and self.unblocked_after_kb is None:
+            distance = decision.get("distance_m")
+            progressed = ((stage and self.manual_stage and stage != self.manual_stage) or
+                          (isinstance(distance, int) and isinstance(self.manual_distance, int)
+                           and distance <= self.manual_distance - 3))
+            age = step - self.last_manual_step
+            if age <= 5 and progressed:
+                self.unblocked_after_kb = True
+            elif age >= 5:
+                self.unblocked_after_kb = False
+        if self.stage and stage and stage != self.stage:
+            self.slots.clear_active_on_stage_advance()
+        self.stage = stage
+        self.physical_state = decision.get("physical_state") or decision.get("programmatic_state")
+        if decision.get("quest_text") and not self.watcher.last_objective:
+            self.quest = {"objective": decision["quest_text"], "distance_m": decision.get("distance_m")}
+
+    def metrics(self):
+        return {"manual_kb_calls": self.slots.manual_kb_calls, "auto_kb_calls": self.slots.auto_kb_calls,
+                "hit_ids": list(self.slots.active_hit_ids), "auto_hit_ids": list(self.auto_hit_ids),
+                "active_kb_ttl": self.slots.active_kb_ttl, "refresh_reason": self.last_refresh,
+                "auto_consult_triggered": self.last_refresh == "consecutive_stuck",
+                "unblocked_after_kb": self.unblocked_after_kb, "bound_pack_id": self.bound_pack_id,
+                "route_binding": self.binding, "search_stage": (self.guide_match or {}).get('stage_id')}
 
 
 def _frame_delta_score(img_a, img_b) -> float:
@@ -453,26 +568,97 @@ class Qwen4Brain:
     def __init__(self, config: ProviderConfig | None = None, *, max_tokens: int | None = None,
                  use_route_controller: bool = True, start_stage: str | None = None,
                  route_path: Path | str | None = None, fallback_mode: bool = False,
-                 system_prompt: str | None = None) -> None:
+                 system_prompt: str | None = None, allow_needs_review: bool = False,
+                 optical_verifier=None, optical_verify: bool = False) -> None:
         self.config = config or ProviderConfig.from_settings(path=DEFAULT_CONFIG)
         cfg_max = int(self.config.max_tokens)
         self.max_tokens = min(cfg_max, int(max_tokens)) if max_tokens is not None else cfg_max
         self.system_prompt = system_prompt or SYSTEM_PROMPT
         self._ref_image_cache: dict[str, str] = {}
+        self.auto_route = bool(use_route_controller and not fallback_mode and route_path is None and not start_stage)
+        self.live_tracker = {}
+        self.route_binding = None
+        from .guide_pack_runtime import load_runtime_guide
+        analysis_dir = None
+        if route_path is not None:
+            route_file = Path(route_path).resolve()
+            if route_file.is_file():
+                try:
+                    analysis_dir = load_runtime_guide(route_file, allow_needs_review=allow_needs_review).analysis_dir
+                except Exception:
+                    analysis_dir = None
         try:
-            self.guide_tracker: GuideTracker | None = GuideTracker()
+            self.guide_tracker: GuideTracker | None = (
+                GuideTracker(analysis_dir=analysis_dir) if analysis_dir else
+                GuideTracker() if start_stage and not fallback_mode and route_path is None else None)
         except Exception:
             self.guide_tracker = None
+        if optical_verifier is None and optical_verify:
+            from .device_aim_verifier import OpticalRefractionVerifier
+            optical_verifier = OpticalRefractionVerifier(min_consecutive_frames=2)
+        self.optical_verifier = optical_verifier
+        if self.optical_verifier is not None:
+            from .device_aim_verifier import DeviceAimAligner
+            self.device_aim_aligner: Any = DeviceAimAligner()
+        else:
+            self.device_aim_aligner = None
+        self._optical_reference_cache: dict[str, Any] = {}
         if use_route_controller or fallback_mode:
             self.route_controller: VideoGuideRouteController | None = VideoGuideRouteController(
                 guide_tracker=self.guide_tracker,
                 route_path=route_path,
                 fallback_mode=fallback_mode,
+                use_default_route=bool(start_stage and route_path is None),
+                allow_needs_review=allow_needs_review,
             )
         else:
             self.route_controller = None
         if self.route_controller is not None and start_stage and not fallback_mode:
             self.route_controller.set_stage(start_stage)
+
+    def bind_tracker(self, snapshot, candidate, image, hud):
+        """Bind an HUD identity once. Search hit rank is never a stage hint."""
+        self.live_tracker = dict(snapshot)
+        if not self.auto_route:
+            return None
+        current = self.route_binding
+        if current:
+            if candidate and candidate['route_id'] == current['route_id']:
+                return current
+            # Keep the same controller and progress on distance changes, an
+            # unreadable tracker, and intermediate objectives of this quest.
+            if not candidate and (not snapshot.get('title') or snapshot['title'] == current['quest_name']):
+                return current
+            self.route_binding = self.guide_tracker = None
+            self.route_controller = VideoGuideRouteController(use_default_route=False)
+        if not candidate:
+            return None
+        ctrl = VideoGuideRouteController(route_path=candidate['route_path'], use_default_route=False)
+        if not ctrl.data_driven:
+            return None
+        tracker = GuideTracker(analysis_dir=ctrl.analysis_dir)
+        loc = locate_route_stage(tracker, ctrl.stages, snapshot, image, hud)
+        if not loc:
+            return None
+        ctrl.guide_tracker = self.guide_tracker = tracker
+        ctrl.set_stage(loc['stage_id'])
+        ctrl.bound_pack_id = candidate['route_id']
+        self.route_controller = ctrl
+        self.route_binding = {**candidate, **loc, 'initial_stage': loc['stage_id']}
+        return self.route_binding
+
+    def _load_optical_reference(self, frame_path: str | None):
+        if not frame_path:
+            return None
+        cache = getattr(self, "_optical_reference_cache", None)
+        if cache is None:
+            cache = {}
+            self._optical_reference_cache = cache
+        if frame_path not in cache:
+            from PIL import Image
+            with Image.open(frame_path) as im:
+                cache[frame_path] = im.convert("RGB").copy()
+        return cache[frame_path]
 
     def _encode_ref_frame_b64(self, frame_path: str) -> str | None:
         cache = getattr(self, "_ref_image_cache", None)
@@ -497,6 +683,7 @@ class Qwen4Brain:
         objective: str,
         history: list[dict[str, Any]] | None = None,
         kb_context: str = "",
+        kb_ref_frame: str | None = None,
         extra_crop=None,
         extra_crop_label: str = "",
         hud=None,
@@ -535,6 +722,10 @@ class Qwen4Brain:
         if not latest_quest and objective:
             latest_quest = objective.splitlines()[0][:40]
         latest_dist = next((r.get("distance_m") for r in reversed(history or []) if r.get("distance_m") is not None), None)
+        live_tracker = getattr(self, 'live_tracker', {})
+        if live_tracker:
+            latest_quest = live_tracker.get('objective') or live_tracker.get('title') or ''
+            latest_dist = live_tracker.get('distance_m')
         if self.guide_tracker is not None and pstate.get("state") in {"on_ground", "climbing", "gliding"}:
             try:
                 last_act = (history[-1].get("action") or {}) if history else {}
@@ -578,6 +769,7 @@ class Qwen4Brain:
             except Exception:
                 pass
         route_directive = ""
+        verification_result = None
         ref_frame_path: str | None = None
         ref_frame_label = ""
         live_minimap_gray = (
@@ -598,16 +790,47 @@ class Qwen4Brain:
             # Pass only the immediately previous step's actual distance_m (None inside quest ring),
             # never a stale historical value that would falsely look like zero distance progress.
             current_dist = history[-1].get("distance_m") if history else None
+            if live_tracker:
+                current_dist = latest_dist
             ref_frame_path, ref_frame_label = self.route_controller.get_reference_frame(guide_loc=guide_loc)
             if pstate.get("state") == "device_aim" and ref_frame_path:
                 try:
                     aim_scene = assess_device_aim_scene(image, ref_frame_path, rgb=rgb)
                 except Exception:
                     aim_scene = None
+            optical_verifier = getattr(self, "optical_verifier", None)
+            aim_alignment = None
+            if optical_verifier is not None and pstate.get("state") == "device_aim":
+                stage = self.route_controller.stage
+                before_path = stage.reference_frame_path
+                target_path = stage.target_ref_path
+                if before_path is None:
+                    before_path = getattr(optical_verifier, "before_path", None)
+                if target_path is None:
+                    target_path = getattr(optical_verifier, "target_path", None)
+                try:
+                    before_image = self._load_optical_reference(before_path)
+                    target_image = self._load_optical_reference(target_path)
+                    verification_result = optical_verifier.verify(
+                        image, mode_state=pstate.get("state"), hud=hud, before=before_image,
+                        target=target_image,
+                        scene_matched=(aim_scene or {}).get("scene_matched"),
+                        scene_confidence=(aim_scene or {}).get("struct_sim"),
+                        timestamp_ms=time.monotonic_ns() // 1_000_000,
+                    )
+                    if target_image is not None and getattr(self, "device_aim_aligner", None) is not None:
+                        aim_alignment = self.device_aim_aligner.suggest(target_image, image)
+                except Exception:
+                    from .guide_pack_runtime import VerificationResult, VerificationState
+                    verification_result = VerificationResult(VerificationState.UNKNOWN,
+                        ("optical_verifier_runtime_error",), {}, 0,
+                        (aim_scene or {}).get("scene_matched"), pstate.get("state") == "device_aim", False)
             self.route_controller.update_state(
                 decision={}, pstate=pstate, guide_loc=guide_loc,
                 quest_text=latest_quest, distance_m=current_dist, hud=hud,
                 minimap_gray=live_minimap_gray, aim_scene=aim_scene,
+                verification_result=verification_result,
+                aim_alignment=aim_alignment,
             )
             route_directive = self.route_controller.build_stage_directive(
                 guide_loc=guide_loc, ground_safety=ground_safety, aim_scene=aim_scene, hud=hud
@@ -624,8 +847,11 @@ class Qwen4Brain:
                 "image_url": {"url": f"data:image/jpeg;base64,{encode_jpeg_b64(extra_crop, (480, 360), quality=88)}"},
             })
             fig3_label = extra_crop_label
-        elif ref_frame_path:
-            ref_b64 = self._encode_ref_frame_b64(ref_frame_path)
+        elif ref_frame_path or kb_ref_frame:
+            # Never replace the route/optical verifier's calibrated reference.
+            if not ref_frame_path:
+                ref_frame_label = "知识库地标参考，不能据此推断当前镜头方位"
+            ref_b64 = self._encode_ref_frame_b64(ref_frame_path or kb_ref_frame)
             if ref_b64:
                 content.append({
                     "type": "image_url",
@@ -696,6 +922,10 @@ class Qwen4Brain:
                         "\n【脱困与环顾】连续多步距离或画面几乎未变（可能面对墙壁或目标在身后）！"
                         "若右下角有 X+Space 攀爬图标，先 key_tap(key=\"x\",ms=80) 松手；否则先用 look(dx=500,dy=0) 转视角环顾一圈找到清晰路线后再走！"
                     )
+        recent = (history or [])[-4:]
+        if (_is_stalled(recent)[0] or pstate.get("state") == "unknown" or
+                (recent and recent[-1].get("interaction_blocked"))):
+            anti_repeat += "\n遇阻或状态不明时优先用只读 kb_search 查当前目标、机关或卡点，不要重复输入。"
         kb_block = f"\n【知识库参考】{kb_context}" if kb_context else ""
         crop_hint = f"\n图3:{fig3_label}" if fig3_label else ""
         prompt_objective = objective.splitlines()[0][:120] if self.route_controller is not None and objective else objective
@@ -740,11 +970,13 @@ class Qwen4Brain:
                 if reasoning:
                     decision["reasoning_summary"] = reasoning[:140]
                 decision["action"] = validate_action(decision["action"])
+                if decision['action']['kind'] == 'done':
+                    decision['completion_proposed'] = True
                 if self.route_controller is not None:
                     self.route_controller.update_state(
                         decision=decision, pstate=pstate, guide_loc=guide_loc,
-                        quest_text=decision.get("quest_text") or latest_quest,
-                        distance_m=decision.get("distance_m"),
+                        quest_text=latest_quest if live_tracker else decision.get("quest_text") or latest_quest,
+                        distance_m=latest_dist if live_tracker else decision.get("distance_m"),
                         hud=hud, aim_scene=aim_scene,
                     )
                     effective_safety = ground_safety
@@ -761,8 +993,20 @@ class Qwen4Brain:
                     decision["ground_safety"] = ground_safety
                     if aim_scene is not None:
                         decision["aim_scene"] = aim_scene
+                    if verification_result is not None:
+                        decision["optical_verification"] = {
+                            "state": verification_result.state.value,
+                            "reasons": list(verification_result.reasons),
+                            "consecutive_frames": verification_result.consecutive_frames,
+                            "scene_matched": verification_result.scene_matched,
+                            "mode_valid": verification_result.mode_valid,
+                            "optical_verified": verification_result.optical_verified,
+                            "evidence": verification_result.evidence,
+                        }
                     if ref_frame_path:
                         decision["ref_frame"] = ref_frame_path
+                decision["physical_state"] = get_physical_state(pstate)
+                decision["kb_ref_frame_injected"] = bool(fig3_label and not ref_frame_path and extra_crop is None and kb_ref_frame)
                 decision["programmatic_state"] = pstate.get("state", "unknown")
                 decision["programmatic_label"] = pstate.get("label_zh", "未知")
                 if guide_loc is not None:
@@ -789,12 +1033,13 @@ class AsyncPipeline:
         self._pending: tuple[Future, float, Any, Any] | None = None
         self.consumed_hud = None
 
-    def submit(self, image, *, objective: str, history: list[dict[str, Any]], kb_context: str = "", hud=None) -> None:
+    def submit(self, image, *, objective: str, history: list[dict[str, Any]], kb_context: str = "", hud=None, kb_ref_frame: str | None = None) -> None:
         hist_snapshot = list(history)
         started = time.monotonic()
         before_hud = hud if hud is not None else inspect_hud(image)
         fut = self._pool.submit(
-            self._decide_fn, image, objective=objective, history=hist_snapshot, kb_context=kb_context, hud=before_hud
+            self._decide_fn, image, objective=objective, history=hist_snapshot, kb_context=kb_context, hud=before_hud,
+            **({"kb_ref_frame": kb_ref_frame} if kb_ref_frame else {})
         )
         with self._lock:
             self._pending = (fut, started, image, before_hud)
@@ -815,26 +1060,78 @@ class AsyncPipeline:
         self.consumed_hud = hud
         return decision, latency_ms, started, image
 
+    def invalidate_pending(self) -> None:
+        with self._lock:
+            item, self._pending = self._pending, None
+        if item is not None:
+            item[0].cancel()
+
     def close(self) -> None:
+        self.invalidate_pending()
         self._pool.shutdown(wait=False, cancel_futures=True)
 
 
 class GameActuator:
     """Foreground-guarded, F8-cancellable, guaranteed-release Windows game actuator."""
 
-    def __init__(self, target: WindowRef, desktop: WindowsDesktop | None = None, *, ledge_guard: bool = True) -> None:
+    def __init__(self, target: WindowRef, desktop: WindowsDesktop | None = None, *, ledge_guard: bool = True,
+                 input_coordinator: InputCoordinator | None = None, reflex_guard: AirborneReflexGuard | None = None,
+                 state_classifier: Callable | None = None) -> None:
         self.target = target
         self.desktop = desktop or WindowsDesktop()
         self.ledge_guard = bool(ledge_guard)
         self._post_ledge_short_steps: int = 0
         self._held_keys: set[str] = set()
         self._held_buttons: set[str] = set()
+        # Construction must be safe before --focus-once activates the game window.
+        # begin() remains deferred to execute(), where the foreground guard is strict.
+        self.input_coordinator = input_coordinator or InputCoordinator(guard=self.guard)
+        self._lease = None
+        self._active_action_lease = None
+        self._action_timer = ActionTimer()
+        if reflex_guard is None:
+            from .player_state import PlayerStateContext
+            reflex_context = PlayerStateContext()
+            self._player_state_context = reflex_context
+            reflex_guard = AirborneReflexGuard(
+                lambda: capture_window(self.target),
+                lambda frame: detect_player_state(frame, context=reflex_context, fast_mode=True),
+                self.input_coordinator,
+            )
+        self.reflex_guard = reflex_guard
+        self.state_classifier = state_classifier
+
+    def telemetry_snapshot(self):
+        coord = self.input_coordinator
+        with coord.lock:
+            counts = getattr(self.reflex_guard, "physical_state_counts", None)
+            return {"fast_physical_state_counts": dict(counts) if counts is not None else None,
+                    **coord.cleanup_snapshot()}
+
+    def get_scene_epoch(self) -> int:
+        return int(getattr(getattr(self, "reflex_guard", None), "scene_epoch", 0))
+
+    def consume_scene_event(self):
+        reflex = getattr(self, "reflex_guard", None)
+        return reflex.consume_scene_event() if reflex is not None and hasattr(reflex, "consume_scene_event") else None
+
+    def _current_action_state(self):
+        classifier = getattr(self, "state_classifier", None)
+        reflex = getattr(self, "reflex_guard", None)
+        if classifier is not None:
+            return classifier(capture_window(self.target))
+        if reflex is not None and hasattr(reflex, "sample"):
+            return reflex.sample()
+        return None
 
     def guard(self) -> None:
-        if async_key_held(VK_F8):
-            raise RuntimeError("cancelled_f8")
-        if not self.desktop.is_active(self.target):
-            raise RuntimeError("target_not_foreground")
+        reason = "cancelled_f8" if async_key_held(VK_F8) else (
+            "target_not_foreground" if not self.desktop.is_active(self.target) else None)
+        if reason:
+            coord = getattr(self, "input_coordinator", None)
+            if coord is not None:
+                coord.stop(reason)
+            raise RuntimeError(reason)
 
     def ensure_foreground(self) -> bool:
         if self.desktop.is_active(self.target):
@@ -855,40 +1152,104 @@ class GameActuator:
         end = start + total
         mid = start + total * midpoint_ratio
         fired = False
+        reflex_at = start
         while True:
             self.guard()
+            coord = getattr(self, "input_coordinator", None)
+            lease = getattr(self, "_active_action_lease", None) or getattr(self, "_lease", None)
+            if coord is not None and lease is not None:
+                try:
+                    coord.check(lease)
+                except InputInterrupted:
+                    self._last_reflex_event = {"reflex_event": coord.reason or "input_preempted",
+                                               "forced_launch": bool(coord.reason and "forced_launch" in coord.reason),
+                                               "latest_frame": getattr(getattr(self, "reflex_guard", None), "latest_frame", None)}
+                    raise
             now = time.monotonic()
+            reflex = getattr(self, "reflex_guard", None)
+            if reflex is not None and now - reflex_at >= 1 / 15:
+                reflex_at = now
+                event = reflex.tick()
+                if event:
+                    self._last_reflex_event = event
+                    raise InputInterrupted(event["reflex_event"] )
             if on_midpoint is not None and not fired and now >= mid:
                 fired = True
                 on_midpoint()
             rem = end - now
             if rem <= 0:
                 return
-            time.sleep(min(0.015, rem))
+            self._action_timer.wait(min(0.015, rem), clock=time.monotonic, sleep=time.sleep)
 
     def _key_down(self, key: str) -> None:
         self.guard()
-        self._held_keys.add(key)
-        if not win_in.set_key(key, True):
+        coord = getattr(self, "input_coordinator", None)
+        if coord is not None:
+            lease = getattr(self, "_active_action_lease", None) or getattr(self, "_lease", None)
+            if lease is None:
+                raise InputInterrupted("slow_action_has_no_lease")
+            coord.press(key, lease)
+        elif not win_in.set_key(key, True):
             raise RuntimeError(f"keydown_failed:{key}")
+        self._held_keys.add(key)
 
     def _key_up(self, key: str) -> None:
         if key in self._held_keys:
+            coord = getattr(self, "input_coordinator", None)
+            if coord is not None:
+                coord.release(key, getattr(self, "_lease", None))
+            else:
+                win_in.set_key(key, False)
             self._held_keys.discard(key)
-        win_in.set_key(key, False)
 
     def _mouse_down(self, btn: str) -> None:
         self.guard()
-        self._held_buttons.add(btn)
-        if not win_in.set_mouse_button(btn, True):
+        coord = getattr(self, "input_coordinator", None)
+        if coord is not None:
+            lease = getattr(self, "_active_action_lease", None) or getattr(self, "_lease", None)
+            if lease is None:
+                raise InputInterrupted("slow_action_has_no_lease")
+            coord.press(btn, lease, mouse=True)
+        elif not win_in.set_mouse_button(btn, True):
             raise RuntimeError(f"mousedown_failed:{btn}")
+        self._held_buttons.add(btn)
+
+    def _mouse_move(self, dx: int, dy: int) -> None:
+        coord = getattr(self, "input_coordinator", None)
+        lease = getattr(self, "_active_action_lease", None) or getattr(self, "_lease", None)
+        if coord is not None and lease is not None:
+            coord.perform(lease, win_in.move_mouse, dx, dy)
+        else:
+            self.guard()
+            win_in.move_mouse(dx, dy)
+
+    def _place_cursor(self, *args):
+        coord = getattr(self, "input_coordinator", None)
+        lease = getattr(self, "_active_action_lease", None) or getattr(self, "_lease", None)
+        call = self.desktop.place_cursor_at_client
+        if coord is not None and lease is not None:
+            return coord.perform(lease, call, *args)
+        self.guard()
+        return call(*args)
 
     def _mouse_up(self, btn: str) -> None:
         if btn in self._held_buttons:
+            coord = getattr(self, "input_coordinator", None)
+            if coord is not None:
+                coord.release(btn, getattr(self, "_lease", None), mouse=True)
+            else:
+                win_in.set_mouse_button(btn, False)
             self._held_buttons.discard(btn)
-        win_in.set_mouse_button(btn, False)
 
     def release_all(self) -> None:
+        coord = getattr(self, "input_coordinator", None)
+        lease = getattr(self, "_active_action_lease", None) or getattr(self, "_lease", None)
+        if coord is not None and lease is not None:
+            coord.release_all(lease)
+            self._held_keys.clear()
+            self._held_buttons.clear()
+            self._lease = None
+            return
         for k in list(self._held_keys):
             try:
                 win_in.set_key(k, False)
@@ -901,6 +1262,21 @@ class GameActuator:
             except Exception:
                 pass
             self._held_buttons.discard(b)
+
+    def close(self) -> None:
+        reflex = getattr(self, "reflex_guard", None)
+        if reflex is not None and hasattr(reflex, "close"):
+            reflex.close()
+        elif reflex is not None and hasattr(reflex, "stop_background_monitor"):
+            reflex.stop_background_monitor()
+        coord = getattr(self, "input_coordinator", None)
+        if coord is not None:
+            coord.stop("actuator_closed")
+        else:
+            self.release_all()
+        timer = getattr(self, "_action_timer", None)
+        if timer is not None:
+            timer.close()
 
     def look(self, dx: int, dy: int, duration_ms: int = 120) -> dict[str, Any]:
         return self._look_counts(int(round(dx * LOOK_MULT)), int(round(dy * LOOK_MULT)), duration_ms)
@@ -1015,7 +1391,7 @@ class GameActuator:
             for seg in range(segments):
                 self.guard()
                 if segments > 1:
-                    self.desktop.place_cursor_at_client(self.target, 0.5, 0.5)
+                    self._place_cursor(self.target, 0.5, 0.5)
                 slices = max(4, min(30, segment_ms // 10))
                 dt = (segment_ms / 1000.0) / slices
                 sx = sy = 0
@@ -1025,7 +1401,7 @@ class GameActuator:
                     ny = round(step_y * i / slices)
                     ddx, ddy = nx - sx, ny - sy
                     if ddx or ddy:
-                        win_in.move_mouse(ddx, ddy)
+                        self._mouse_move(ddx, ddy)
                         sx, sy = nx, ny
                     self._sleep_guarded(dt)
                 sent_x += sx
@@ -1043,6 +1419,13 @@ class GameActuator:
         action = validate_action(action)
         kind = action["kind"]
         try:
+            reflex = getattr(self, "reflex_guard", None)
+            if reflex is not None and hasattr(reflex, "stop_background_monitor"):
+                reflex.stop_background_monitor()
+            coord = getattr(self, "input_coordinator", None)
+            if coord is not None:
+                self._active_action_lease = coord.begin("slow")
+                self._lease = self._active_action_lease
             if kind == "look":
                 return self.look(action["dx"], action["dy"])
             if kind == "turn":
@@ -1088,38 +1471,153 @@ class GameActuator:
                         frames.append(name)
                     except Exception:
                         pass
+                from .player_state import PlayerStateContext
+                context = getattr(self, "_player_state_context", None) or PlayerStateContext()
+                reflex = getattr(self, "reflex_guard", None)
+                if reflex is not None and hasattr(reflex, "mark_active"):
+                    reflex.mark_active("jump_glide")
+                context.mark_active("jump_glide")
+                def observe():
+                    frame = capture_window(self.target)
+                    return frame, detect_player_state(frame, context=context, fast_mode=True)
                 self._key_down("w")
-                self._sleep_guarded(0.05)
+                self._sleep_guarded(.03)
                 self._key_down("space")
-                self._sleep_guarded(0.07)
+                self._sleep_guarded(.065)
                 self._key_up("space")
-                self._sleep_guarded(action["forward_ms"] / 1000.0)
+                deadline = time.monotonic() + .6
+                airborne = False
+                latest = None
+                while time.monotonic() < deadline:
+                    self._sleep_guarded(1 / 15)
+                    latest, st = observe()
+                    if get_physical_state(st) in {"airborne_rising", "falling", "gliding_voluntary", "gliding_forced"}:
+                        airborne = True
+                        break
+                if not airborne:
+                    self._key_up("w")
+                    return {"ok": False, "reason": "ascent_unconfirmed", "action": action}
                 snap_tag("ascent")
-                self._key_down("space")
-                self._sleep_guarded(0.07)
-                self._key_up("space")
-                self._sleep_guarded(0.35)
+                _, st = observe()
+                if get_physical_state(st) == "climbing":
+                    self._key_up("w")
+                    return {"ok": False, "reason": "climbing_not_gliding", "action": action}
+                if not is_gliding_state(st):
+                    self._key_down("space")
+                    self._sleep_guarded(.055)
+                    self._key_up("space")
+                wings = 0
+                retried = False
+                for _ in range(4):
+                    self._sleep_guarded(1 / 15)
+                    latest, st = observe()
+                    wings = wings + 1 if is_gliding_state(st) else 0
+                    if wings >= 2:
+                        break
+                    if get_physical_state(st) == "climbing":
+                        self._key_up("w")
+                        return {"ok": False, "reason": "climbing_not_gliding", "action": action}
+                    if get_physical_state(st) == "falling" and wings == 0 and not retried:
+                        _, fresh = observe()
+                        if not is_gliding_state(fresh):
+                            retried = True
+                            self._key_down("space"); self._sleep_guarded(.055); self._key_up("space")
+                if wings < 2:
+                    self._key_up("w")
+                    return {"ok": False, "reason": "glider_unconfirmed", "action": action}
                 snap_tag("wings")
                 if action["dx"]:
                     self.look(action["dx"], 0, duration_ms=160)
-                rem_ms = max(0, action["glide_ms"] - 350)
-                end_t = time.monotonic() + rem_ms / 1000.0
-                trig_t = end_t - min(1.8, rem_ms / 2000.0)
-                fired = False
+                end_t = time.monotonic() + action["glide_ms"] / 1000
+                ground_frames = 0
                 idx = 0
-                while True:
-                    rem = end_t - time.monotonic()
-                    if rem <= 0:
-                        break
-                    if on_overlap_trigger is not None and not fired and time.monotonic() >= trig_t:
-                        fired = True
+                while time.monotonic() < end_t:
+                    self._sleep_guarded(min(1 / 15, end_t - time.monotonic()))
+                    latest, st = observe()
+                    ground_frames = ground_frames + 1 if get_physical_state(st) == "on_ground" and not is_gliding_state(st) else 0
+                    if ground_frames >= 2:
+                        self._key_up("w")
+                        return {"ok": True, "reason": "landed_early", "action": action, "flight_frames": frames}
+                    if on_overlap_trigger is not None and idx == max(1, int(action["glide_ms"] / 1800)):
                         on_overlap_trigger()
-                    chunk = min(1.2, rem)
-                    self._sleep_guarded(chunk)
                     idx += 1
                     snap_tag(f"glide-{idx:02d}")
+                self._key_up("w")
                 return {"ok": True, "action": action, "flight_frames": frames}
+            if kind == "glide_cancel_land":
+                reflex = getattr(self, "reflex_guard", None)
+                current = self._current_action_state()
+                if current is not None and (not is_gliding_state(current) or
+                        get_physical_state(current) in {"climbing", "ui_or_cutscene", "dialog_or_confirm", "map", "device_aim"}):
+                    return {"ok": False, "reason": "glide_cancel_requires_confirmed_gliding"}
+                coord = getattr(self, "input_coordinator", None)
+                active_lease = getattr(self, "_active_action_lease", None)
+                if coord is not None and active_lease is not None:
+                    coord.check(active_lease)
+                if action["mode"] == "fold_reopen":
+                    self._key_down("space")
+                    self._sleep_guarded(.055)
+                    self._key_up("space")
+                    from .player_state import PlayerStateContext
+                    context = PlayerStateContext()
+                    deadline = time.monotonic() + action["fall_ms"] / 1000
+                    reopened = False
+                    while time.monotonic() < deadline:
+                        self._sleep_guarded(min(1 / 15, deadline - time.monotonic()))
+                        frame = capture_window(self.target)
+                        state = detect_player_state(frame, context=context, fast_mode=True)
+                        if get_physical_state(state) == "on_ground":
+                            break
+                        if get_physical_state(state) == "falling" and not is_gliding_state(state):
+                            fresh = detect_player_state(capture_window(self.target), context=context, fast_mode=True)
+                            if get_physical_state(fresh) == "falling" and not is_gliding_state(fresh):
+                                self._key_down("space")
+                                self._sleep_guarded(.055)
+                                self._key_up("space")
+                                reopened = True
+                                break
+                    return {"ok": True, "action": action, "reopened": reopened}
+                coord = getattr(self, "input_coordinator", None)
+                lock = coord.lock if coord is not None else threading.RLock()
+                with lock:
+                    if coord is not None and active_lease is not None:
+                        coord.check(active_lease)
+                    self._mouse_down("left")
+                    if reflex is not None and hasattr(reflex, "mark_plunge"):
+                        reflex.mark_plunge()
+                self._sleep_guarded(.055)
+                self._mouse_up("left")
+                return {"ok": True, "action": action}
+            if kind == "climb_control":
+                current = self._current_action_state()
+                if current is not None and get_physical_state(current) != "climbing":
+                    return {"ok": False, "reason": "climb_control_requires_confirmed_climbing"}
+                if action["mode"] == "drop":
+                    self._key_down("x")
+                    self._sleep_guarded(.08)
+                    self._key_up("x")
+                    return {"ok": True, "action": action}
+                self._key_down("w")
+                end = time.monotonic() + action["duration_ms"] / 1000
+                while time.monotonic() < end:
+                    self._sleep_guarded(min(.065, end - time.monotonic()))
+                    frame = capture_window(self.target)
+                    state = detect_player_state(frame, fast_mode=True)
+                    if get_physical_state(state) == "on_ground":
+                        break
+                self._key_up("w")
+                return {"ok": True, "action": action}
             if kind == "glide_steer":
+                reflex = getattr(self, "reflex_guard", None)
+                current = self._current_action_state()
+                if current is not None and not is_gliding_state(current):
+                    return {"ok": False, "reason": "glide_steer_requires_confirmed_gliding"}
+                if current is not None and reflex is not None:
+                    reflex._seen_glide = True
+                coord = getattr(self, "input_coordinator", None)
+                active_lease = getattr(self, "_active_action_lease", None)
+                if coord is not None and active_lease is not None:
+                    coord.check(active_lease)
                 for k in action["keys"]:
                     self._key_down(k)
                 if action["dx"]:
@@ -1141,7 +1639,7 @@ class GameActuator:
                 return {"ok": True, "action": action}
             if kind == "click_client":
                 self.guard()
-                pt = self.desktop.place_cursor_at_client(self.target, action["x"], action["y"])
+                pt = self._place_cursor(self.target, action["x"], action["y"] )
                 if pt is None:
                     raise RuntimeError("cursor_place_failed")
                 self._sleep_guarded(0.05)
@@ -1153,7 +1651,7 @@ class GameActuator:
                 x1, y1 = float(action["x1"]), float(action["y1"])
                 x2, y2 = float(action["x2"]), float(action["y2"])
                 dur_s = max(0.12, min(1.5, float(action.get("duration_ms", 380)) / 1000.0))
-                p_start = self.desktop.place_cursor_at_client(self.target, x1, y1)
+                p_start = self._place_cursor(self.target, x1, y1)
                 if p_start is None:
                     raise RuntimeError("cursor_place_failed_start")
                 self._sleep_guarded(0.05)
@@ -1167,7 +1665,7 @@ class GameActuator:
                     cx = x1 + (x2 - x1) * frac
                     cy = y1 + (y2 - y1) * frac
                     self.guard()
-                    pt = self.desktop.place_cursor_at_client(self.target, cx, cy)
+                    pt = self._place_cursor(self.target, cx, cy)
                     if pt is not None:
                         p_end = pt
                     self._sleep_guarded(step_dt)
@@ -1211,8 +1709,20 @@ class GameActuator:
             if kind == "done":
                 return {"ok": True, "done": True, "summary": action.get("summary", "")}
             raise ValueError(f"Unsupported action kind: {kind}")
+        except InputInterrupted as exc:
+            event = getattr(self, "_last_reflex_event", None) or {}
+            reflex = getattr(self, "reflex_guard", None)
+            if reflex is not None and hasattr(reflex, "start_background_monitor") and (
+                    event.get("reflex_event", "").endswith("_pending") or
+                    event.get("reflex_event", "").startswith("forced_launch_gliding") or
+                    event.get("reflex_event") in {"auto_deploy_glider", "low_stamina_emergency"}):
+                reflex.start_background_monitor(mode="pending" if event.get("reflex_event", "").endswith("_pending") else "airborne")
+            self._last_reflex_event = None
+            return {"ok": True, "reason": str(exc), "reflex_event": event.get("reflex_event", str(exc)),
+                    "forced_launch": bool(event.get("forced_launch")), "latest_frame": event.get("latest_frame")}
         finally:
             self.release_all()
+            self._active_action_lease = None
 
     def _combat_round(self, *, on_overlap_trigger: Callable[[], None] | None = None) -> dict[str, Any]:
         """Bounded combat skill rotation: Zhongli shield -> Furina E -> Raiden E -> Kazuha E + attacks."""
@@ -1259,6 +1769,10 @@ def format_action_brief(action: dict[str, Any]) -> str:
         return f"follow_quest 自动跟随任务菱形前进 {action.get('seconds', 8):g}s"
     if kind == "jump_glide":
         return f"jump_glide {action.get('glide_ms', 0)}ms dx={action.get('dx', 0)}"
+    if kind == "glide_cancel_land":
+        return f"glide_cancel_land {action.get('mode')}"
+    if kind == "climb_control":
+        return f"climb_control {action.get('mode')} {action.get('duration_ms', 0)}ms"
     if kind == "glide_steer":
         ks = "+".join(action.get("keys", ["w"])).upper()
         return f"glide_steer {ks} {action.get('duration_ms', 0)}ms dx={action.get('dx', 0)}"
@@ -1287,6 +1801,20 @@ def format_action_brief(action: dict[str, Any]) -> str:
     if kind == "done":
         return f"done: {action.get('summary', '')}"
     return str(kind)
+
+
+def _json_safe(value):
+    """Convert runtime observations to JSON-safe values before report persistence."""
+    if isinstance(value, Image.Image):
+        return {"has_latest_frame": True, "size": list(value.size)}
+    if isinstance(value, dict):
+        return {str(k): _json_safe(v) for k, v in value.items() if k != "latest_frame"} | (
+            {"has_latest_frame": value.get("latest_frame") is not None} if "latest_frame" in value else {})
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
 
 
 def _evaluate_hp_stop_gate(
@@ -1353,6 +1881,7 @@ def run_qwen4_loop(
     hp_drop_threshold: float = 0.08,
     system_prompt: str | None = None,
     system_prompt_source: str | None = None,
+    optical_verify: bool = False,
 ) -> dict[str, Any]:
     """Run a bounded Qwen4 visual observe-decide-act loop with async pipeline overlap."""
     out = new_run(output_dir, "qwen4")
@@ -1363,12 +1892,13 @@ def run_qwen4_loop(
         route_path=route_path,
         fallback_mode=fallback_mode,
         system_prompt=system_prompt,
+        optical_verify=optical_verify,
     )
     actuator = GameActuator(target, ledge_guard=ledge_guard)
     pipeline = AsyncPipeline(client.decide) if (execute and async_overlap and max_steps > 1) else None
     hud_overlay: StatusOverlay | None = None
     cur_overall = overall_goal or "自主完成追踪任务"
-    cur_stage = stage_goal or objective.splitlines()[0][:60]
+    cur_stage = stage_goal or (objective.splitlines()[0][:60] if objective else cur_overall)
     if overlay:
         hud_overlay = StatusOverlay(target, overall_goal=cur_overall, stage_goal=cur_stage)
         hud_overlay.start()
@@ -1378,8 +1908,12 @@ def run_qwen4_loop(
     last_tp_fail_step: int | None = None
     last_marker_step: int | None = None
     baseline_hp: float | None = None
-    kb_context = query_kb_context(cur_overall + " " + cur_stage, limit=2)
-    last_kb_key = cur_stage
+    knowledge = LoopKnowledge(cur_stage)
+    knowledge.bound_pack_id = getattr(client.route_controller, "bound_pack_id", None)
+
+    def knowledge_args():
+        ref = knowledge.slots.active_ref_frame if knowledge.slots.active_kb_card else knowledge.auto_ref_frame
+        return {"kb_context": knowledge.slots.render_prompt_context(), **({"kb_ref_frame": ref} if ref else {})}
     loop_start = time.monotonic()
     report: dict[str, Any] = {
         "target": str(target),
@@ -1389,17 +1923,53 @@ def run_qwen4_loop(
         "async_overlap": bool(pipeline is not None),
         "overlay": bool(hud_overlay is not None),
         "stop_on_hp_drop": bool(stop_on_hp_drop),
+        "optical_verify": bool(optical_verify),
         "hp_drop_threshold": round(float(hp_drop_threshold), 3) if stop_on_hp_drop else None,
         "model": client.config.public(),
         "system_prompt_source": system_prompt_source or "builtin",
         "steps": [],
+        "success_verified": False,
         "stop_reason": "not_started",
     }
+
+    def check_completion(frame, row):
+        ctrl = client.route_controller
+        if ctrl is None or not ctrl.data_driven or (ctrl.stage.exit_gate or {}).get('type') != 'green_banner':
+            return False
+
+        def capture_next():
+            actuator.guard()
+            return capture_window(target)
+
+        proof = verify_live_completion(frame, title=ctrl.quest_title, evidence_dir=out,
+                                       capture_next=capture_next)
+        row['quest_completion'] = proof
+        if ctrl.confirm_green_banner(proof['done_allowed']):
+            report.update(success_verified=True, stop_reason='done', quest_completion=proof)
+            return True
+        return False
+
+    def telemetry():
+        getter = getattr(actuator, "telemetry_snapshot", None)
+        value = getter() if callable(getter) else None
+        return value if isinstance(value, dict) else None
+
+    def record(row):
+        row.setdefault("kb_metrics", knowledge.metrics())
+        row["kb_metrics"]["ref_frame_injected"] = bool(row.get("decision", {}).get("kb_ref_frame_injected"))
+        row["telemetry"] = telemetry()
+        row["quest_snapshot"] = dict(knowledge.quest)
+        safe = _json_safe(row)
+        report["steps"].append(safe)
+        with (out / "events.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(safe, ensure_ascii=False) + "\n")
 
     try:
         with ControllerLease(CONTROLLER_LEASE_PATH, "qwen4-quest-agent"):
             if focus_once and not actuator.ensure_foreground():
                 report["stop_reason"] = "focus_refused"
+                report["telemetry"] = telemetry()
+                report["kb_metrics"] = knowledge.metrics()
                 (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
                 return report
 
@@ -1407,9 +1977,12 @@ def run_qwen4_loop(
                 actuator.guard()
                 wait_start = time.monotonic()
                 prefetched = False
+                knowledge.last_refresh = None
                 overlap_ms = 0.0
 
+                decision_epoch = actuator.get_scene_epoch()
                 if pipeline is not None and pipeline.has_pending():
+                    decision_epoch = getattr(pipeline, "scene_epoch", decision_epoch)
                     try:
                         consumed = pipeline.consume()
                         assert consumed is not None
@@ -1419,23 +1992,60 @@ def run_qwen4_loop(
                         effective_wait_ms = round((time.monotonic() - wait_start) * 1000, 1)
                         overlap_ms = round(max(0.0, (wait_start - submitted_at) * 1000), 1)
                     except Exception as exc:
-                        report["steps"].append({"step": step, "error": str(exc)[:250], "prefetched": True})
+                        record({"step": step, "error": str(exc)[:250], "prefetched": True})
                         report["stop_reason"] = "model_error"
                         break
                 else:
                     before = capture_window(target)
                     before_hud = inspect_hud(before)
                     try:
+                        initial_row = {'step': step, 'executed': False, 'hud': before_hud}
+                        if check_completion(before, initial_row):
+                            record(initial_row)
+                            break
+                        if (step - 1) % 4 == 0 and before_hud.get("ui_mode") == "world_gameplay":
+                            snapshot = knowledge.observe_tracker(before)
+                            if snapshot:
+                                binding = client.bind_tracker(snapshot, knowledge.route_candidate, before, before_hud)
+                                if binding != knowledge.binding:
+                                    knowledge.binding = binding
+                                    knowledge.slots.clear_active_on_stage_advance()
+                                    knowledge.stage = client.route_controller.stage.stage_id
+                                    knowledge.bound_pack_id = client.route_controller.bound_pack_id
+                        knowledge.refresh(history)
                         decision, latency_ms = client.decide(
-                            before, objective=objective, history=history, kb_context=kb_context, hud=before_hud
+                            before, objective=objective, history=history, hud=before_hud, **knowledge_args()
                         )
                     except Exception as exc:
                         before_file = f"{step:03d}-before.jpg"
                         before.save(out / before_file, quality=88)
-                        report["steps"].append({"step": step, "before": before_file, "error": str(exc)[:250]})
+                        record({"step": step, "before": before_file, "error": str(exc)[:250]})
                         report["stop_reason"] = "model_error"
                         break
                     effective_wait_ms = latency_ms
+
+                current_epoch = actuator.get_scene_epoch()
+                scene_event = actuator.consume_scene_event() if current_epoch != decision_epoch else None
+                if current_epoch != decision_epoch or scene_event is not None:
+                    if pipeline is not None:
+                        pipeline.invalidate_pending()
+                    decision_epoch = current_epoch
+                    before = (scene_event or {}).get("latest_frame")
+                    if not isinstance(before, Image.Image):
+                        before = capture_window(target)
+                    before_hud = inspect_hud(before)
+                    decision, latency_ms = client.decide(
+                        before, objective=objective, history=history, hud=before_hud, **knowledge_args()
+                    )
+                    prefetched = False
+                    effective_wait_ms = latency_ms
+
+                if actuator.get_scene_epoch() != decision_epoch:
+                    # A second reflex while re-deciding must not age the KB or commit stale history.
+                    actuator.consume_scene_event()
+                    if pipeline is not None:
+                        pipeline.invalidate_pending()
+                    continue
 
                 before_file = f"{step:03d}-before.jpg"
                 before.save(out / before_file, quality=88)
@@ -1445,15 +2055,7 @@ def run_qwen4_loop(
 
                 if decision.get("stage_goal"):
                     cur_stage = decision["stage_goal"]
-                    if cur_stage != last_kb_key:
-                        refreshed = query_kb_context(cur_stage, limit=2)
-                        if refreshed:
-                            kb_context = refreshed
-                        last_kb_key = cur_stage
-                if decision.get("quest_text"):
-                    q_kb = query_kb_context(str(decision["quest_text"]), limit=2)
-                    if q_kb:
-                        kb_context = q_kb
+                knowledge.consume_decision(decision, step)
                 thought_text = decision.get("thought") or f"状态={decision.get('state')} 距离={decision.get('distance_m', '-')}"
                 act_brief = format_action_brief(decision["action"])
                 elapsed_now = max(0.01, time.monotonic() - loop_start)
@@ -1509,10 +2111,18 @@ def run_qwen4_loop(
                     "executed": False,
                 }
                 kind = decision["action"]["kind"]
-                if kind == "done":
-                    report["steps"].append(row)
-                    report["stop_reason"] = "done"
-                    break
+                if kind == 'done' or decision.get('completion_proposed'):
+                    # Only the verifier may set success. No actuator calls for a model claim.
+                    row['completion_proposed'] = True
+                    if check_completion(capture_window(target), row):
+                        record(row)
+                        break
+                    row['completion_unverified'] = True
+                    record(row)
+                    if not execute or step == max_steps:
+                        report['stop_reason'] = 'completion_unverified'
+                        break
+                    continue
 
                 # Guard against post-failure teleport death loops and post-landing duplicate teleport spam
                 dist_now = decision.get("distance_m")
@@ -1559,22 +2169,23 @@ def run_qwen4_loop(
                     "state": decision.get("state"),
                     "stage_goal": decision.get("stage_goal"),
                     "delta": delta_score,
+                    "interaction_blocked": "交互" in str(decision.get("route_override") or ""),
                     "action": decision["action"],
                 }
                 if tp_guard_note:
                     hist_entry["tp_note"] = tp_guard_note
                 history.append(hist_entry)
+                knowledge.refresh(history)
+                row["kb_metrics"] = knowledge.metrics()
 
                 if kind == "kb_search":
-                    q_text = decision["action"]["query"]
-                    kb_hit = query_kb_context(q_text, limit=3, max_chars=460)
-                    if kb_hit:
-                        kb_context = kb_hit
+                    card = knowledge.search(step, decision)
+                    row["kb_metrics"] = knowledge.metrics()
                     row["executed"] = True
-                    row["exec_result"] = {"ok": True, "action": decision["action"], "kb_hit": kb_hit}
-                    report["steps"].append(row)
-                    with (out / "events.jsonl").open("a", encoding="utf-8") as f:
-                        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    row["exec_result"] = {"ok": True, "action": decision["action"], "kb_hit": card["text"],
+                                          "hit_ids": card["hit_ids"], "ref_frame": card["ref_frame"],
+                                          "evidence_levels": card["evidence_levels"], "fallback": card["fallback"]}
+                    record(row)
                     continue
 
                 if execute:
@@ -1596,9 +2207,7 @@ def run_qwen4_loop(
                                 "phase": "pre_execute",
                                 "frame": hp_stop_file,
                             }
-                            report["steps"].append(row)
-                            with (out / "events.jsonl").open("a", encoding="utf-8") as f:
-                                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                            record(row)
                             report["stop_reason"] = hp_stop_reason
                             break
 
@@ -1618,6 +2227,7 @@ def run_qwen4_loop(
                     can_overlap = (
                         pipeline is not None
                         and step < max_steps
+                        and step % 4 != 0  # Next slow-loop OCR must precede its decision.
                         and kind in CONTINUOUS_OVERLAP_ACTIONS
                         and walk_overlap_ok
                         and stage_allows_overlap
@@ -1630,14 +2240,21 @@ def run_qwen4_loop(
                     if can_overlap:
                         def _trigger_prefetch() -> None:
                             try:
+                                frame_epoch = actuator.get_scene_epoch()
                                 mid_frame = capture_window(target)
                                 pipeline.submit(
-                                    mid_frame, objective=objective, history=history, kb_context=kb_context
+                                    mid_frame, objective=objective, history=history, **knowledge_args()
                                 )
+                                pipeline.scene_epoch = frame_epoch
                             except Exception:
                                 pass
                         overlap_cb = _trigger_prefetch
 
+                    if actuator.get_scene_epoch() != decision_epoch:
+                        actuator.consume_scene_event()
+                        if pipeline is not None:
+                            pipeline.invalidate_pending()
+                        continue
                     try:
                         exec_res = actuator.execute(
                             decision["action"],
@@ -1645,6 +2262,11 @@ def run_qwen4_loop(
                             step_prefix=f"{step:03d}-",
                             on_overlap_trigger=overlap_cb,
                         )
+                        if isinstance(exec_res, dict) and exec_res.get("reflex_event") and pipeline is not None:
+                            pipeline.invalidate_pending()
+                        if isinstance(exec_res, dict) and exec_res.get("reflex_event"):
+                            row["reflex_event"] = exec_res["reflex_event"]
+                            row["forced_launch"] = exec_res.get("forced_launch", False)
                         if client.route_controller is not None:
                             rec_payload = (
                                 {**exec_res, "action": exec_res.get("action") or decision["action"]}
@@ -1689,27 +2311,30 @@ def run_qwen4_loop(
                                     "phase": "post_execute",
                                     "frame": after_file,
                                 }
-                                report["steps"].append(row)
-                                with (out / "events.jsonl").open("a", encoding="utf-8") as f:
-                                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                                record(row)
                                 report["stop_reason"] = hp_stop_reason
                                 break
+                        if check_completion(after, row):
+                            record(row)
+                            break
                     except Exception as exc:
                         row["exec_error"] = str(exc)[:250]
-                        report["steps"].append(row)
+                        record(row)
                         report["stop_reason"] = f"exec_error:{exc}"
                         break
                 else:
-                    report["steps"].append(row)
+                    record(row)
                     report["stop_reason"] = "observation_only"
                     break
 
-                report["steps"].append(row)
-                with (out / "events.jsonl").open("a", encoding="utf-8") as f:
-                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                record(row)
             else:
                 report["stop_reason"] = "max_steps"
     finally:
+        if actuator is not None and hasattr(actuator, "close"):
+            actuator.close()
+        elif actuator is not None and hasattr(getattr(actuator, "reflex_guard", None), "stop_background_monitor"):
+            actuator.reflex_guard.stop_background_monitor()
         if pipeline is not None:
             pipeline.close()
         if hud_overlay is not None:
@@ -1728,7 +2353,15 @@ def run_qwen4_loop(
         "prefetched_steps": len(overlaps),
         "mean_overlap_ms": round(sum(overlaps) / len(overlaps), 1) if overlaps else 0.0,
     }
+    report["telemetry"] = telemetry()  # After final release, not just after the last action.
+    report["kb_metrics"] = knowledge.metrics()
+    samples = [s["kb_metrics"] for s in report["steps"] if "kb_metrics" in s]
+    for flag in ("ref_frame_injected", "auto_consult_triggered"):
+        report["kb_metrics"][flag] = any(s.get(flag) for s in samples)
+    for key in ("hit_ids", "auto_hit_ids"):
+        report["kb_metrics"][key] = list(dict.fromkeys(item for s in samples for item in s[key]))
     report["run_dir"] = str(out)
+    report = _json_safe(report)
     (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     return report
 
@@ -1746,6 +2379,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-route-lock", action="store_true", help="Pass full text walkthrough directly as prompt without programmatic route-lock overrides")
     p.add_argument("--no-ledge-guard", action="store_true", help="Disable execution-time ledge_ahead walk interceptor")
     p.add_argument("--stop-on-hp-drop", action="store_true", help="Immediately release_all and stop if fresh HUD detects significant HP drop or low HP")
+    p.add_argument("--optical-verify", action="store_true", help="Enable fail-closed independent optical refraction verification for route stages with before/target references")
     p.add_argument("--hp-drop-threshold", type=float, default=0.08, help="Minimum HP ratio drop to trigger --stop-on-hp-drop (default: 0.08)")
     p.add_argument("--system-prompt-file", type=Path, help="Replace the builtin system prompt with this UTF-8 file")
     p.add_argument("--overlay", action="store_true", help="Show compact BGI-style transparent HUD overlay")
@@ -1774,7 +2408,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             before = capture_window(args.target)
             before.save(out / "before.jpg", quality=92)
-            res = actuator.execute(act)
+            res = actuator.execute(act, out_dir=out, step_prefix="teleport-")
             time.sleep(0.35)
             after = capture_window(args.target)
             after.save(out / "after.jpg", quality=92)
@@ -1804,6 +2438,7 @@ def main(argv: list[str] | None = None) -> int:
         hp_drop_threshold=args.hp_drop_threshold,
         system_prompt=system_prompt,
         system_prompt_source=str(args.system_prompt_file) if args.system_prompt_file else None,
+        optical_verify=args.optical_verify,
         output_dir=args.output_dir,
     )
     print(json.dumps({

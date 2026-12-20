@@ -94,6 +94,150 @@ class ToolDispatchTests(TestCase):
             _validate_macro([{"op": "chunk", "action":
                               "<|action_start|>0 0 0 ; W W ; ; ; ; ;<|action_end|>"}])
 
+    def test_walk_only_checks_every_slice_before_any_input(self):
+        driver = Mock()
+        executor = Executor(driver=driver)
+        executor.walk_keys = frozenset("WA")
+        for key in ("D", "W Space", "D W Space", "Shift", "F", "RB", "J", "LB"):
+            with self.subTest(key=key):
+                call = ToolCall("uga_macro", {"steps": [{"op": "chunk", "action":
+                    f"<|action_start|>-40 15 0 ; W ; W ; W ; W ; W ; {key}<|action_end|>"}]})
+                self.assertFalse(dispatch_tool(executor, call, preview=False).ok)
+        for call in (ToolCall("uga_macro", {"steps": [{"op": "tap", "keys": ["Space"]}]}),
+                     ToolCall("uga_macro", {"steps": [{"op": "chunk", "action":
+                         "<|action_start|>0 0 1 ; W ; ; ; ; ;<|action_end|>"}]}),
+                     ToolCall("uga_interact", {}), ToolCall("uga_walk", {"keys": ["D"], "ms": 60})):
+            self.assertFalse(dispatch_tool(executor, call, preview=False).ok)
+        driver.execute.assert_not_called()
+        driver.press.assert_not_called()
+        walk = ToolCall("uga_macro", {"steps": [{"op": "chunk", "action":
+            "<|action_start|>-25 0 0 ; W A ; W ; ; ; ;<|action_end|>"}]})
+        self.assertTrue(dispatch_tool(executor, walk, preview=True).ok)
+        executor.walk_keys = frozenset()
+        self.assertFalse(dispatch_tool(executor, walk, preview=True).ok)
+        self.assertTrue(dispatch_tool(executor, ToolCall("uga_macro", {"steps": [{"op": "chunk",
+            "action": "<|action_start|>50 20 0 ; ; ; ; ; ;<|action_end|>"}]}), preview=True).ok)
+        self.assertTrue(dispatch_tool(Executor(), ToolCall("uga_macro", {"steps": [{"op": "chunk",
+            "action": "<|action_start|>0 0 0 ; W Space ; ; ; ; ;<|action_end|>"}]}), preview=True).ok)
+
+    def test_max_walk_slices_hard_bounds_directional_slots_before_dispatch(self):
+        executor = Executor(driver=Mock())
+        executor.walk_keys = frozenset("WAD")
+        executor.max_walk_slices = 2
+        allowed = ToolCall("uga_macro", {"steps": [{"op": "chunk", "action":
+            "<|action_start|>0 0 0 ; W A ; ; D ; ; ;<|action_end|>"}]})
+        self.assertTrue(dispatch_tool(executor, allowed, preview=True).ok)
+        rejected = ToolCall("uga_macro", {"steps": [{"op": "chunk", "action":
+            "<|action_start|>0 0 0 ; W ; A ; D ; ; ;<|action_end|>"}]})
+        result = dispatch_tool(executor, rejected, preview=True)
+        self.assertFalse(result.ok)
+        self.assertIn("max_walk_slices (2)", result.error)
+        executor.driver.execute.assert_not_called()
+        for value in (0, 7, True, 1.5):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _validate_macro([{"op": "chunk", "action":
+                    "<|action_start|>0 0 0 ; W ; ; ; ; ;<|action_end|>"}],
+                    walk_keys=frozenset("W"), max_walk_slices=value)
+        with self.assertRaisesRegex(ValueError, "requires non-empty walk_keys"):
+            _validate_macro([{"op": "chunk", "action":
+                "<|action_start|>0 0 0 ; ; ; ; ; ;<|action_end|>"}],
+                walk_keys=frozenset(), max_walk_slices=1)
+
+    def test_locked_diagonal_rejects_single_keys_and_camera_before_any_input(self):
+        executor = Executor(driver=Mock())
+        executor.walk_keys = frozenset('WA')
+        executor.exact_walk = True
+        executor.max_camera_delta = 0
+        executor.max_walk_slices = 2
+        for dx, dy, groups in [(0, 0, 'W A ; W'), (0, 0, 'A ; W A'), (1, 0, 'W A ;'),
+                               (0, -1, ' ;'), (0, 0, 'W A ; W A ; A W')]:
+            action = f'<|action_start|>{dx} {dy} 0 ; {groups}' + ' ;' * (5 - groups.count(';')) + '<|action_end|>'
+            call = ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action': action}]})
+            for preview in (True, False):
+                self.assertFalse(dispatch_tool(executor, call, preview=preview).ok)
+        executor.driver.execute.assert_not_called()
+        good = ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action':
+            '<|action_start|>0 0 0 ; A W ; W A ; ; ; ;<|action_end|>'}]})
+        self.assertTrue(dispatch_tool(executor, good, preview=True).ok)
+        twice = ToolCall('uga_macro', {'steps': good.arguments['steps'] * 2})
+        self.assertFalse(dispatch_tool(executor, twice, preview=False).ok)
+        executor.driver.execute.assert_not_called()
+        idle = ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action':
+            '<|action_start|>0 0 0 ; ; ; ; ; ;<|action_end|>'}]})
+        self.assertTrue(dispatch_tool(executor, idle, preview=True).ok)
+        executor.walk_keys = frozenset('WASD')
+        executor.exact_walk = False
+        for pair in ('A D', 'W S'):
+            call = ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action':
+                f'<|action_start|>0 0 0 ; {pair} ; ; ; ; ;<|action_end|>'}]})
+            self.assertFalse(dispatch_tool(executor, call, preview=True).ok)
+
+    def test_only_pure_lumine_camera_proposals_can_be_scaled_for_walking(self):
+        from uga.agent import _bounded_camera_proposal
+        from uga.abilities import parse_step
+        for dx, dy, wheel, key, expected in [(210, 55, 0, '', (120, 31)),
+                                            (30, -240, 0, '', (15, -120)),
+                                            (165, 20, 0, 'W', None), (220, 0, 0, 'D Space', None),
+                                            (125, 0, 1, '', None), (0, 115, 0, '', None)]:
+            proposal = ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action':
+                f'<|action_start|>{dx} {dy} {wheel} ; ; ; ; ; ; {key}<|action_end|>'}]},
+                source='lumine2_native_movement_action', native_proposal={'mouse': [dx, dy, wheel]})
+            bounded = _bounded_camera_proposal(proposal, 120)
+            self.assertEqual(bounded.native_proposal, {'mouse': [dx, dy, wheel]})
+            if expected is None:
+                self.assertIs(bounded, proposal)
+            else:
+                chunk = parse_step(bounded.arguments['steps'][0]).chunk
+                self.assertEqual(chunk.mouse, (*expected, 0))
+                self.assertFalse(any(chunk.steps))
+                self.assertIn(f'{dx} {dy}', proposal.arguments['steps'][0]['action'])
+
+    def test_opt_in_trim_never_adds_keys_or_hides_a_forbidden_slot(self):
+        from uga.agent import _shorten_native_walk
+        from uga.abilities import parse_step
+        executor = Executor()
+        executor.walk_keys = frozenset('W')
+        executor.exact_walk = True
+        executor.max_walk_slices = 2
+        executor.max_camera_delta = 0
+        def proposal(keys, mouse='0 0 0'):
+            return ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action':
+                '<|action_start|>' + mouse + ' ; ' + ' ; '.join(keys) + '<|action_end|>'}]},
+                source='lumine2_native_movement_action')
+        full = proposal(['W'] * 6)
+        self.assertIs(_shorten_native_walk(full, executor), full)
+        self.assertFalse(dispatch_tool(executor, full, preview=True).ok)
+        executor.trim_walk = True
+        for raw in (proposal([''] * 6), proposal([''] * 6, '-265 95 0'),
+                    proposal(['W'] * 6, '1 0 0'), proposal(['W'] * 6, '0 0 1'),
+                    *(proposal(['W'] * 5 + [key]) for key in ('A', 'Shift', 'W D', ''))):
+            self.assertIs(_shorten_native_walk(raw, executor), raw)
+        for keys in ('W', 'W A'):
+            executor.walk_keys = frozenset(keys.split())
+            shortened = _shorten_native_walk(proposal([keys] * 6), executor)
+            self.assertTrue(dispatch_tool(executor, shortened, preview=True).ok)
+            chunk = parse_step(shortened.arguments['steps'][0]).chunk
+            self.assertEqual(chunk.steps, (tuple(keys.split()),) * 2 + ((),) * 4)
+
+    def test_mcp_camera_delta_limit_accepts_real_lumine2_turn_and_enforces_400px_bound(self):
+        executor = Executor()
+        executor.max_camera_delta = 400
+        allowed = dispatch_tool(executor, ToolCall("uga_macro", {"steps": [{
+            "op": "chunk", "action": "<|action_start|>-185 -320 0 ; W ; W ; W ; W ; W ; W<|action_end|>"}]}),
+            preview=True)
+        self.assertTrue(allowed.ok, allowed.error)
+        pure_camera = dispatch_tool(executor, ToolCall("uga_macro", {"steps": [{
+            "op": "chunk", "action": "<|action_start|>-185 -320 0 ; ; ; ; ; ;<|action_end|>"}]}),
+            preview=True)
+        self.assertTrue(pure_camera.ok, pure_camera.error)
+        for dx, dy in ((401, 0), (0, -401)):
+            with self.subTest(dx=dx, dy=dy):
+                denied = dispatch_tool(executor, ToolCall("uga_macro", {"steps": [{
+                    "op": "chunk", "action":
+                    f"<|action_start|>{dx} {dy} 0 ; ; ; ; ; ;<|action_end|>"}]}), preview=True)
+                self.assertFalse(denied.ok)
+                self.assertIn("delegation limit", denied.error)
+
 
 class AgentLoopTests(TestCase):
     class Adapter:
@@ -183,6 +327,125 @@ class AgentLoopTests(TestCase):
         self.assertEqual(adapter.calls, 1)
         self.assertEqual(report["actions_sent"], 0)
         self.assertEqual(report["actions_uncertain"], 1)
+
+    def test_cold_native_preview_reports_age_without_bypassing_live_guard(self):
+        for execute in (False, True):
+            clock = [10.0]
+            driver = self._driver()
+            executor = Executor(driver=driver, guard=self._live_guard(driver))
+            executor.walk_keys = frozenset('W')
+            executor.max_camera_delta = 0
+            executor.exact_walk = executor.trim_walk = True
+            executor.max_walk_slices = 2
+            adapter = self.Adapter(None)
+            adapter.protocol = 'lumine2_native_movement'
+            def choose(*args, **kwargs):
+                clock[0] += 7.5
+                return ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action':
+                    '<|action_start|>0 0 0 ; W ; W ; W ; W ; W ; W<|action_end|>'}]},
+                    source='lumine2_native_movement_action', native_proposal={'kind': 'walk', 'slots': [['W']] * 6})
+            adapter.choose = Mock(side_effect=choose)
+            with (TemporaryDirectory() as tmp, patch('uga.agent.monotonic', side_effect=lambda: clock[0]),
+                  patch('uga.agent._inspect_hud', return_value={'ui_mode': 'world_gameplay'}),
+                  patch('uga.teleport_tool.assess_path_safety', return_value={
+                      'risk_level': 'safe', 'near_ground': {'front': 'clear', 'left': 'clear', 'right': 'clear'}})):
+                report = run_agent(WindowRef(1, 2), Path(tmp), executor=executor, adapter=adapter,
+                    goal='walk', max_steps=1, seconds=15, capture=lambda _: frame(), execute=execute,
+                    max_observation_age_s=6, settle_s=0)
+            events = [e['event'] for e in report['events']]
+            self.assertIn('native_proposal', events)
+            self.assertEqual(report['actions_sent'], 0)
+            self.assertEqual(adapter.choose.call_count, 1)
+            driver.execute.assert_not_called()
+            if execute:
+                self.assertEqual(report['stop_reason'], 'stale_model_response')
+                self.assertIn('stale_decision_discarded', events)
+                self.assertNotIn('decision', events)
+                self.assertNotIn('walk_shortened', events)
+            else:
+                self.assertEqual(report['stop_reason'], 'step_budget')
+                self.assertIn('stale_preview', events)
+                self.assertIn('walk_shortened', events)
+                self.assertEqual(report['actions_previewed'], 0)
+
+    def test_native_direct_fresh_landmark_turns_keep_path_and_stall_evidence_passive(self):
+        def proposal(dx=0, key=''):
+            return ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action':
+                f'<|action_start|>{dx} 0 0 ; {key} ; ; ; ; ;<|action_end|>'}]},
+                source='lumine2_native_movement_action')
+
+        idle = ToolCall('uga_observe', {}, source='lumine2_native_movement_idle')
+        goal = '靠近长梯脚下的铜灯'
+        adapter = self.Adapter(None)
+        adapter.protocol = 'lumine2_native_movement'
+        adapter.native_direct = adapter.accepts_extended_vision = True
+        driver = self._driver()
+        driver.execute.return_value = {'released': True}
+        marker = dict(hint='向右转到下一段', ncc=.95, reference_index=2, arrival_candidate=True)
+        hud = dict(ui_mode='world_gameplay', minimap_present=True, hp_bar_present=True, hp_ratio=1.)
+        images = [frame(i * 20) for i in range(10)]
+        for actions in ([proposal(key='W')] * 7, [idle, idle] + [proposal(650)] * 5):
+            executor = Executor(driver=driver, guard=self._live_guard(driver))
+            executor.path_anchors = [object()]
+            adapter.choose = Mock(side_effect=actions)
+            capture = Mock(side_effect=images)
+            with (self.subTest(action=actions[0].name), TemporaryDirectory() as tmp,
+                  patch('uga.agent._inspect_hud', side_effect=[hud] + [dict(hud, f_prompt_visible=True, hp_ratio=.1)] * 18),
+                  patch('uga.agent._compare', side_effect=lambda *_: dict(player_translated=False,
+                        minimap_match_shift_px=[0, 0], minimap_match_ncc=.99)),
+                  patch('uga.agent.minimap_displacement', return_value=None),
+                  patch('uga.guide_tracker.extract_minimap_features', return_value={}),
+                  patch('uga.guide_trajectory.match_path_anchor', return_value=marker),
+                  patch('uga.agent.inspect_quest_marker') as quest, patch('uga.knowledge_hub.model_search') as search,
+                  patch('uga.teleport_tool.assess_path_safety') as ground):
+                report = run_agent(WindowRef(1, 2), Path(tmp), executor=executor, adapter=adapter,
+                                   goal=goal, max_steps=7, seconds=15, execute=True, settle_s=0, capture=capture)
+                self.assertEqual(report['stop_reason'], 'step_budget')
+                self.assertEqual(report['model_calls'], 7)
+                self.assertEqual(report['actions_sent'], 7 - actions.count(idle))
+                self.assertEqual([c.args[0] for c in adapter.choose.call_args_list], [goal] * 7)
+                self.assertEqual([c.args[1] for c in adapter.choose.call_args_list], images[:7])
+                self.assertTrue(all(c.kwargs['history'] == [] and 'screen_state' not in c.kwargs
+                                    for c in adapter.choose.call_args_list))
+                quest.assert_not_called()
+                search.assert_not_called()
+                ground.assert_not_called()
+                anchors = [e for e in report['events'] if e['event'] == 'path_anchor']
+                self.assertEqual(len(anchors), 8)
+                self.assertEqual(anchors[-1]['phase'], 'after_action')
+                self.assertTrue(anchors[-1]['arrival_candidate'])
+                receipts = [e for e in report['events'] if e['event'] == 'post_action_observation']
+                self.assertEqual(len(receipts), report['actions_sent'])
+                self.assertFalse(report['objective_verified'])
+
+    def test_native_direct_rechecks_stop_focus_and_parent_deadline_after_inference(self):
+        for stop in ('f8', 'target_inactive', 'time_budget'):
+            clock = [10.0]
+            driver = self._driver()
+            executor = Executor(driver=driver, guard=self._live_guard(driver))
+            adapter = self.Adapter(None)
+            adapter.native_direct = True
+            adapter.protocol = 'lumine2_native_movement'
+            adapter.timeout_s = 15
+            def choose(*args, **kwargs):
+                self.assertEqual(kwargs['timeout_s'], 9)
+                driver.stop_requested.return_value = stop == 'f8'
+                driver.is_target_active.return_value = stop != 'target_inactive'
+                clock[0] += 10 if stop == 'time_budget' else 7.5
+                return ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action':
+                    '<|action_start|>615 0 0 ; W ; W ; W ; W ; W ; W<|action_end|>'}]},
+                    source='lumine2_native_movement_action')
+            adapter.choose = Mock(side_effect=choose)
+            with (self.subTest(stop=stop), TemporaryDirectory() as tmp,
+                  patch('uga.agent.monotonic', side_effect=lambda: clock[0])):
+                report = run_agent(WindowRef(1, 2), Path(tmp), executor=executor, adapter=adapter,
+                                   goal='钟楼', max_steps=2, seconds=30, execute=True, deadline_at=19,
+                                   capture=lambda _: frame(), settle_s=0, max_observation_age_s=None)
+                self.assertEqual(report['stop_reason'], stop)
+                self.assertEqual(report['actions_sent'], 0)
+                adapter.choose.assert_called_once()
+                driver.execute.assert_not_called()
+                driver.release_all.assert_called_once()
 
     def test_none_observation_age_disables_staleness_check(self):
         driver = self._driver()
@@ -322,6 +585,282 @@ class AgentLoopTests(TestCase):
         self.assertEqual([segment.held for segment in plan.segments][0], ("W",))
         self.assertEqual(plan.wheel, 0)
 
+    def test_lumine2_stall_monitor_tracks_one_unturned_wasd_direction(self):
+        from uga.agent import _pure_direction_decision
+        right = ToolCall("uga_macro", {"steps": [{"op": "chunk", "action":
+            "<|action_start|>0 0 0 ; D ; D ; ; ; ;<|action_end|>"}]})
+        mixed = ToolCall("uga_macro", {"steps": [
+            {"op": "chunk", "action":"<|action_start|>0 0 0 ; W ; ; ; ; ;<|action_end|>"},
+            {"op": "chunk", "action":"<|action_start|>0 0 0 ; D ; ; ; ; ;<|action_end|>"},
+        ]})
+        self.assertTrue(_pure_direction_decision(right))
+        self.assertFalse(_pure_direction_decision(mixed))
+
+    def _run_local_batches(self, actions, matches, *, huds=None, danger=False, walk_keys=None,
+                           settled_delta=None):
+        adapter = self.Adapter(None)
+        adapter.protocol = "lumine2_movement"
+        adapter.choose = Mock(side_effect=[ToolCall("uga_macro", {"steps": [{"op": "chunk",
+            "action": f"<|action_start|>{dx} 0 0 ; {key} ; ; ; ; ;<|action_end|>"}]},
+            source='lumine2_movement_action') for key, dx in actions])
+        driver = self._driver()
+        driver.execute.return_value = {"released": True}
+        executor = Executor(driver=driver, guard=self._live_guard(driver))
+        executor.walk_keys = walk_keys
+        executor.max_camera_delta = 120
+        hud = {"ui_mode": "world_gameplay", "hp_bar_present": True, "hp_ratio": 1.0}
+        image = frame()
+        with (TemporaryDirectory() as tmp, patch("uga.agent._compare", side_effect=matches),
+              patch("uga.agent.minimap_displacement", return_value=settled_delta),
+              patch("uga.agent._inspect_hud", side_effect=huds, return_value=hud),
+               patch("uga.teleport_tool.assess_path_safety", return_value={
+                   "risk_level": "danger" if danger else "safe",
+                   "near_ground": {'front': 'clear', 'left': 'clear', 'right': 'clear'}})):
+            report = run_agent(WindowRef(1234, 0x1234), Path(tmp), executor=executor,
+                adapter=adapter, goal="walk to the steps", max_steps=len(actions), seconds=5,
+                capture=lambda _: image, execute=True, settle_s=0)
+        driver.release_all.assert_called_once()
+        return report, adapter.choose.call_args_list
+
+    def test_arrival_handoff_uses_final_post_walk_frame_without_an_extra_call(self):
+        adapter = self.Adapter(None)
+        adapter.protocol = 'lumine2_native_movement'
+        adapter.choose = Mock(return_value=ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action':
+            '<|action_start|>0 0 0 ; W ; ; ; ; ;<|action_end|>'}]}))
+        driver = self._driver()
+        driver.execute.return_value = {'released': True}
+        executor = Executor(driver=driver, guard=self._live_guard(driver))
+        executor.walk_keys = frozenset('W')
+        executor.path_anchors = [object()]
+        end = dict(hint='此处继续冲到下个路段', ncc=.95, reference_index=2, timestamp='16:19', arrival_candidate=True)
+        hud = dict(ui_mode='world_gameplay', minimap_present=True, hp_bar_present=True, hp_ratio=1.)
+        for budget in (2, 5):
+            with (TemporaryDirectory() as tmp, patch('uga.agent._inspect_hud', return_value=hud),
+                  patch('uga.teleport_tool.assess_path_safety', return_value={
+                      'risk_level': 'safe', 'near_ground': {'front': 'clear', 'left': 'clear', 'right': 'clear'}}),
+                  patch('uga.guide_tracker.extract_minimap_features', return_value={}),
+                  patch('uga.guide_trajectory.match_path_anchor', side_effect=[None, end, end]) as match,
+                  patch('uga.knowledge_hub.model_search') as search):
+                adapter.choose.reset_mock()
+                report = run_agent(WindowRef(1, 2), Path(tmp), executor=executor, adapter=adapter,
+                                   goal='长梯脚下停步', max_steps=budget, seconds=5, execute=True, settle_s=0,
+                                   capture=Mock(side_effect=[frame(i) for i in (0, 15, 30, 40)]))
+                search.assert_not_called()
+                self.assertEqual(match.call_count, 3)
+                self.assertEqual(adapter.choose.call_count, 2)
+                self.assertNotIn(end['hint'], adapter.choose.call_args.args[0])
+                self.assertEqual(report['model_calls'], 2)
+                self.assertEqual(report['actions_sent'], 2)
+                self.assertEqual(report['stop_reason'], 'movement_path_handoff')
+                self.assertFalse(report['objective_verified'])
+                evidence = next(e for e in report['events'] if e['event'] == report['stop_reason'])
+                self.assertEqual(evidence['reason'], 'arrival_candidate')
+                self.assertEqual(evidence['frame_file'], 'action-002.jpg')
+
+    def test_stair_glare_limits_walk_and_reports_rejection_before_retry(self):
+        adapter = self.Adapter(None)
+        adapter.protocol = 'lumine2_native_movement'
+        adapter.choose = Mock(side_effect=[ToolCall('uga_macro', {'steps': [{'op': 'chunk', 'action':
+            '<|action_start|>0 0 0' + ' ; W' * n + ' ;' * (6-n) + '<|action_end|>'}]}) for n in (6, 2)])
+        driver = self._driver()
+        driver.execute.return_value = {'released': True}
+        executor = Executor(driver=driver, guard=self._live_guard(driver))
+        executor.walk_keys = frozenset('W')
+        executor.max_walk_slices = 4
+        hud = dict(ui_mode='world_gameplay', hp_bar_present=True, hp_ratio=1.)
+        with (TemporaryDirectory() as tmp, patch('uga.agent._inspect_hud', return_value=hud),
+              Image.open(Path(__file__).parent / 'fixtures/stair_safety/stone_stairs_glowing_player.png') as image):
+            report = run_agent(WindowRef(1, 2), Path(tmp), executor=executor, adapter=adapter,
+                               goal='沿台阶短步走', max_steps=2, seconds=5, execute=True, settle_s=0,
+                               capture=lambda _: image)
+        self.assertEqual((report['actions_sent'], report['tool_errors']), (1, 1))
+        self.assertIn('收紧到2片', adapter.choose.call_args_list[0].args[0])
+        self.assertIn('max_walk_slices (2)', adapter.choose.call_args_list[1].args[0])
+        self.assertEqual(executor.max_walk_slices, 4)
+        driver.release_all.assert_called_once()
+
+    def test_walk_with_failed_post_capture_has_no_settled_evidence(self):
+        driver = self._driver()
+        driver.execute.return_value = {"released": True}
+        adapter = self.Adapter(ToolCall("uga_macro", {"steps": [{"op": "chunk", "action":
+            "<|action_start|>0 0 0 ; W ; ; ; ; ;<|action_end|>"}]}))
+        adapter.protocol = "lumine2_movement"
+        capture = Mock(side_effect=[frame(), RuntimeError("capture failed")])
+        with TemporaryDirectory() as tmp:
+            report = run_agent(WindowRef(1234, 0x1234), Path(tmp), executor=Executor(driver=driver),
+                adapter=adapter, goal="bridge", max_steps=1, capture=capture, execute=True, settle_s=0)
+        self.assertEqual(report["stop_reason"], "post_action_capture_error")
+        self.assertEqual(capture.call_count, 2)
+        self.assertFalse(any(e["event"] == "settled_observation" for e in report["events"]))
+
+    def test_lumine2_retries_bad_input_locally_then_reports_unresolved_rejections(self):
+        report, calls = self._run_local_batches([("D W Space", -40), ("W", 0)], [{}],
+                                                walk_keys=frozenset("WA"))
+        self.assertEqual(report["actions_sent"], 0)
+        self.assertEqual(report["tool_errors"], 0)
+        self.assertEqual(report["stop_reason"], "movement_safety_handoff")
+        self.assertEqual(len(calls), 1)
+        rejected, = [e for e in report["events"] if e["event"] == "movement_proposal_rejected"]
+        self.assertEqual(rejected["rejected"], ["D"])
+
+        report, calls = self._run_local_batches([("W Space", 0), ("W", 0)], [{}, {}],
+                                                walk_keys=frozenset("W"))
+        self.assertEqual(report["actions_sent"], 1)
+        self.assertEqual(report["tool_errors"], 1)
+        self.assertIn("Space", calls[1].args[0])
+        self.assertEqual(report["stop_reason"], "step_budget")
+        for attempts in (1, 2, 4):
+            with self.subTest(attempts=attempts):
+                report, calls = self._run_local_batches([("", -225)] * attempts, [])
+                self.assertEqual(report["stop_reason"], "movement_rejected_handoff")
+                self.assertEqual(report["actions_sent"], 0)
+                self.assertEqual(report["tool_errors"], min(attempts, 2))
+                self.assertTrue(report["handoff"])
+                if attempts > 1:
+                    self.assertIn("120", calls[1].args[0])
+                    self.assertNotIn("valid step examples", calls[1].args[0])
+
+    def test_late_minimap_update_is_verified_only_for_executed_movement(self):
+        evidence = {"mode": "settled_minimap_match", "shift_px": [2, 0], "ncc": 0.96}
+        for key, dx, expect in (("W D Space", -40, True), ("", 20, False), ("W", 180, False)):
+            with self.subTest(key=key, dx=dx):
+                report, _ = self._run_local_batches([(key, dx), ("", -225), ("", -165)],
+                    [{"camera_whip": True, "player_translated": False}], settled_delta=evidence)
+                settled = [e for e in report["events"] if e["event"] == "settled_observation"]
+                self.assertEqual(bool(settled), expect)
+                if expect:
+                    self.assertEqual(settled[0]["translation_evidence"], evidence)
+                    self.assertEqual(report["stop_reason"], "movement_rejected_handoff")
+
+    def test_direction_change_interrupts_accumulation_and_feedback_clears_after_translation(self):
+        shift = {"minimap_match_shift_px": [1, 0], "minimap_match_ncc": 0.86, "player_translated": False}
+        report, calls = self._run_local_batches([("W", 0), ("D", 0), ("D", 0), ("D", 0)],
+                                               [dict(shift) for _ in range(4)])
+        events = [e for e in report["events"] if e["event"] == "post_action_observation"]
+        self.assertEqual([e["step"] for e in events if e["player_translated"]], [3])
+        self.assertEqual(events[2]["translation_evidence"]["direction"], "D")
+        self.assertEqual(calls[3].args[0], calls[0].args[0])
+        self.assertEqual(calls[3].args[0].splitlines()[0], 'walk to the steps')
+
+    def test_mixed_short_steps_check_window_before_stall_and_reset_after_progress(self):
+        actions = [('W A', 0), ('W', 20)] * 6
+        delta = dict(minimap_match_shift_px=[0, 0], minimap_match_ncc=.88, player_translated=False)
+        evidence = {'mode': 'settled_minimap_match', 'shift_px': [1, -2], 'ncc': .91}
+        report, _ = self._run_local_batches(actions, [dict(delta) for _ in actions], settled_delta=evidence)
+        self.assertEqual(report['stop_reason'], 'step_budget')
+        windows = [e for e in report['events'] if e['event'] == 'post_action_observation' and e['player_translated']]
+        self.assertEqual([e['step'] for e in windows], [4, 8, 12])
+        self.assertTrue(all(e['unverified_walks'] == 0 for e in windows))
+        for weak in [None, dict(evidence, ncc=.53)]:
+            report, _ = self._run_local_batches(actions, [dict(delta) for _ in actions], settled_delta=weak)
+            self.assertEqual(report['stop_reason'], 'movement_stall_handoff')
+            self.assertEqual(report['actions_sent'], 6)
+
+    def test_camera_only_leg_scales_look_but_refuses_walking(self):
+        report, _ = self._run_local_batches([('', -180), ('W', -180)], [{}], walk_keys=frozenset())
+        scaled = [e for e in report['events'] if e['event'] == 'camera_rescaled']
+        self.assertEqual(len(scaled), 1)
+        self.assertIn('-120 0 0', scaled[0]['bounded']['steps'][0]['action'])
+        self.assertEqual(report['actions_sent'], 1)
+        self.assertEqual(report['tool_errors'], 1)
+        self.assertEqual(report['stop_reason'], 'movement_rejected_handoff')
+        self.assertTrue(any('keys outside walk_keys: W' in e.get('error', '') for e in report['events']))
+
+    def test_explicit_camera_search_can_use_whole_batch_budget(self):
+        marker = {'visible': True, 'direction_only': True, 'arrow_dx_dy': [-22, -10]}
+        with patch('uga.agent.inspect_quest_marker', return_value=marker):
+            report, calls = self._run_local_batches([('', -50)] * 6, [{} for _ in range(6)], walk_keys=frozenset())
+        self.assertEqual(report['stop_reason'], 'step_budget')
+        self.assertEqual(report['actions_sent'], 6)
+        self.assertTrue(all('不移动' in call.args[0] for call in calls))
+
+    def test_camera_motion_never_claims_walking_and_stops_after_repeated_turns(self):
+        report, _ = self._run_local_batches([("", 50), ("", -50)] * 3, [
+            {"player_translated": True, "minimap_shift_px": [3, 0]} for _ in range(6)])
+        self.assertEqual(report["stop_reason"], "movement_camera_handoff")
+        self.assertLess(report["actions_sent"], 6)
+        self.assertFalse(any(e.get("player_translated") for e in report["events"]))
+
+    def test_danger_blocks_walk_and_new_health_or_interaction_stops_next_action(self):
+        actions = [("W", 0)] * 3
+        report, _ = self._run_local_batches(actions, [], danger=True)
+        self.assertEqual(report["actions_sent"], 0)
+        self.assertEqual(report["stop_reason"], "movement_safety_handoff")
+        hud = {"ui_mode": "world_gameplay", "hp_bar_present": True, "hp_ratio": 1.0}
+        for change, expected in (({"hp_ratio": 0.78}, "movement_safety_handoff"),
+                                 ({"f_prompt_visible": True}, "movement_landmark_handoff"),
+                                 ({"ui_mode": "menu_or_overlay"}, "movement_safety_handoff")):
+            with self.subTest(change=change):
+                report, calls = self._run_local_batches(actions, [{}], huds=[hud, {**hud, **change}, {**hud, **change}])
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(report["actions_sent"], 1)
+                self.assertEqual(report["stop_reason"], expected)
+                self.assertFalse(report["objective_verified"])
+
+    def test_lumine2_forward_stall_gets_local_route_feedback_then_handoffs(self):
+        action = ToolCall("uga_macro", {"steps": [{"op": "chunk", "action":
+            "<|action_start|>0 0 0 ; W ; W ; W ; W ; W ; W<|action_end|>"}]})
+
+        class LumineAdapter:
+            model = "synthetic-lumine2"
+            protocol = "lumine2_movement"
+            timeout_s = 5.0
+            endpoint = AgentLoopTests.Adapter.endpoint
+            def __init__(self): self.goals = []
+            def choose(self, goal, image, *, history, timeout_s):
+                self.goals.append(goal)
+                return action
+
+        driver = self._driver()
+        driver.execute.return_value = {"released": True}
+        executor = Executor(driver=driver, guard=self._live_guard(driver))
+        adapter = LumineAdapter()
+        delta = {"visual_delta": "similar", "minimap_shift_px": [0.0, 0.0],
+                 "player_translated": False, "camera_whip": False,
+                 "minimap_match_shift_px": [0.0, 0.0], "minimap_match_ncc": 0.9}
+        with TemporaryDirectory() as tmp, patch("uga.agent._compare", return_value=delta):
+            report = run_agent(WindowRef(1234, 0x1234), Path(tmp), executor=executor,
+                adapter=adapter, goal="Reach the bridge entrance safely", max_steps=6,
+                seconds=5, capture=lambda _target: frame(), execute=True, settle_s=0)
+        self.assertEqual(report["stop_reason"], "movement_stall_handoff")
+        self.assertTrue(report["handoff"])
+        self.assertEqual(report["actions_sent"], 4)
+        self.assertIn("不要原样重复", adapter.goals[2])
+        self.assertIn("不要原样重复", adapter.goals[3])
+        self.assertFalse(report["objective_verified"])
+        driver.release_all.assert_called_once()
+
+    def test_lumine2_small_minimap_steps_do_not_trigger_stall_handoff(self):
+        action = ToolCall("uga_macro", {"steps": [{"op": "chunk", "action":
+            "<|action_start|>0 0 0 ; W ; W ; W ; W ; W ; W<|action_end|>"}]})
+
+        class LumineAdapter:
+            model = "synthetic-lumine2"
+            protocol = "lumine2_movement"
+            timeout_s = 5.0
+            endpoint = AgentLoopTests.Adapter.endpoint
+            def choose(self, goal, image, *, history, timeout_s):
+                return action
+
+        driver = self._driver()
+        driver.execute.return_value = {"released": True}
+        executor = Executor(driver=driver, guard=self._live_guard(driver))
+        matches = [
+            {"visual_delta": "changed", "minimap_shift_px": [0.0, 0.0],
+             "player_translated": False, "camera_whip": False,
+             "minimap_match_shift_px": [1.0, 0.0], "minimap_match_ncc": 0.9}
+            for _ in range(4)
+        ]
+        with TemporaryDirectory() as tmp, patch("uga.agent._compare", side_effect=matches):
+            report = run_agent(WindowRef(1234, 0x1234), Path(tmp), executor=executor,
+                adapter=LumineAdapter(), goal="Reach the bridge entrance safely", max_steps=4,
+                seconds=5, capture=lambda _target: frame(), execute=True, settle_s=0)
+        self.assertEqual(report["stop_reason"], "step_budget")
+        self.assertFalse(report.get("handoff", False))
+        translated = [event for event in report["events"]
+                      if event["event"] == "post_action_observation" and event["player_translated"]]
+        self.assertEqual(len(translated), 2)
+
     def test_lumine2_idle_handoff_returns_to_primary_decision_loop(self):
         driver = self._driver()
         executor = Executor(driver=driver)
@@ -350,6 +889,87 @@ class AgentLoopTests(TestCase):
         executor.delegate_lumine2.assert_called_once()
         self.assertEqual(report["stop_reason"], "step_budget")
         self.assertFalse(report["objective_verified"])
+
+    def test_rejection_returns_control_only_after_verified_release_and_fresh_capture(self):
+        for released, uncertain, expected in [(True, 0, 'model_requested_stop_unverified'),
+                                              (False, 0, 'delegation_error'), (True, 1, 'delegation_error')]:
+            executor = Executor(driver=self._driver())
+            executor.delegate_lumine2 = Mock(return_value=ToolResult(False, 'lumine2_move', {
+                'handoff': True, 'stop_reason': 'movement_rejected_handoff', 'inputs_released': released,
+                'actions_sent': 1, 'actions_uncertain': uncertain}, 'movement_action_rejected'))
+            calls = [ToolCall('uga_lumine2_move', {'objective': 'bridge', 'max_batches': 2}),
+                     ToolCall('uga_done', {'reason': 'review'})]
+            adapter = self.Adapter(None)
+            adapter.choose = Mock(side_effect=calls)
+            capture = Mock(side_effect=[frame(), frame(10)])
+            with TemporaryDirectory() as tmp:
+                report = run_agent(WindowRef(1234, 0x1234), Path(tmp), executor=executor,
+                    adapter=adapter, goal='bridge', max_steps=2, seconds=5, capture=capture,
+                    execute=True, settle_s=0)
+            self.assertEqual(report['stop_reason'], expected)
+            self.assertEqual(report['actions_sent'], 1)
+            self.assertEqual(capture.call_count, 2 if released and not uncertain else 1)
+            self.assertEqual(report['tool_errors'], 1)
+
+    def test_local_idle_reuses_this_frame_hud_and_keeps_custom_observers(self):
+        for custom in (False, True):
+            adapter = self.Adapter(ToolCall('uga_observe', {}, source='lumine2_movement_idle'))
+            adapter.protocol = 'lumine2_movement'
+            labels = Mock(return_value=[]) if custom else None
+            executor = Executor(driver=self._driver(), labels=labels)
+            capture = Mock(side_effect=[frame(0), frame(20)])
+            with TemporaryDirectory() as tmp, patch('uga.observation.inspect_spatial', return_value={}) as spatial:
+                report = run_agent(WindowRef(1234, 0x1234), Path(tmp), executor=executor,
+                    adapter=adapter, goal='bridge', max_steps=3, seconds=5, capture=capture,
+                    execute=True, max_movement_idle_actions=2, settle_s=0)
+            self.assertEqual(report['stop_reason'], 'movement_idle_handoff')
+            self.assertEqual(capture.call_count, 2)
+            if custom:
+                self.assertTrue(labels.called)
+            else:
+                spatial.assert_not_called()
+
+    def test_marker_updates_from_first_batch_alongside_guide_then_disappears(self):
+        adapter = self.Adapter(None)
+        adapter.protocol = 'lumine2_movement'
+        adapter.choose = Mock(return_value=ToolCall('uga_observe', {}, source='lumine2_movement_idle'))
+        executor = Executor(driver=self._driver())
+        executor.walk_keys = frozenset('WAD')
+        executor.path_anchors = [object()]
+        marker = {'visible': True, 'kind': 'world', 'direction_only': False, 'screen_bearing': 'front_right'}
+        with (TemporaryDirectory() as tmp, patch('uga.agent.inspect_quest_marker', side_effect=[marker, None]),
+              patch('uga.agent._inspect_hud', return_value={'ui_mode': 'world_gameplay', 'minimap_present': True}),
+              patch('uga.guide_tracker.extract_minimap_features', return_value={}),
+              patch('uga.guide_trajectory.match_path_anchor', return_value={'hint': '石桥通往小门', 'video_marker': marker})):
+            report = run_agent(WindowRef(1234, 0x1234), Path(tmp), executor=executor, adapter=adapter,
+                               goal='walk', max_steps=2, seconds=5, capture=Mock(side_effect=[frame(), frame(20)]),
+                               execute=True, settle_s=0, max_movement_idle_actions=2)
+        first, second = (c.args[0] for c in adapter.choose.call_args_list)
+        self.assertIn('任务徽标偏右', first)
+        self.assertIn('石桥通往小门', first)
+        self.assertIn('攻略画面也显示任务徽标偏右', first)
+        self.assertNotIn('偏右', second)
+        self.assertIn('未定位', second)
+        readings = [e for e in report['events'] if e['event'] == 'quest_marker']
+        self.assertEqual([(e['step'], e['marker']) for e in readings], [(1, marker), (2, None)])
+        executor.driver.execute.assert_not_called()
+
+    def test_idle_walker_uses_offscreen_arrow_only_to_look(self):
+        adapter = self.Adapter(None)
+        adapter.protocol = 'lumine2_movement'
+        adapter.choose = Mock(return_value=ToolCall('uga_observe', {}, source='lumine2_movement_idle'))
+        executor = Executor(driver=self._driver())
+        executor.walk_keys = frozenset('W')
+        marker = {'visible': True, 'kind': 'world', 'direction_only': True, 'screen_bearing': 'front_left',
+                  'arrow_dx_dy': [-23, -10]}
+        with (TemporaryDirectory() as tmp, patch('uga.agent.inspect_quest_marker', return_value=marker),
+              patch('uga.agent._inspect_hud', return_value={'ui_mode': 'world_gameplay'})):
+            run_agent(WindowRef(1234, 0x1234), Path(tmp), executor=executor, adapter=adapter,
+                      goal='walk', max_steps=2, seconds=5, capture=lambda _: frame(), execute=True,
+                      settle_s=0, max_movement_idle_actions=2)
+        self.assertIn('任务箭头偏左', adapter.choose.call_args.args[0])
+        self.assertIn('原地转镜', adapter.choose.call_args.args[0])
+        executor.driver.execute.assert_not_called()
 
     def test_lumine_idle_waits_for_fresh_frames_and_stops_at_configured_limit(self):
         driver = self._driver()
@@ -552,14 +1172,17 @@ class VisualNavigationTests(TestCase):
         return ToolCall("uga_lumine2_move", {"objective": "approach gate", "max_batches": 1})
 
     def run_calls(self, decisions, *, execute=True, two_stage=True, deltas=None, hud=None,
-                  spatial=None):
+                  spatial=None, delegation_data=None):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.run_dir = Path(tmp.name)
         self.driver = AgentLoopTests._driver()
         self.executor = Executor(driver=self.driver)
-        self.executor.delegate_lumine2 = Mock(return_value=ToolResult(True, "lumine2_move", {
-            "actions_sent": 0, "net_walk_batches": 0}))
+        delegate_result = {"actions_sent": 0, "net_walk_batches": 0}
+        if delegation_data:
+            delegate_result.update(delegation_data)
+        self.executor.delegate_lumine2 = Mock(return_value=ToolResult(
+            True, "lumine2_move", delegate_result))
         self.adapter = self.Adapter(decisions)
         self.capture = Mock(return_value=frame())
         stationary = {"player_translated": False, "minimap_shift_px": [0.0, 0.0],
@@ -573,6 +1196,15 @@ class VisualNavigationTests(TestCase):
                 adapter=self.adapter, goal="approach gate", max_steps=len(decisions), seconds=30,
                 capture=self.capture, execute=execute, settle_s=0, max_observation_age_s=None,
                 two_stage_navigation=two_stage)
+
+    def test_readonly_knowledge_reaches_director_history_without_input(self):
+        report = self.run_calls([ToolCall('uga_kb_search', {'query': '黄灯小门',
+            'route_hint': 'river-blueprint-stairs', 'limit': 1}), ToolCall('uga_done', {})], two_stage=False)
+        result = self.adapter.contexts[1]['history'][-1]['result']
+        self.assertEqual(result['hit_ids'], ['follow:inexhaustible-rivers:river-blueprint-stairs'])
+        self.assertIn('第一段长梯脚下', result['context'])
+        self.assertEqual(report['actions_sent'], 0)
+        self.assertFalse(any(e['event'] == 'post_action_observation' for e in report['events']))
 
     def test_zoom_is_forwarded_without_input_or_post_action_capture(self):
         report = self.run_calls([ToolCall("uga_zoom", {"at": [0.5, 0.5], "label": "gate"}),
@@ -647,8 +1279,81 @@ class VisualNavigationTests(TestCase):
         rejected = [e for e in report["events"] if e["event"] == "delegation_precheck_rejected"]
         self.assertEqual(len(rejected), 1)
         self.assertIn("precheck_stalled_retry", rejected[0]["reason"])
+        self.assertNotIn("uga_walk", rejected[0]["reason"])
         self.assertEqual(self.executor.delegate_lumine2.call_count, 1)
         self.assertEqual(report["tool_errors"], 0)
+
+    def test_multiple_walk_batches_without_translation_do_not_count_or_unlock_retry(self):
+        still = {"player_translated": False, "minimap_shift_px": [0.0, 0.0],
+                 "visual_delta": "changed"}
+        report = self.run_calls(
+            [self.survey(10.0), self.move(), self.survey(10.0), self.move()],
+            deltas=[still], delegation_data={"actions_sent": 3, "net_walk_batches": 3})
+        rejected = [e for e in report["events"] if e["event"] == "delegation_precheck_rejected"]
+        self.assertEqual(len(rejected), 1)
+        self.assertIn("precheck_stalled_retry", rejected[0]["reason"])
+        self.assertNotIn("uga_walk", rejected[0]["reason"])
+        self.assertEqual(self.executor.delegate_lumine2.call_count, 1)
+        self.assertEqual(self.adapter.contexts[2]["screen_state"]["translated_steps"], 0)
+
+    def test_only_player_translation_evidence_increments_delegated_steps(self):
+        translated = {"player_translated": True, "minimap_shift_px": [3.0, 4.0],
+                      "visual_delta": "changed"}
+        self.run_calls([self.survey(10.0), self.move(), self.survey(10.0)],
+                       deltas=[translated],
+                       delegation_data={"actions_sent": 2, "net_walk_batches": 2})
+        self.assertEqual(self.adapter.contexts[2]["screen_state"]["translated_steps"], 1)
+        self.assertEqual(self.adapter.contexts[2]["screen_state"]["spatial_memory"]["pos_px"],
+                         [-3.0, -4.0])
+
+    def test_changed_frame_without_player_translation_does_not_count_as_walk(self):
+        changed_without_translation = {"player_translated": False,
+                                       "minimap_shift_px": [0.0, 0.0],
+                                       "visual_delta": "changed"}
+        walk = ToolCall("uga_walk", {"keys": ["W"], "ms": 60})
+        self.run_calls([walk, walk], two_stage=False,
+                       deltas=[changed_without_translation, changed_without_translation],
+                       hud={"ui_mode": "unknown", "f_prompt_visible": False})
+        self.assertEqual(self.adapter.contexts[1]["screen_state"]["translated_steps"], 0)
+
+    def test_child_visual_translation_counts_once_without_parent_net_displacement(self):
+        for parent_translated in (False, True):
+            with self.subTest(parent_translated=parent_translated):
+                delta = {"player_translated": parent_translated, "visual_delta": "changed",
+                         "minimap_shift_px": [3.0, 4.0] if parent_translated else [0.0, 0.0]}
+                report = self.run_calls(
+                    [self.survey(), self.move(), self.survey(), self.move()],
+                    deltas=[delta, delta], delegation_data={
+                        "actions_sent": 3, "net_walk_batches": 3, "player_translated": True})
+                state = self.adapter.contexts[2]["screen_state"]
+                self.assertEqual(state["translated_steps"], 1)
+                self.assertEqual(state["spatial_memory"]["pos_px"],
+                                 [-3.0, -4.0] if parent_translated else [0.0, 0.0])
+                self.assertEqual(self.executor.delegate_lumine2.call_count, 2)
+                self.assertFalse(any(event["event"] == "delegation_precheck_rejected"
+                                     for event in report["events"]))
+
+    def test_camera_only_and_preview_actions_do_not_count_as_translation(self):
+        camera_delta = {"player_translated": False, "minimap_shift_px": [0.0, 0.0],
+                        "visual_delta": "changed", "camera_whip": True}
+        cases = (
+            ("delegated_camera", self.move(), True),
+            ("direct_camera", ToolCall("uga_look", {"dx": 120}), True),
+            ("preview_delegation", self.move(), False),
+            ("preview_walk", ToolCall("uga_walk", {"keys": ["W"], "ms": 60}), False),
+        )
+        for label, action, execute in cases:
+            with self.subTest(label=label):
+                report = self.run_calls(
+                    [action, ToolCall("uga_done", {})], execute=execute, two_stage=False,
+                    deltas=[camera_delta], delegation_data={
+                        "actions_sent": 2, "net_walk_batches": 0, "player_translated": False})
+                self.assertEqual(self.adapter.contexts[1]["screen_state"]["translated_steps"], 0)
+                if not execute:
+                    self.assertEqual(report["actions_sent"], 0)
+                    self.executor.delegate_lumine2.assert_not_called()
+                    self.driver.execute.assert_not_called()
+                    self.driver.press.assert_not_called()
 
     def test_spatial_memory_tracks_measured_minimap_translation_and_origin(self):
         shifts = [{"player_translated": True, "minimap_shift_px": [3.0, 4.0],

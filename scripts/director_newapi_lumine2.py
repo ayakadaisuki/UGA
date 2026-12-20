@@ -34,12 +34,13 @@ from uga.model_adapter import LUMINE2_WIRE_PROTOCOLS, OpenAICompatibleAdapter, p
 from uga.model_routing import PrimaryFallbackAdapter
 from uga.movement import InputRefused, MoveStatus
 from uga.native import NativeInput
-from uga.session import new_run, read_frame
+from uga.session import MinimapTranslationTracker, new_run, read_frame
 from uga.windows import WindowRef, WindowsDesktop
 
 OUTPUT_ROOT = ROOT / "artifacts/director-20261209/dev-unrestricted"
 SESSION_LEASE_PATH = ROOT / "artifacts/director-runtime/api-session.lock"
-PROTOCOLS = ("tools", "gamescaling", "gamescaling_movement", "lumine2", "lumine2_movement")
+PROTOCOLS = ("tools", "gamescaling", "gamescaling_movement", "lumine2", "lumine2_movement",
+             "lumine2_native_movement")
 
 
 class SessionError(RuntimeError):
@@ -97,11 +98,11 @@ def _guard_for(driver):
     return guard
 
 
-def _adapter(route, *, tools=None, system_suffix=""):
+def _adapter(route, *, tools=None, system_suffix="", native_direct=False):
     return OpenAICompatibleAdapter(route.base_url, route.model, api_key=route.api_key,
                                    protocol=route.protocol, timeout_s=route.timeout_s,
                                    tools=tools if route.protocol == "tools" else None,
-                                   system_suffix=system_suffix)
+                                   system_suffix=system_suffix, native_direct=native_direct)
 
 
 def _monitor(stream):
@@ -112,32 +113,57 @@ def _monitor(stream):
 
 
 def _count_walk_batches(events):
-    """Count macro decision events that contain at least one walking step."""
-    movement_keys = {"W", "A", "S", "D"}
-    batches = 0
+    """Count proposed macro walking batches, not executed input or displacement."""
+    return sum(1 for event in events if isinstance(event, dict) and event.get("event") == "decision"
+               and event.get("tool") == "uga_macro" and _has_movement_macro(event))
+
+
+def _pure_forward_macro(event):
+    from uga.agent import _pure_direction_decision
+    from uga.model_adapter import ToolCall
+
+    return (isinstance(event, dict) and event.get("tool") == "uga_macro"
+            and isinstance(event.get("arguments"), dict)
+            and _pure_direction_decision(ToolCall("uga_macro", event["arguments"])) == "W")
+
+
+def _has_movement_macro(event):
+    from uga.agent import _has_directional_input
+    from uga.model_adapter import ToolCall
+
+    return (isinstance(event, dict) and event.get("tool") in {"uga_macro", "uga_walk"}
+            and _has_directional_input(ToolCall(event["tool"], event.get("arguments", {}))))
+
+
+def _accumulated_forward_translation(events, executed_steps):
+    decisions = {event.get("step"): event for event in events
+                 if isinstance(event, dict) and event.get("event") == "decision"}
+    tracker = MinimapTranslationTracker()
+    last_step = None
     for event in events:
-        if not isinstance(event, dict) or event.get("event") != "decision" or event.get("tool") != "uga_macro":
+        if not isinstance(event, dict):
             continue
-        arguments = event.get("arguments")
-        steps = arguments.get("steps") if isinstance(arguments, dict) else None
-        if not isinstance(steps, list):
+        kind = event.get("event")
+        if kind == "post_action_capture_failed":
+            tracker.clear()
+            last_step = None
             continue
-        for step in steps:
-            if not isinstance(step, dict):
-                continue
-            op = step.get("op")
-            keys = step.get("keys")
-            if op in ("tap", "hold") and isinstance(keys, list) and any(key in movement_keys for key in keys):
-                batches += 1
-                break
-            action = step.get("action")
-            if op == "chunk" and isinstance(action, str) and any(
-                    token in movement_keys
-                    for group in action.replace("<|action_start|>", " ").replace("<|action_end|>", " ").split(";")
-                    for token in group.split()):
-                batches += 1
-                break
-    return batches
+        if kind != "post_action_observation":
+            continue
+        step = event.get("step")
+        decision = decisions.get(step)
+        if (type(step) is not int or step < 1 or step not in executed_steps
+                or not _pure_forward_macro(decision) or (last_step is not None and step <= last_step)):
+            tracker.clear()
+            last_step = None
+            continue
+        if last_step is not None and step != last_step + 1:
+            tracker.clear()
+        last_step = step
+        evidence = tracker.observe(event)
+        if evidence is not None:
+            return evidence
+    return None
 
 
 def _reset_lumine2_contexts(routes, run_dir):
@@ -177,13 +203,43 @@ def _reset_lumine2_contexts(routes, run_dir):
 
 class Lumine2Delegate:
     def __init__(self, *, target, driver, route, run_dir, action_lease, guard,
-                 max_observation_age_s=None, max_movement_idle_actions=2):
+                 max_observation_age_s=None, max_movement_idle_actions=2, system_suffix="",
+                 native_task: str = ""):
         self.target, self.driver, self.route = target, driver, route
         self.run_dir, self.action_lease, self.guard = run_dir, action_lease, guard
         self.max_observation_age_s = max_observation_age_s
+        self.system_suffix = system_suffix
+        self.native_task = native_task
         self.max_movement_idle_actions = max_movement_idle_actions
 
-    def __call__(self, objective: str, max_batches: int, deadline_at=None) -> ToolResult:
+    @contextmanager
+    def _timing(self):
+        previous = getattr(self.driver, 'native_lumine_timing', None)
+        if previous is not None:
+            self.driver.native_lumine_timing = self.route.protocol == 'lumine2_native_movement'
+        try:
+            yield
+        finally:
+            if previous is not None:
+                self.driver.native_lumine_timing = previous
+
+    def __call__(self, objective: str, max_batches: int, deadline_at=None,
+                 execute: bool = True, walk_keys: list[str] | None = None, path_anchors=None,
+                 route_hint: str = '', max_walk_slices: int | None = None, *,
+                 exact_walk: bool = False, max_camera_delta: int = 400, trim_walk: bool = False,
+                 native_direct: bool = False) -> ToolResult:
+        if type(native_direct) is not bool:
+            raise ValueError('native_direct must be a boolean')
+        if native_direct and (self.route.protocol != 'lumine2_native_movement' or walk_keys is not None
+                              or exact_walk or trim_walk or max_walk_slices is not None or max_camera_delta != 400):
+            raise ValueError('native_direct requires the native protocol, walk_keys=None and no motion limits')
+        if type(max_camera_delta) is not int or not 0 <= max_camera_delta <= 400:
+            raise ValueError('invalid delegated camera limit')
+        if type(trim_walk) is not bool or (trim_walk and (
+                self.route.protocol != 'lumine2_native_movement' or exact_walk is not True
+                or not walk_keys or not set(walk_keys) <= set('WASD') or max_camera_delta != 0
+                or type(max_walk_slices) is not int or not 1 <= max_walk_slices <= 6)):
+            raise ValueError('trim_walk requires an exact native walk, locked camera and a slot limit')
         if self.driver.held:
             raise SessionError("input state was not clear before movement delegation")
         seconds = max(1, max_batches * self.route.timeout_s)
@@ -191,45 +247,210 @@ class Lumine2Delegate:
             seconds = min(seconds, deadline_at - time.monotonic())
         if seconds < 1:
             return ToolResult(False, "lumine2_move", {"stop_reason": "time_budget",
-                              "inputs_released": True}, "parent_time_budget_exhausted")
+                              "native_direct": native_direct, "inputs_released": True}, "parent_time_budget_exhausted")
         subrun = new_run(self.run_dir / "lumine2-delegations", "movement")
         executor = Executor(driver=self.driver, capture=lambda: None, guard=self.guard)
         executor.action_lease = self.action_lease
-        with (subrun / "monitor.jsonl").open("x", encoding="utf-8") as stream:
-            report = run_agent(self.target, subrun, executor=executor, adapter=_adapter(self.route),
-                goal=objective, max_steps=max_batches, seconds=seconds, execute=True,
-                capture=read_frame, max_observation_age_s=self.max_observation_age_s,
+        # Direct batches already passed the native host's executable bounds.
+        executor.max_camera_delta = None if native_direct else max_camera_delta
+        executor.exact_walk = exact_walk
+        executor.trim_walk = trim_walk
+        executor.walk_keys = frozenset(walk_keys) if walk_keys is not None else None
+        executor.max_walk_slices = max_walk_slices
+        executor.path_anchors = path_anchors
+        executor.knowledge_stage = route_hint
+        # Keep the SASH prefix stable across landmark changes. Direct mode
+        # receives only the session task and the current landmark turn.
+        with self._timing(), (subrun / "monitor.jsonl").open("x", encoding="utf-8") as stream:
+            report = run_agent(self.target, subrun, executor=executor,
+                adapter=_adapter(self.route, system_suffix=self.native_task if native_direct else self.system_suffix,
+                                 native_direct=native_direct),
+                goal=objective, max_steps=max_batches, seconds=seconds, execute=execute,
+                capture=read_frame, max_observation_age_s=None if native_direct else self.max_observation_age_s,
                 max_movement_idle_actions=self.max_movement_idle_actions,
                 deadline_at=deadline_at, on_event=_monitor(stream))
         released = not self.driver.held and not report.get("release_error")
-        events = report.get("events")
-        if isinstance(events, list):
-            net_walk_batches = _count_walk_batches(events)
-            delegation_translated = any(
-                isinstance(event, dict) and event.get("event") == "post_action_observation"
-                and event.get("player_translated") is True for event in events)
+        from uga.abilities import parse_step
+        from uga.agent import _normalize_macro_steps
+
+        raw_events = report.get("events")
+        events = raw_events if isinstance(raw_events, list) else []
+        decision_events = [event for event in events if isinstance(event, dict) and
+                           event.get("event") == "decision"]
+        executed_steps = {
+            event["step"] for event in events
+            if execute and isinstance(event, dict) and event.get("step") is not None
+            and event.get("event") in {"post_action_observation", "post_action_capture_failed"}
+        }
+        executed_decisions = [event for event in decision_events
+                              if event.get("step") in executed_steps]
+        net_walk_batches = _count_walk_batches(events)
+        walk_batches_sent = _count_walk_batches(executed_decisions)
+        decisions_by_step = {event.get("step"): event for event in decision_events}
+        direct_translation = next((event for event in events
+            if execute and isinstance(event, dict)
+            and event.get("event") == "post_action_observation"
+            and event.get("step") in executed_steps
+            and _has_movement_macro(decisions_by_step.get(event.get("step")))
+            and event.get("player_translated") is True), None)
+        translation_evidence = None
+        if direct_translation is not None:
+            translation_evidence = direct_translation.get("translation_evidence") or {
+                "mode": "single_frame_minimap_match", "shift_px": direct_translation.get("minimap_shift_px")}
+        elif execute:
+            translation_evidence = _accumulated_forward_translation(events, executed_steps)
+        settled_translation = None
+        if (walk_batches_sent and not report.get("actions_uncertain") and
+                not any(e.get("event") == "post_action_capture_failed" for e in events if isinstance(e, dict))):
+            settled_translation = next((e.get("translation_evidence") for e in reversed(events)
+                if isinstance(e, dict) and e.get("event") == "settled_observation"), None)
+        translation_evidence = translation_evidence or settled_translation
+        delegation_translated = translation_evidence is not None
+        rejections = [{"step": e.get("step"), "error": e.get("result", {}).get("error", "").split(";")[0]}
+                      for e in events if isinstance(e, dict) and e.get("event") == "tool_rejected"]
+
+        def has_nonwalking_input(event):
+            tool = event.get("tool")
+            arguments = event.get("arguments")
+            if tool == "uga_look" and isinstance(arguments, dict):
+                return bool(arguments.get("dx") or arguments.get("dy"))
+            if tool in {"uga_interact", "uga_teleport"}:
+                return True
+            steps = arguments.get("steps") if tool == "uga_macro" and isinstance(arguments, dict) else None
+            if not isinstance(steps, list):
+                return False
+            for raw in _normalize_macro_steps(steps):
+                try:
+                    step = parse_step(raw)
+                except ValueError:
+                    continue
+                if step.op == "chunk" and (any(step.chunk.mouse) or any(step.chunk.steps)):
+                    return True
+                if step.op == "look" and any(step.look):
+                    return True
+                if step.op not in {"chunk", "look", "wait"}:
+                    return True
+            return False
+
+        executed_walk_tool = any(event.get("tool") == "uga_walk" for event in executed_decisions)
+        if not execute:
+            progress = "preview_only"
+        elif delegation_translated:
+            progress = "moved"
+        elif walk_batches_sent or executed_walk_tool:
+            progress = "walk_sent_unverified"
+        elif report.get("actions_sent", 0):
+            progress = ("camera_or_key_only" if any(has_nonwalking_input(event) for event in executed_decisions)
+                        else "empty_action" if executed_decisions else "action_type_unknown")
+        elif net_walk_batches:
+            progress = "walk_proposed_not_sent"
+        elif report.get("tool_errors", 0):
+            progress = "action_rejected"
         else:
-            net_walk_batches = int(report.get("actions_sent") or 0)
-            delegation_translated = False
+            progress = "empty_action"
+
         summary = {"delegation_run": str(subrun), **self.route.public(),
+            'knowledge_hit_ids': report.get('knowledge_hit_ids', []),
             "stop_reason": report.get("stop_reason"), "model_calls": report.get("model_calls"),
-            "actions_sent": report.get("actions_sent"), "actions_uncertain": report.get("actions_uncertain"),
-            "net_walk_batches": net_walk_batches, "player_translated": delegation_translated,
-            "progress": ("no_displacement_idle" if net_walk_batches == 0 else
-                         "moved" if (delegation_translated or net_walk_batches >= 2) else "minimal"),
+            "actions_sent": report.get("actions_sent"), "actions_previewed": report.get("actions_previewed", 0),
+            "actions_uncertain": report.get("actions_uncertain"),
+            "net_walk_batches": net_walk_batches, "walk_batches_sent": walk_batches_sent,
+            "walk_keys": walk_keys, "actions_rejected": len(rejections), "rejections": rejections,
+            "max_walk_slices": max_walk_slices, "exact_walk": exact_walk, "max_camera_delta": executor.max_camera_delta,
+            "trim_walk": trim_walk, "native_direct": native_direct,
+            "native_proposals": [e for e in events if isinstance(e, dict) and e.get('event') == 'native_proposal'],
+            "native_instructions": [e for e in events if isinstance(e, dict) and e.get('event') == 'native_request'],
+            "ground_checks": [e for e in events if isinstance(e, dict) and e.get('event') == 'ground_check'],
+            "walk_adjustments": [e for e in events if isinstance(e, dict) and e.get('event') == 'walk_shortened'],
+            "settled_translation": settled_translation,
+            "quest_markers": [{"step": e["step"], "marker": e["marker"], "hint": e["hint"]}
+                              for e in events if isinstance(e, dict) and e.get('event') == 'quest_marker'],
+            "walk_limits": [e for e in events if isinstance(e, dict) and e.get('event') == 'walk_limit'],
+            "path_matches": [{k: e[k] for k in ('step', 'phase', 'frame_file', 'reference_index', 'ncc', 'shift_px', 'hint',
+                                                'timestamp', 'reference_source', 'next_video_reference',
+                                                'arrival_candidate', 'turn_error_deg', 'video_marker') if k in e}
+                             for e in events if isinstance(e, dict) and e.get('event') == 'path_anchor'],
+            "camera_adjustments": [{k: e[k] for k in ('step', 'proposed', 'bounded')}
+                                   for e in events if isinstance(e, dict) and e.get('event') == 'camera_rescaled'],
+            "player_translated": delegation_translated, "translation_evidence": translation_evidence,
+            "progress": progress,
             "inputs_released": released, "success_verified": False, "elapsed_s": report.get("elapsed_s")}
-        if net_walk_batches == 0:
-            summary["hint"] = "0 walking batches sent (landmark off-screen or path unclear); adjust camera modestly (|dx|<=350) or use uga_walk before re-delegating"
+        if not execute:
+            summary['stale_previews'] = [e for e in events if isinstance(e, dict) and e.get('event') == 'stale_preview']
+            action_results = [e for e in events if isinstance(e, dict) and e.get('event') == 'action_result']
+            stale_steps = {e.get('step') for e in summary['stale_previews']}
+            blocked_handoffs = [e for e in events if isinstance(e, dict)
+                                and e.get('event') == 'movement_safety_handoff']
+            blocked_steps = {e.get('step') for e in blocked_handoffs
+                             if e.get('phase') != 'before_model'}
+            successful_preview_steps = {e['step'] for e in action_results
+                                        if e.get('preview') is True and e.get('ok') is True
+                                        and e.get('step') is not None} - stale_steps - blocked_steps
+            summary["preview_actions"] = [
+                {"tool": event.get("tool"), "arguments": event.get("arguments")}
+                for event in decision_events
+                if event.get('step') in successful_preview_steps
+                and event.get('tool') not in {'uga_observe', 'uga_done'}
+            ]
+            summary['proposal_dispositions'] = []
+            for proposal in summary['native_proposals']:
+                step = proposal.get('step')
+                handoff = next((e for e in blocked_handoffs
+                                if e.get('step') == step and e.get('phase') != 'before_model'), None)
+                result = next((e for e in action_results if e.get('step') == step), None)
+                disposition = ('blocked' if handoff or (result and not result.get('ok')) else
+                               'stale' if step in stale_steps else
+                               'previewed' if step in successful_preview_steps else 'not_dispatched')
+                summary['proposal_dispositions'].append({
+                    'step': step, 'kind': proposal.get('kind'), 'disposition': disposition,
+                    'handoff_reason': handoff.get('reason') if handoff else None,
+                    'rejected_keys': handoff.get('rejected', []) if handoff else [],
+                    'stale': step in stale_steps,
+                })
+        hints = {
+            "preview_only": "Preview only; no game input was sent. Review the proposal before choosing an action.",
+            "walk_sent_unverified": ("Walking input was sent, but no independent player_translated evidence "
+                                    "confirms movement; inspect the resulting frame before choosing another action. "
+                                    "Do not blindly repeat walking."),
+            "walk_proposed_not_sent": ("Walking was proposed, but no executed walk batch was observed; "
+                                       "movement is unverified."),
+            "camera_or_key_only": ("Only camera/key input was sent; inspect the resulting view and choose "
+                                   "the next action from visible route evidence."),
+            "action_type_unknown": "Input was reported without matching action details; movement remains unverified.",
+            "action_rejected": "The proposed action was rejected; no movement was verified.",
+            "empty_action": "No effective game input was reported; inspect the current view before choosing an action.",
+        }
+        if progress in hints:
+            summary["hint"] = hints[progress]
         stops = {"model_requested_stop_unverified", "step_budget"}
         recoverable = report.get("stop_reason") == "model_error"
-        idle_handoff = report.get("stop_reason") == "movement_idle_handoff" and report.get("handoff") is True
-        summary["handoff"] = idle_handoff
+        handoff = report.get("handoff") is True and report.get("stop_reason") in {
+            "movement_idle_handoff", "movement_stall_handoff", "movement_safety_handoff",
+            "movement_landmark_handoff", "movement_camera_handoff", "movement_rejected_handoff",
+            "movement_path_handoff"}
+        summary["handoff"] = handoff
         summary["recoverable_stop"] = recoverable
+        if handoff:
+            summary["handoff_evidence"] = next((event for event in reversed(events)
+                if isinstance(event, dict) and event.get("event") == report["stop_reason"]), None)
+            if report["stop_reason"] == "movement_stall_handoff":
+                summary["hint"] = ("Repeated walking produced no reliable minimap terrain movement. "
+                                   "Inspect the current frame and choose a new route.")
+            elif (summary['handoff_evidence'] or {}).get('phase') == 'before_model':
+                summary['hint'] = ('Safety check stopped this batch before inference. Check the HUD and '
+                                   'visible ground before choosing a new route or a camera-only preview.')
+            else:
+                summary["hint"] = "Inspect the handoff evidence and current frame before resuming."
+        if summary.get('stale_previews'):
+            summary['hint'] = summary.get('hint', '') + ' Over-age preview excluded. Live mode always infers again.'
+        elif report.get('stop_reason') == 'stale_model_response':
+            summary['hint'] = 'Discarded stale proposal. Check the fresh observation before a new delegation.'
         director.save_json(subrun / "delegation-summary.json", summary)
         if not released or report.get("actions_uncertain", 0):
             raise SessionError("movement delegation ended with uncertain input state")
-        return ToolResult(report.get("stop_reason") in stops or recoverable or idle_handoff,
-                          "lumine2_move", summary)
+        rejected = report.get("stop_reason") == "movement_rejected_handoff"
+        return ToolResult(report.get("stop_reason") in stops or recoverable or (handoff and not rejected),
+                          "lumine2_move", summary, "movement_action_rejected" if rejected else "")
 
 
 def run_session(*, task, pid, hwnd, main_route: Route, movement_route: Route,
@@ -295,7 +516,8 @@ def run_session(*, task, pid, hwnd, main_route: Route, movement_route: Route,
                            w.title.strip() in ("原神", "Genshin Impact")]
                 if not visible:
                     raise SessionError("specified PID/HWND is not a visible Genshin client")
-                driver = NativeInput(target, desktop)
+                driver = NativeInput(target, desktop,
+                                     native_lumine_timing=main_route.protocol == 'lumine2_native_movement')
                 if focus_once and not driver.is_target_active():
                     if not desktop.activate(target):
                         raise SessionError("one-time focus request was not accepted")

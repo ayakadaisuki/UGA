@@ -30,8 +30,11 @@ class GuideTrackerTests(unittest.TestCase):
         self.assertAlmostEqual(shortest_turn_deg(350, 10), 20)
         self.assertAlmostEqual(shortest_turn_deg(10, 350), -20)
 
-    def test_qwen4_client_initializes_guide_tracker(self):
-        client = Qwen4Client()
+    def test_qwen4_client_initializes_guide_tracker_for_selected_route(self):
+        unbound = Qwen4Client()
+        self.assertIsNone(unbound.guide_tracker)
+        self.assertTrue(unbound.route_controller.fallback_mode)
+        client = Qwen4Client(route_path=Path(__file__).resolve().parents[1] / 'guides/routes/inexhaustible-rivers.route.json')
         self.assertIsNotNone(client.guide_tracker)
         self.assertGreater(len(client.guide_tracker.entries), 50)
 

@@ -127,6 +127,38 @@ def detect_quest_circle(image: Image.Image, search_region: tuple[float, float, f
             cx = (x1 + bx + bw * 0.5) / w
             cy = (y1 + by + bh * 0.5) / h
             best_center = (round(float(cx), 4), round(float(cy), 4))
+    if best_center is not None:
+        return best_center
+
+    # At smaller zoom levels the dashed ring can fade to cream, or disappear
+    # behind the arrow on one side. Look for arcs around a blue diamond.
+    scale = min(w, h) / 720.0
+    blue = cv2.inRange(hsv, (98, 70, 130), (132, 255, 255))
+    gold = cv2.inRange(hsv, (14, 40, 130), (39, 255, 255))
+    for cnt in cv2.findContours(blue, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
+        bx, by, bw, bh = cv2.boundingRect(cnt)
+        if not (18 * scale <= bw <= 42 * scale and .76 <= bw / bh <= 1.28):
+            continue
+        if not .30 <= cv2.contourArea(cnt) / (bw * bh) <= .76:
+            continue
+        cx, cy = bx + bw / 2, by + bh / 2
+        if hsv[int(cy), int(cx), 2] < 205:
+            continue
+        pad = round(38 * scale)
+        left, top = max(0, int(cx) - pad), max(0, int(cy) - pad)
+        yy, xx = np.nonzero(gold[top:int(cy) + pad, left:int(cx) + pad])
+        dx, dy = xx + left - cx, yy + top - cy
+        radii = np.hypot(dx, dy) / scale
+        for radius in (22, 30):
+            band = np.abs(radii - radius) <= 3
+            # Gold terrain extends beyond a perimeter badge. A real ring has
+            # a narrow rim with much less gold immediately outside it.
+            if 2 * np.count_nonzero((radii > radius + 3) & (radii <= radius + 8)) >= band.sum():
+                continue
+            arcs = np.histogram(np.arctan2(dy[band], dx[band]), bins=8, range=(-np.pi, np.pi))[0]
+            if np.count_nonzero(arcs >= max(2, 5 * scale**2)) >= 5 and band.sum() > best_score:
+                best_score = int(band.sum())
+                best_center = (round((x1 + cx) / w, 4), round((y1 + cy) / h, 4))
     return best_center
 
 
@@ -171,6 +203,48 @@ def detect_map_player_arrow(
             best_area = area
             best_xy = (round((x1 + bx + bw * 0.5) / w, 4), round((y1 + by + bh * 0.5) / h, 4))
     return best_xy
+
+
+def detect_occluded_waypoint(image: Image.Image, anchor: tuple[float, float]) -> dict[str, Any] | None:
+    """Find a teardrop edge exposed beside the cyan player arrow near a guide anchor."""
+    w, h = image.size
+    scale = min(w, h) / 720.0
+    x0, y0 = round(anchor[0] * w), round(anchor[1] * h)
+    pad = round(25 * scale)
+    if pad < 5 or not (pad <= x0 < w - pad and pad <= y0 < h - pad):
+        return None
+    crop = image.crop((x0 - pad, y0 - pad, x0 + pad, y0 + pad)).convert("RGB")
+    hsv = cv2.cvtColor(np.asarray(crop.resize((50, 50))), cv2.COLOR_RGB2HSV)
+    white = cv2.inRange(hsv, (0, 0, 200), (179, 60, 255))
+    cyan = cv2.inRange(hsv, (85, 85, 145), (115, 255, 255))
+    # Follow each side from the top down to the bottom tip. Depending on
+    # heading, the arrow hides the waist or the entire lower half.
+    # Match the curved outline and the adjacent coloured interior separately.
+    edge = np.array([0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 8, 8, 8, 8, 7, 7,
+                     6, 6, 5, 4, 4, 3, 2, 2, 1, 0])
+    ys = np.arange(len(edge)) - 12
+    centers_y, centers_x = np.mgrid[17:34, 17:34]
+    yy = centers_y[..., None] + ys
+    best = None
+    for side in (-1, 1):
+        xx = centers_x[..., None] + side * edge
+        outline = white[yy, xx] > 0
+        inner = cyan[yy, xx - side * 3] > 0
+        rim_count, cyan_count = outline.sum(axis=2), inner.sum(axis=2)
+        matches = np.where((rim_count >= 10) & (cyan_count >= 7), rim_count + cyan_count, 0)
+        index = np.unravel_index(matches.argmax(), matches.shape)
+        score = int(matches[index])
+        if not score or (best and score <= best[0]):
+            continue
+        i = np.flatnonzero(outline[index])
+        mid = i[np.argmin(np.abs(i - 8))]
+        best = (score, int(centers_x[index]) + side * int(edge[mid]), int(centers_y[index]) + int(ys[mid]))
+    if best is None:
+        return None
+    score, px, py = best
+    return {"x": round((x0 + (px - 25) * pad / 25) / w, 4),
+            "y": round((y0 + (py - 25) * pad / 25) / h, 4),
+            "kind": "waypoint", "source": "waypoint_rim_by_arrow", "score": score / (2 * len(edge))}
 
 
 def detect_statues(
@@ -391,56 +465,141 @@ def detect_transfer_button(image: Image.Image) -> dict[str, Any]:
 
 
 def detect_offscreen_quest_badge(image: Image.Image) -> tuple[float, float] | None:
-    """Detect Genshin's clickable off-screen tracked quest compass badge on the map perimeter."""
-    rgb = np.asarray(image.convert("RGB"))
-    h, w, _ = rgb.shape
-    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+    """Return the clickable center of the tracked-quest layer badge, not its arrow."""
+    return detect_quest_layer_badge(image)
 
-    # Bright yellow directional triangle pointer (H: 20..34, S >= 165, V >= 210)
-    ymask = (
-        (hsv[:, :, 0] >= 20)
-        & (hsv[:, :, 0] <= 34)
-        & (hsv[:, :, 1] >= 165)
-        & (hsv[:, :, 2] >= 210)
-    ).astype(np.uint8) * 255
-    # Exclude top-left event banner (ends at x≈0.182), bottom-left gear/arrow, bottom-right star
-    ymask[:int(h * 0.40), :int(w * 0.185)] = 0
-    ymask[int(h * 0.78):, :int(w * 0.16)] = 0
-    ymask[int(h * 0.85):, int(w * 0.85):] = 0
 
-    contours, _ = cv2.findContours(ymask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    best_xy: tuple[float, float] | None = None
-    best_score = 0.0
-    for cnt in contours:
-        area = cv2.contourArea(cnt)
-        if area < 20 or area > 650:
+def _glare_over_stairs(vertical_gradient: np.ndarray, edges: np.ndarray,
+                       value: np.ndarray, floor_v: float) -> bool:
+    """Require central glare, intact near ground and repeated textured steps."""
+    h, w = value.shape
+    if h < 120 or w < 160:
+        return False
+
+    # A distant staircase cannot clear a nearer lip or gap. Check the two strips
+    # just outside the avatar, including the area between the feet and the steps.
+    near = slice(int(h * .55), int(h * .76))
+    center = value[near, int(w * .45):int(w * .55)].mean()
+    for x0, x1 in ((.35, .41), (.59, .65)):
+        flank = slice(int(w * x0), int(w * x1))
+        rows = value[near, flank].mean(axis=1)
+        if (center < rows.mean() + 25 or rows.min() < max(28, floor_v - 22)
+                or rows.max() > floor_v + 25
+                or (vertical_gradient[near, flank] > 60).mean(axis=1).max() > .35):
+            return False
+
+    y0, y1 = int(h * .20), int(h * .60)
+    flanks = [slice(int(w * x0), int(w * x1)) for x0, x1 in ((.38, .43), (.57, .62))]
+    profiles = []
+    for flank in flanks:
+        strip = vertical_gradient[y0:y1, flank]
+        profile = (strip > 60).mean(axis=1)
+        profiles.append(np.convolve(profile, np.ones(3, dtype=np.float32) / 3, mode="same"))
+
+    # Require each candidate riser to span both flanks of the forward corridor;
+    # this rejects isolated character/particle edges near the centerline.
+    profile = np.minimum(profiles[0], profiles[1])
+    peaks: list[tuple[int, float]] = []
+    min_separation = max(2, int(round(h * .018)))
+    for i in range(2, len(profile) - 2):
+        strength = float(profile[i])
+        if (strength < .32 or strength < max(profile[i - 2:i])
+                or strength < max(profile[i + 1:i + 3])):
             continue
-        bx, by, bw, bh = cv2.boundingRect(cnt)
-        px = (bx + bw * 0.5) / w
-        py = (by + bh * 0.5) / h
-        if not (px < 0.12 or px > 0.86 or py < 0.18 or py > 0.82):
+        if not peaks or i - peaks[-1][0] >= min_separation:
+            peaks.append((i, strength))
+        elif strength > peaks[-1][1]:
+            peaks[-1] = (i, strength)
+
+    if len(peaks) < 4:
+        return False
+
+    rows = np.array([y0 + i for i, _ in peaks])
+    for run in np.split(rows, np.flatnonzero(np.diff(rows) > h * .065) + 1):
+        if len(run) < 4 or run[-1] - run[0] < h * .07:
             continue
-        nx1, nx2 = max(0, bx - int(w * 0.045)), min(w, bx + bw + int(w * 0.045))
-        ny1, ny2 = max(0, by - int(h * 0.065)), min(h, by + bh + int(h * 0.065))
-        patch = hsv[ny1:ny2, nx1:nx2]
-        if patch.size == 0:
-            continue
-        dark_circle = float((patch[:, :, 2] <= 95).mean())
-        bmask = (patch[:, :, 0] >= 95) & (patch[:, :, 0] <= 135) & (patch[:, :, 1] >= 60) & (patch[:, :, 2] >= 125)
-        blue_diamond = float(bmask.mean())
-        if dark_circle >= 0.12 and blue_diamond >= 0.02:
-            ys, xs = np.where(bmask)
-            cx = (nx1 + float(np.median(xs))) / w
-            cy = (ny1 + float(np.median(ys))) / h
-            score = blue_diamond * dark_circle * area
-            if score > best_score:
-                best_score = score
-                best_xy = (round(cx, 4), round(cy, 4))
-    return best_xy
+
+        # Horizontal lines alone also occur on walls. Require tread texture in at
+        # least two inter-riser gaps, independently on both sides of the avatar.
+        textured_treads = 0
+        for upper, lower in zip(run, run[1:]):
+            if lower - upper <= 6:
+                continue
+            if all((edges[upper + 3:lower - 3, flank] > 0).mean() >= .008 for flank in flanks):
+                textured_treads += 1
+        if textured_treads >= 2:
+            return True
+    return False
+
+
+def _ground_bands(hsv: np.ndarray) -> tuple[dict[str, str], dict[str, str]]:
+    """Flag near-field discontinuities in camera space. 'clear' only means no veto.
+
+    Sample the two flanks of the avatar separately. A large patch average can
+    hide a narrow gap between similar floors. Neither the minimap nor a route
+    reference provides evidence about the current surface. The second result
+    only describes the nearest rows for the director's visual review.
+    """
+    h, w = hsv.shape[:2]
+    if h < 200 or w < 320:
+        unknown = dict.fromkeys(('front', 'left', 'right'), 'unknown')
+        return unknown, unknown.copy()
+
+    # One row covers 0.5% of the frame height. Compare the strip from 56% to
+    # 80% with its own baseline at 80-86%, above the health bar. Only use S/V
+    # so a change of hue (e.g. wood to grass) is insufficient to flag a gap.
+    band = cv2.resize(hsv[int(.56*h):int(.86*h), :, 1:], (320, 60), interpolation=cv2.INTER_AREA)
+
+    def strip(x0: float, x1: float) -> tuple[np.ndarray, np.ndarray]:
+        lane = band[:, round(x0*320):round(x1*320)]
+        floor_s, floor_v = np.median(lane[48:], axis=(0, 1))
+        s, v = np.median(lane[:48], axis=1).T
+        delta = np.abs(v - floor_v)
+        changed = (delta > max(28, .35 * floor_v)) | ((delta >= 10) & (np.abs(s - floor_s) >= 42))
+        # A strong loss of light or a bright wash must span most of the strip.
+        values = lane[:48, :, 1]
+        dark = (values < .45 * floor_v).mean(axis=1) >= .75
+        bright = (values > floor_v + max(48, .5 * floor_v)).mean(axis=1) >= .75
+        # A near-black baseline cannot reliably distinguish shadow from void.
+        return changed | (floor_v < 28), dark | bright
+
+    def classify(first, second, *, front=False, start=0) -> str:
+        extreme_a, extreme_b = first[1], second[1]
+        # Require a simultaneous break on both sides for a frontal gap. A
+        # single flank can be a wall, railing or effect obscuring the floor.
+        broken = extreme_a & extreme_b if front else extreme_a | extreme_b
+        if np.convolve(broken[start:], np.ones(4), mode='valid').max() == 4:
+            return 'gap'
+        # A far, one-sided material seam often flanks an intact walkway. For
+        # moderate changes above 63% height seek evidence on both flanks. Keep
+        # the single-flank veto near the feet and for extremes at any distance.
+        changed_flanks = 0
+        for changed, extreme in (first, second):
+            persistent = np.convolve(changed[start:], np.ones(10), mode='valid')
+            if (persistent[max(0, 14-start):].max() >= 7 or
+                    np.convolve(extreme[start:], np.ones(4), mode='valid').max() >= 3):
+                return 'unknown'
+            changed_flanks += int(persistent.max() >= 6)
+        if changed_flanks >= (2 if front else 1):
+            return 'unknown'
+        return 'clear'
+
+    lanes = {
+        'front': (strip(.34, .42), strip(.58, .66)),
+        'left': (strip(.24, .32), strip(.33, .40)),
+        'right': (strip(.68, .76), strip(.60, .67)),
+    }
+
+    def classify_from(row):
+        return {side: classify(*pair, front=side == 'front', start=row) for side, pair in lanes.items()}
+
+    # Frame heights 56–80% and 72–80%. A consistent patch at the feet
+    # cannot establish a continuous route across the wider band.
+    return classify_from(0), classify_from(32)
 
 
 def assess_path_safety(image: Image.Image, *, rgb: np.ndarray | None = None) -> dict[str, Any]:
-    """Conservatively compare foreground floor with the route and side corridors."""
+    """Return broad floor evidence and independent camera-relative near_ground vetoes."""
     rgb = rgb if rgb is not None else np.asarray(image.convert("RGB"))
     h, w = rgb.shape[:2]
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
@@ -466,7 +625,8 @@ def assess_path_safety(image: Image.Image, *, rgb: np.ndarray | None = None) -> 
     hue_delta=abs(float(np.mean(feet[:,0]))-float(ahead[:,:,0].mean())) if ahead.size and len(feet) else 180.0
     lum_delta=abs(floor_v-v_mean)
     floor_sim=max(0.0,min(1.0,0.55*max(0.0,corr)+0.25*np.exp(-lum_delta/45)-0.20*min(1.0,hue_delta/45)))
-    gy=np.abs(cv2.Sobel(gray,cv2.CV_32F,0,1,ksize=3))[int(h*.66):int(h*.78),int(w*.25):int(w*.75)]
+    vertical_gradient = np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))
+    gy = vertical_gradient[int(h*.66):int(h*.78),int(w*.25):int(w*.75)]
     horiz=float(np.percentile(gy,85)) if gy.size else 0.0
     # Corridors: score side patches with the same hue/histogram+luma similarity as floor_sim
     # so bright chasm mist cannot outscore solid bridge stone on gray mean alone.
@@ -486,30 +646,81 @@ def assess_path_safety(image: Image.Image, *, rgb: np.ndarray | None = None) -> 
             sim = 0.0
         side_sims[name] = round(float(sim), 3)
         sides.append((sim, name))
-    safe_side = max(sides)[1] if max(sides)[0] > .48 else ("center" if floor_sim >= .48 else "none")
     mid_v = float(mid[:, :, 2].mean()) if mid.size else 0.0
     # The visible lip may project above the immediate band when the camera looks down.
-    ridge = np.abs(cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))[
+    ridge = vertical_gradient[
         int(h * .45):int(h * .78), int(w * .35):int(w * .65)]
     mid_edge_ratio = float((me > 0).mean()) if me.size else 0.0
     # Color mismatch alone can be wood -> grass. Require a broad cliff lip
     # (not a character/object edge), or texture loss into distant smooth haze.
     ridge_continuity = float((ridge > 60).mean(axis=1).max()) if ridge.size else 0.0
     smooth_haze = edge_ratio < .015 and mid_edge_ratio < .04
-    bright_drop = (
+    # A bright avatar can lift the central band above the drop threshold on a dark path.
+    center_glare = False
+    if floor_sim < .40 and min(side_sims.values()) >= .60 and not smooth_haze and ahead.shape[1] >= 3:
+        left, center, right = (band.mean() for band in np.array_split(ahead[:, :, 2], 3, axis=1))
+        brighter_side = max(left, right)
+        center_glare = brighter_side < floor_v + 25 and center > brighter_side + 25
+    # Only the weak lip branch can be explained by stairs and an overexposed
+    # avatar. Its floor_sim < .40 guarantees caution and safe_for_long=False.
+    strong_drop = (
         (v_mean > floor_v + 25 and mid_v > floor_v + 42 and (ridge_continuity > .42 or smooth_haze))
-        or (floor_sim < .40 and v_mean > floor_v + 22 and mid_v > floor_v + 28 and (ridge_continuity > .35 or smooth_haze))
         or (floor_sim < .22 and v_mean > floor_v + 30 and mid_v > floor_v + 45 and ridge_continuity > .28)
     )
+    weak_drop = (floor_sim < .40 and v_mean > floor_v + 22 and mid_v > floor_v + 28
+                 and (ridge_continuity > .35 or smooth_haze) and not center_glare)
+    stair_glare = bool(weak_drop and not strong_drop and not smooth_haze and
+                       _glare_over_stairs(vertical_gradient, edges, hsv[:, :, 2], floor_v))
+    bright_drop = strong_drop or (weak_drop and not stair_glare)
     dark_drop=(v_mean<28 and edge_ratio<.035)
     depth_collapse = v_mean < floor_v * .45 and edge_ratio < .02 and ridge_continuity > .35
     # Small ledges and high-contrast material seams remain caution, not cliffs,
     # unless brightness/texture also supplies evidence of missing ground.
-    cliff=bool(bright_drop or dark_drop or depth_collapse)
-    walkable=not cliff
-    risk="danger" if cliff else ("caution" if floor_sim<.48 or horiz>110 else "safe")
-    hazard="cliff_drop" if cliff else ("uneven_floor" if risk=="caution" else "none")
-    return {"walkable":walkable,"v_mean":round(v_mean,1),"edge":round(edge_ratio,3),"drop":round((floor_v-v_mean)/max(1,floor_v),2),"safe_for_long":bool(walkable and float(mg.mean())>=floor_v-38 and floor_sim>=.48),"risk_level":risk,"hazard":hazard,"safe_side":safe_side,"left_sim":side_sims["left"],"right_sim":side_sims["right"],"floor_sim":round(float(floor_sim),3),"horiz_edge":round(horiz,1)}
+    near_ground, foot_band = _ground_bands(hsv)
+    cliff = bool(bright_drop or dark_drop or depth_collapse or near_ground['front'] == 'gap')
+    if cliff:
+        near_ground['front'] = 'gap'
+    occluded = False
+    occlusion_ratio = 0.0
+    if not cliff and not stair_glare:
+        # Test foreground occlusion independently from floor_sim/caution:
+        # a bright idle effect can falsely raise floor similarity.
+        foreground = patch(box(.39, .69, .61, .79))[0][:, :, 2]
+        floor_patch = patch(box(.30, .80, .43, .86))[0][:, :, 2]
+        if foreground.size and floor_patch.size:
+            occlusion_ratio = float((foreground > np.median(floor_patch) + 80).mean())
+            occluded = occlusion_ratio > 1/3
+        if occluded:
+            near_ground = {k: 'unknown' if v == 'clear' else v for k, v in near_ground.items()}
+    caution = (occluded or floor_sim < .48 or horiz > 110 or
+               near_ground['front'] == 'unknown')
+    if not cliff and caution:
+        # A marginal side-vs-feet similarity in an already uncertain scene is
+        # not enough to designate a safe lateral corridor (e.g. camera turned
+        # down toward a high ledge or a bright idle effect lifts one strip).
+        # Keep the side unknown until stronger visual support evidence exists.
+        for side in ('left', 'right'):
+            if near_ground[side] == 'clear' and side_sims[side] < .60:
+                near_ground[side] = 'unknown'
+    best_sim, best_side = max(((sim, name) for sim, name in sides if near_ground[name] == 'clear'),
+                              default=(0., 'none'))
+    center = 'center' if floor_sim >= .48 and near_ground['front'] == 'clear' else 'none'
+    safe_side = best_side if best_sim > .48 else center
+    # Legacy callers may only inspect this broad flag. A hidden path cannot
+    # support their forward step, even when no drop was positively detected.
+    walkable = not cliff and not occluded
+    risk = 'danger' if cliff else ('caution' if caution else 'safe')
+    hazard = ("cliff_drop" if cliff else "stair_glare" if stair_glare else
+              "ground_occluded" if occluded else
+              "uneven_floor" if risk == "caution" else "none")
+    safe_for_long = (risk == 'safe' and all(status == 'clear' for status in near_ground.values())
+                     and float(mg.mean()) >= floor_v - 38)
+    return {"walkable": walkable, "v_mean": round(v_mean, 1), "edge": round(edge_ratio, 3),
+            "drop": round((floor_v - v_mean) / max(1, floor_v), 2), "safe_for_long": safe_for_long,
+            "risk_level": risk, "hazard": hazard, "safe_side": safe_side, "near_ground": near_ground,
+            "foot_band": foot_band, "ground_occlusion_ratio": round(occlusion_ratio, 3),
+            "left_sim": side_sims["left"], "right_sim": side_sims["right"],
+            "floor_sim": round(float(floor_sim), 3), "horiz_edge": round(horiz, 1)}
 
 
 def walkable_ahead(image: Image.Image, *, rgb: np.ndarray | None = None) -> dict[str, Any]:

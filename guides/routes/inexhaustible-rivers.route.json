@@ -4,8 +4,8 @@
   "title": "不可使一切江河干涸",
   "analysis_dir": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis",
   "stages": [
-    {"id":"S01_TO_FIRST_MIRROR","type":"navigate","steps":["V1-030"],"start_heading_deg":215,"start_heading_min_dist_m":72,"interact_keywords":["使用"],"instruction":"从传送高台先向左绕过石柱走左侧石阶和主石桥（勿从右侧断木边缘直冲掉到下层屋顶），沿主石桥前往第一个折光机关并确认[F 使用]后按F进入。","start_anchor":"V1-030","ref_frame":"current_0949000.jpg","exit_gate":{"type":"device_aim_enter","next":"V1-031"}},
-    {"id":"S02_AIM_FIRST_MIRROR","type":"device_aim","steps":["V1-031"],"instruction":"使用折光机关，将光束照向上方晶石；连通后长按跳跃退出机关视角。","ref_frame":"current_0963000.jpg","exit_gate":{"type":"beam_reflected","next":"V1-032"}},
+    {"id":"S01_TO_FIRST_MIRROR","type":"navigate","steps":["V1-030"],"start_heading_deg":215,"start_heading_min_dist_m":58,"interact_keywords":["使用"],"instruction":"从传送高台先向左绕过石柱走左侧石阶和主石桥（勿从右侧断木边缘直冲掉到下层屋顶），沿主石桥前往第一个折光机关并确认[F 使用]后按F进入。","start_anchor":"V1-030","ref_frame":"current_0949000.jpg","exit_gate":{"type":"device_aim_enter","next":"V1-031"}},
+    {"id":"S02_AIM_FIRST_MIRROR","type":"device_aim","steps":["V1-031"],"instruction":"使用折光机关，将光束照向上方晶石；连通后长按跳跃退出机关视角。","ref_frame":"current_0963000.jpg","target_ref_frame":"current_0965000.jpg","exit_gate":{"type":"beam_reflected","next":"V1-032"}},
     {"id":"S03_TO_BLUEPRINT","type":"navigate","steps":["V1-032"],"instruction":"继续跟随小任务追踪点穿过门并上楼梯。","ref_frame":"current_0977000.jpg","exit_gate":{"type":"minimap_anchor","next":"V1-033"}},
     {"id":"S04_GET_BLUEPRINT","type":"interact","steps":["V1-033"],"instruction":"在上方获取临时折光机关蓝图。","ref_frame":"current_0985000.jpg","exit_gate":{"type":"minimap_anchor","next":"V1-034"}},
     {"id":"S05_BUILD_FIRST_COPY","type":"build_place","steps":["V1-034"],"instruction":"将蓝图机关放在光线路径上拦截光束，再照向小任务追踪点的晶石。","ref_frame":"current_0997000.jpg","exit_gate":{"type":"minimap_anchor","next":"V1-035"}},

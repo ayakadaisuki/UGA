@@ -367,6 +367,11 @@ class WaypointRegistry:
         if x is None:
             point = self.find_point(profile.get("point_id", "")) if profile.get("point_id") else self.find_point(name)
             if point:
+                # A guide name, point ID and point alias share one visual profile.
+                # Resolve it before computing layer and zoom defaults.
+                if not profile:
+                    profile = deepcopy(next((p for p in self.profiles.values()
+                                             if p.get("point_id") == point.id), {}))
                 x, y = point.x, point.y
             elif "x" in profile or "y" in profile:
                 if profile.get("x") is None or profile.get("y") is None:

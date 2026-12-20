@@ -11,7 +11,7 @@ if _HAS_PILLOW:
 
 from uga.actions import Controls, candidate_actions, run_action
 from uga.movement import InputReceipt, KeyLayout, MoveStatus
-from uga.session import _compare, step
+from uga.session import MinimapTranslationTracker, _compare, minimap_displacement, step
 from uga.windows import WindowRef
 
 
@@ -48,6 +48,13 @@ class SessionTests(TestCase):
         self.assertEqual(report["verification"]["visual_delta"], "changed")
         self.assertEqual(report["verification"]["effect"], "unknown")
         self.assertTrue(all((self.run_dir / name).is_file() for name in ("before.png", "after.png", "report.json")))
+
+    def test_settled_translation_requires_a_confident_match(self):
+        for translated, ncc in ((False, 0.98), (True, 0.42), (True, 0.96)):
+            with self.subTest(translated=translated, ncc=ncc), patch("uga.session._compare", return_value={
+                    "player_translated": translated, "minimap_match_ncc": ncc, "minimap_shift_px": [2, 0]}):
+                evidence = minimap_displacement(self.frame, self.next_frame)
+                self.assertEqual(bool(evidence), translated and ncc >= 0.5)
 
     def test_model_is_only_a_proposal(self):
         plan = Mock(return_value={"action_id": "jump", "scene": "terrain", "reason": "test"})
@@ -112,6 +119,54 @@ class SessionTests(TestCase):
         self.assertEqual(report["execution"]["status"], "sent")
 
 
+class MinimapTranslationTrackerTests(TestCase):
+    def test_subthreshold_steps_accumulate_to_translation(self):
+        tracker = MinimapTranslationTracker()
+        delta = {"camera_whip": False, "player_translated": False,
+                 "minimap_match_shift_px": [1.0, 0.0], "minimap_match_ncc": 0.9}
+        self.assertIsNone(tracker.observe(delta))
+        self.assertTrue(tracker.last_confident_motion)
+        evidence = tracker.observe(delta)
+        self.assertEqual(evidence["mode"], "accumulated_forward_minimap_match")
+        self.assertEqual(evidence["shift_px"], [2.0, 0.0])
+
+    def test_zero_matches_are_explicit_and_clear_old_micro_shifts(self):
+        tracker = MinimapTranslationTracker()
+        tracker.observe({"minimap_match_shift_px": [1.0, 0.0], "minimap_match_ncc": 0.9})
+        zero = {"minimap_match_shift_px": [0.0, 0.0], "minimap_match_ncc": 0.9}
+        tracker.observe(zero)
+        self.assertTrue(tracker.last_confident_zero)
+        tracker.observe(zero)
+        self.assertEqual(tracker.shifts, [])
+        self.assertEqual(tracker.zero_observations, 2)
+
+    def test_camera_change_and_low_confidence_reset_the_window(self):
+        tracker = MinimapTranslationTracker()
+        tracker.observe({"minimap_match_shift_px": [1.0, 0.0], "minimap_match_ncc": 0.9})
+        tracker.observe({"camera_whip": True, "minimap_match_shift_px": [1.0, 0.0],
+                         "minimap_match_ncc": 0.9})
+        self.assertEqual(tracker.shifts, [])
+        tracker.observe({"minimap_match_shift_px": [1.0, 0.0], "minimap_match_ncc": 0.9})
+        tracker.observe({"minimap_match_shift_px": [1.0, 0.0], "minimap_match_ncc": 0.4})
+        self.assertEqual(tracker.shifts, [])
+
+    def test_opposite_micro_shifts_do_not_claim_translation(self):
+        tracker = MinimapTranslationTracker()
+        self.assertIsNone(tracker.observe({"minimap_match_shift_px": [1.0, 0.0],
+                                           "minimap_match_ncc": 0.9}))
+        self.assertIsNone(tracker.observe({"minimap_match_shift_px": [-1.0, 0.0],
+                                           "minimap_match_ncc": 0.9}))
+
+
+    def test_single_zero_between_consistent_steps_keeps_evidence(self):
+        tracker = MinimapTranslationTracker()
+        one = {"minimap_match_shift_px": [1, 0], "minimap_match_ncc": 0.91}
+        self.assertIsNone(tracker.observe(one))
+        self.assertIsNone(tracker.observe({**one, "minimap_match_shift_px": [0, 0]}))
+        self.assertEqual(tracker.observe(one)["shift_px"], [2, 0])
+        self.assertIsNone(tracker.observe(one))
+
+
 @skipUnless(_HAS_PILLOW and find_spec("numpy") is not None, "optional image dependencies absent")
 class CompareTests(TestCase):
     @staticmethod
@@ -143,6 +198,15 @@ class CompareTests(TestCase):
                        fill=(145, 225, 55))
         return image
 
+    def test_close_avatar_animation_with_static_scenery_is_not_camera_whip(self):
+        before = self._world_frame()
+        after = before.copy()
+        ImageDraw.Draw(after).rectangle((410, 0, 870, 630), fill=(190, 182, 236))
+        result = _compare(before, after)
+        self.assertGreater(result["changed_fraction"], 0.28)
+        self.assertFalse(result["camera_whip"])
+        self.assertFalse(result["player_translated"])
+
     def test_arrow_rotation_and_large_scene_change_are_camera_whip(self):
         from uga.observation import inspect_hud
 
@@ -165,10 +229,37 @@ class CompareTests(TestCase):
         result = _compare(before, after)
         self.assertTrue(result["player_translated"])
         self.assertFalse(result["camera_whip"])
+        self.assertGreaterEqual(result["minimap_match_ncc"], 0.35)
+        self.assertEqual(result["minimap_shift_px"], result["minimap_match_shift_px"])
         # Reported pixels belong to the normalized 96x96 minimap patch.
         scale = 96 / (2 * 0.046 * before.width)
         self.assertAlmostEqual(result["minimap_shift_px"][0], 6 * scale, delta=1)
         self.assertAlmostEqual(result["minimap_shift_px"][1], -4 * scale, delta=1)
+
+    def test_subthreshold_minimap_match_is_reported_without_claiming_translation(self):
+        from uga.observation import inspect_hud
+
+        before = self._world_frame()
+        after = self._world_frame(shift=(1, 0))
+        for frame in (before, after):
+            self.assertTrue(inspect_hud(frame)["minimap_present"])
+        result = _compare(before, after)
+        self.assertGreaterEqual(result["minimap_match_ncc"], 0.35)
+        self.assertGreater(sum(value * value for value in result["minimap_match_shift_px"]), 0)
+        self.assertLess(sum(value * value for value in result["minimap_match_shift_px"]), 1.8 ** 2)
+        self.assertFalse(result["player_translated"])
+
+    def test_two_matching_frames_confirm_small_shift_without_camera_false_positive(self):
+        before = self._world_frame()
+        walk = self._world_frame(shift=(1, -1))
+        self.assertIsNone(minimap_displacement(before, walk))
+        self.assertIsNone(minimap_displacement(before, walk, previous=before))
+        self.assertIsNone(minimap_displacement(before, walk, previous=self._world_frame(shift=(-1, 1))))
+        evidence = minimap_displacement(before, walk, previous=walk.copy())
+        self.assertEqual(evidence["mode"], "confirmed_micro_shift")
+        for after in (self._world_frame(turned=True), self._world_frame(turned=True, shift=(1, -1),
+                      background=(200, 205, 210))):
+            self.assertIsNone(minimap_displacement(before, after, previous=after.copy()))
 
     def test_legacy_visual_metrics_and_size_change_defaults_are_preserved(self):
         before = Image.new("RGB", (120, 80), "black")
@@ -177,8 +268,10 @@ class CompareTests(TestCase):
             "visual_delta": "changed", "mean_luma_delta": 255.0, "changed_fraction": 1.0,
             "effect": "unknown", "minimap_shift_px": [0.0, 0.0],
             "player_translated": False, "camera_whip": True,
+            "minimap_match_shift_px": [0.0, 0.0], "minimap_match_ncc": None,
         })
         self.assertEqual(_compare(before, Image.new("RGB", (100, 60))), {
             "visual_delta": "size_changed", "effect": "unknown",
             "minimap_shift_px": [0.0, 0.0], "player_translated": False, "camera_whip": False,
+            "minimap_match_shift_px": [0.0, 0.0], "minimap_match_ncc": None,
         })

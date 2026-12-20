@@ -15,19 +15,20 @@
         "stop"
       ]
     },
-    "river-water-gap": {
-      "status": "blocked",
-      "missing_reference": "A continuous, reliable landmark sequence from the current shallow-water/large-blue-crystal area to the upper-level entrance. Video V1-030 starts already upstairs; world bearing must not be guessed.",
+    "river-upper-79m-start": {
+      "status": "historical-local-only",
       "acceptance": [
         {
-          "type": "manual",
-          "description": "operator supplies fresh reference frames and identifies a matching entrance"
+          "type": "visual",
+          "description": "fresh scene reaches the first star-shaped mirror on the main bridge stairs"
         }
       ],
       "available_actions": [
         "observe",
+        "goto-visible-landmark",
         "stop"
-      ]
+      ],
+      "evidence_note": "Continuous reviewed live sequence qwen4-jwrngl1i/041→080 starts on the 79m upper platform, follows the left solid slope and main bridge, and reaches the mirror stairs at 7m. Fresh frame and terrain remain the current run authority; task text alone does not establish stage or mechanic success."
     },
     "river-upper-corridor": {
       "status": "reference",
@@ -159,9 +160,11 @@
       ],
       "available_actions": [
         "observe",
+        "goto-visible-landmark",
         "turn-survey",
         "stop"
-      ]
+      ],
+      "evidence_note": "只沿现场可见的第一段长梯到转角平台停下，转镜确认第二段楼梯和上层通道连通后才交给下一段。到达转角或匹配参考图都不能代替现场确认。"
     },
     "river-blueprint-upper-platform": {
       "status": "reference",
@@ -686,11 +689,93 @@
     }
   },
   "references": {
+    "river-upper-79m-start": [
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/041-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "高台左边有草坡和石阶，右侧断木外悬空。",
+        "path_bearing": 215,
+        "note": "Reviewed local run at the 79m upper-platform spawn; compare the broken edge, tall left tower, cross-hall light beam and right stone landing."
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/043-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "沿左侧草坡靠墙下行，远离右侧断木。",
+        "path_bearing": 215,
+        "note": "Reviewed intermediate descent onto the left solid slope; do not follow the right broken-wood edge."
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/047-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "高草挡住部分视野，墙边的深色草地通向斜撑。",
+        "path_bearing": 215
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/051-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "贴左侧墙根沿草地向斜撑靠近，右侧是断边。",
+        "path_bearing": 215
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/052-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "斜撑底端和断栏之间有一条窄草路，贴斜撑一侧向前绕过墙角。"
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/054-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "左墙斜撑将到尽头，朝断栏左侧蓝草衔接的石板路短步前进。",
+        "note": "Reviewed main-bridge approach from the left slope with the cross-hall beam and railings in view."
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/060-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "沿蓝草进入石桥栏杆内侧，避开倒下的栏杆和右侧缺口。"
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/066-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "断栏内侧的深色石板路接通桥面，靠蓝草这边走向黄灯。"
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/068-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "桥上石板路笔直延伸，左有黄灯木箱，右有石栏。",
+        "path_bearing": 234
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/071-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "沿宽石板路走向白色光束下的台阶，右侧是白石柱。",
+        "path_bearing": 234
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/074-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "绕过石柱左侧，朝蓝色星形镜下的台阶靠近。",
+        "path_bearing": 228
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/076-after.jpg",
+        "role": "navigation-reference",
+        "path_hint": "桥尽头，前方偏左为镜下台阶，核对目标再走。"
+      },
+      {
+        "image": "artifacts/qwen4-quest-runs/qwen4-jwrngl1i/080-after.jpg",
+        "role": "arrival",
+        "path_hint": "可能已到首镜台阶，看到白色横束和星形镜就停下。",
+        "roi_norm": [0.39, 0.12, 0.62, 0.45],
+        "coordinate_scope": "reference-image-only",
+        "note": "Reviewed arrival at the first star mirror stairs, 7m from the objective; not evidence that the mirror was used or reflected."
+      }
+    ],
     "river-upper-corridor": [
       {
         "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0953000.jpg",
         "timestamp": "15:53",
         "role": "arrival",
+        "path_hint": "视频 15:53，左侧黄灯和木箱，右侧连续石栏，沿石板路向前。",
+        "path_bearing": 234,
         "roi_norm": [
           0.39,
           0.28,
@@ -699,13 +784,21 @@
         ],
         "note": "Static video reference: stone corridor ahead and short stair at its end; white beam crosses corridor. Image matching only.",
         "coordinate_scope": "reference-image-only"
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0955000.jpg",
+        "timestamp": "15:55",
+        "role": "navigation-reference",
+        "path_hint": "视频 15:55，黄灯旁边直行的石板路通向石柱左边的台阶。",
+        "path_bearing": 234
       }
     ],
     "river-short-stairs": [
       {
         "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0957000.jpg",
         "timestamp": "15:57",
-        "role": "arrival",
+        "role": "navigation-reference",
+        "path_hint": "视频 15:57，白束经过前方石柱，短阶在石柱左方。",
         "roi_norm": [
           0.38,
           0.31,
@@ -719,6 +812,7 @@
         "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0959000.jpg",
         "timestamp": "15:59",
         "role": "arrival",
+        "path_hint": "视频 15:59，镜下短阶向上接蓝草平台，右侧金边大门。",
         "roi_norm": [
           0.46,
           0.19,
@@ -866,7 +960,9 @@
       {
         "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0973000.jpg",
         "timestamp": "16:13",
-        "role": "arrival",
+        "role": "navigation-reference",
+        "path_hint": "视频 16:13，沿两侧石栏间的长廊走向前方有黄灯的小门。",
+        "path_bearing": 279,
         "roi_norm": [
           0.39,
           0.27,
@@ -879,7 +975,8 @@
       {
         "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0977000.jpg",
         "timestamp": "16:17",
-        "role": "arrival",
+        "role": "navigation-reference",
+        "path_hint": "视频 16:17，沿短阶进入拱形小门，木箱上的黄灯旁边是第一段长梯。",
         "roi_norm": [
           0.36,
           0.36,
@@ -893,6 +990,7 @@
         "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0979000.jpg",
         "timestamp": "16:19",
         "role": "arrival",
+        "path_hint": "视频 16:19，灯在右，第一段长石阶靠墙上行，到转角停。",
         "roi_norm": [
           0.29,
           0.2,
@@ -901,6 +999,27 @@
         ],
         "note": "Static beginning of the first longer stair; continue only with fresh matching landmarks.",
         "coordinate_scope": "reference-image-only"
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0969000.jpg",
+        "timestamp": "16:09",
+        "role": "navigation-reference",
+        "path_hint": "视频 16:09，金边门旁的石廊通向横放的木板，右侧临空。",
+        "path_bearing": 288
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0971000.jpg",
+        "timestamp": "16:11",
+        "role": "navigation-reference",
+        "path_hint": "视频 16:11，木板接有栏杆的石路，沿墙前进。",
+        "path_bearing": 288
+      },
+      {
+        "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0975000.jpg",
+        "timestamp": "16:15",
+        "role": "navigation-reference",
+        "path_hint": "视频 16:15，前方小拱门内有灯，沿通向门口的短阶上行。",
+        "path_bearing": 278
       },
       {
         "image": "artifacts/follow-validation-20261210/surveys/scan-yumymw80/06.jpg",
@@ -922,6 +1041,7 @@
         "image": "artifacts/video-guides-20261207/BV1KBxS6DEAC/analysis/current_0983000.jpg",
         "timestamp": "16:23",
         "role": "arrival",
+        "path_hint": "视频 16:23，楼梯上方是木板平台，黄色灯和木箱旁有蓝色星形镜，到平台停下。",
         "roi_norm": [
           0.333,
           0.17,

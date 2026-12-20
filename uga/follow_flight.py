@@ -14,10 +14,11 @@ def stamina_arc(image):
     return any(h>=.022*image.height and .001*image.width<=w<=.019*image.width and h>2*w and fill>=.00005*image.width*image.height for _,_,w,h,fill in stats[1:])
 
 
-def flight_hud(image, refs):
+def flight_hud(image, refs, *, stamina_visible=None):
     """Separate climbing from gliding: both have Space but only climbing has an adjacent X."""
     scores={k:v._bandref(image,refs[k],region).score for k,region in [('person',(.85,.853,.93,.953)),('space',(.85,.939,.932,.987)),('climb_x',(.811,.935,.862,.989))]}
-    return dict(scores,stamina_visible=bool(stamina_arc(image)),climbing=scores['climb_x']>=.88 and scores['space']>=.80,gliding=scores['space']>=.82 and scores['person']>=.76 and scores['climb_x']<.83)
+    visible = bool(stamina_arc(image)) if stamina_visible is None else bool(stamina_visible)
+    return dict(scores,stamina_visible=visible,climbing=scores['climb_x']>=.88 and scores['space']>=.80,gliding=scores['space']>=.82 and scores['person']>=.76 and scores['climb_x']<.83)
 
 
 def jump_transition(before, after, refs):

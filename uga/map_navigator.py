@@ -16,12 +16,15 @@ import time
 from typing import Any
 
 from .observation import inspect_hud
+from .quest_navigation import quest_direction
 from .teleport_tool import (
     CLOSE_SIDEBAR_XY,
     DEFAULT_WAYPOINTS_PATH,
     TRANSFER_BTN_XY,
     ZOOM_IN_XY,
     ZOOM_OUT_XY,
+    detect_map_player_arrow,
+    detect_occluded_waypoint,
     detect_offscreen_quest_badge,
     detect_popup_waypoint_rows,
     detect_quest_badges,
@@ -36,6 +39,7 @@ REGION_SWITCH_BTN_XY = (0.960, 0.942)
 SURFACE_LAYER_BTN_XY = (0.958, 0.435)
 QUEST_PROXIMITY_RADIUS = 0.065
 ICON_SNAP_RADIUS = 0.055
+MAX_VISUAL_PAN_STEPS = 8
 
 
 def _value(obj: Any, name: str, default=None):
@@ -69,7 +73,7 @@ class _Run:
     frame: Any = None
     pan_steps: int = 0
     clicked_xy: list[float] | None = None
-    quest_layer_clicked: bool = False
+    quest_map_ready: bool = False
 
     def capture(self, tag):
         self.frame = self.capture_fn()
@@ -137,6 +141,9 @@ class CoordinateTeleportNavigator:
             "detect_popup_waypoint_rows": detect_popup_waypoint_rows,
             "detect_transfer_button": detect_transfer_button,
             "detect_quest_circle": detect_quest_circle,
+            "detect_map_player_arrow": detect_map_player_arrow,
+            "detect_occluded_waypoint": detect_occluded_waypoint,
+            "quest_direction": quest_direction,
             "detect_offscreen_quest_badge": detect_offscreen_quest_badge,
             "detect_quest_layer_badge": detect_quest_layer_badge,
             "detect_quest_badges": lambda frame: detect_quest_badges(frame, screen="map"),
@@ -225,15 +232,28 @@ class CoordinateTeleportNavigator:
             run.capture("01-map-opened")
             state = self.detectors["is_map_open"](run.frame)
             run.trace.append({"stage": "map_open_check", **state})
-        if not state.get("open"):
-            return False
-        if state.get("has_sidebar"):
+        return self._clear_quest_sidebar(run, "01", state)
+
+    def _clear_quest_sidebar(self, run, tag, state):
+        """The quest panel's tracking button occupies the region switch area."""
+        if state.get("open") and state.get("has_sidebar"):
             run.click(CLOSE_SIDEBAR_XY)
             run.sleep(0.45)
-            run.capture("01-sidebar-closed")
+            run.capture(f"{tag}-sidebar-closed")
             state = self.detectors["is_map_open"](run.frame)
-            run.trace.append({"stage": "sidebar_closed", **state})
-        return bool(state.get("open"))
+            run.trace.append({"stage": "sidebar_closed", "phase": tag,
+                              "click_xy": list(CLOSE_SIDEBAR_XY), **state})
+        return bool(state.get("open") and not state.get("has_sidebar"))
+
+    def _open_region_drawer(self, run, tag):
+        state = self.detectors["is_map_open"](run.frame)
+        if not state.get("open") or state.get("has_sidebar"):
+            run.trace.append({"stage": "region_control_unavailable", "phase": tag, **state})
+            return {"open": False, "reason": "region_control_unavailable"}
+        run.click(REGION_SWITCH_BTN_XY)
+        run.sleep(0.55)
+        run.capture(tag)
+        return self._vision_detector("detect_region_drawer_open", run.frame)
 
     @staticmethod
     def _region_details(resolved, profile):
@@ -268,12 +288,14 @@ class CoordinateTeleportNavigator:
             or profile.get("switch_region")
             or profile.get("region")
         )
-        if switch:
-            run.click(REGION_SWITCH_BTN_XY)
-            run.sleep(0.55)
-            run.capture("02-region-drawer")
-            drawer = self._vision_detector("detect_region_drawer_open", run.frame)
+        if switch and run.quest_map_ready:
+            run.trace.append({"stage": "region_switch_skipped", "region": name,
+                              "reason": "tracked_quest_map_ready"})
+        elif switch:
+            drawer = self._open_region_drawer(run, "02-region-drawer")
             run.trace.append({"stage": "region_drawer", "region": name, **drawer})
+            if drawer.get("reason") == "region_control_unavailable":
+                return False
             if drawer.get("open"):
                 ocr = self._component("region_ocr")
                 hit = {"found": False, "reason": "region_ocr_unavailable"}
@@ -316,9 +338,7 @@ class CoordinateTeleportNavigator:
         return True
 
     def _normalize_zoom(self, run, resolved, profile):
-        target = _value(resolved, "target_zoom")
-        if target is None:
-            target = profile.get("target_zoom")
+        target = profile.get("target_zoom", _value(resolved, "target_zoom"))
         before = self._vision_detector("read_zoom_slider", run.frame)
         valid_before = bool(before.get("ok") and before.get("zoom_level") is not None)
         clicks = (self._zoom_clicks(before["zoom_level"], target) if valid_before and target is not None
@@ -359,8 +379,22 @@ class CoordinateTeleportNavigator:
         if near_quest and kind != "statue" and quest is None:
             return [], None
         pref_xy = _xy(profile.get("preferred_screen_xy"), normalized=True)
-        reference = pref_xy if (kind == "statue" and pref_xy is not None) else (quest or (0.5, 0.5))
+        reference = quest or (0.5, 0.5)
         pool = self._waypoint_hits(frame, kind)
+        offset = _xy(profile.get("quest_offset_xy"))
+        if quest and offset and kind == "waypoint":
+            # Use the guide's measured relationship to the quest, including
+            # when the player is standing over the intended icon.
+            w, h = frame.size
+            anchor = (quest[0] + offset[0] * (16 * h / (9 * w)), quest[1] + offset[1])
+            pool = [hit for hit in pool if _distance((hit["x"], hit["y"]), anchor) <= .03]
+            if not pool:
+                arrow = _xy(self.detectors["detect_map_player_arrow"](frame), normalized=True)
+                if arrow and _distance(arrow, anchor) < .025:
+                    visible_rim = self.detectors["detect_occluded_waypoint"](frame, anchor)
+                    if visible_rim:
+                        pool.append(visible_rim)
+            pref_xy = pref_xy or anchor
         region = profile.get("search_region")
         if region and len(region) == 4:
             pool = [hit for hit in pool if region[0] <= hit["x"] <= region[2]
@@ -372,18 +406,115 @@ class CoordinateTeleportNavigator:
         def rank(hit):
             penalty = 0.08 if ((prefer == "right" and hit["x"] < reference[0])
                                or (prefer == "left" and hit["x"] > reference[0])) else 0
-            return (_distance((hit["x"], hit["y"]), reference) + penalty, -hit.get("score", 0))
+            return (_distance((hit["x"], hit["y"]), pref_xy or reference) + penalty, -hit.get("score", 0))
 
         return sorted(pool, key=rank), quest
 
+    def _quest_layer_badge_xy(self, run):
+        layer_fn = self.detectors.get("detect_quest_layer_badge")
+        layer_xy = _xy(layer_fn(run.frame), normalized=True) if callable(layer_fn) else None
+        badges_fn = self.detectors.get("detect_quest_badges")
+        if callable(badges_fn):
+            try:
+                hits = badges_fn(run.frame) or []
+            except Exception:
+                hits = []
+            run.trace.append({"stage": "quest_badge_scan",
+                              "hits": [(h.get("x"), h.get("y"), h.get("variant"), h.get("score"))
+                                       for h in hits[:4]]})
+            layer_hits = [h for h in hits if (
+                h.get("variant") == "layers" and float(h.get("score") or 0.0) >= 0.65
+                or h.get("variant") == "layers_arrow" and h.get("arrow_above") is True
+                and float(h.get("score") or 0.0) >= 0.50
+            )]
+            if layer_hits:
+                layer_xy = _xy((layer_hits[0]["x"], layer_hits[0]["y"]), normalized=True)
+        return layer_xy
+
+    def _jump_to_quest_layer_before_region(self, run, resolved, profile) -> bool:
+        if not (profile.get("follow_quest") or _value(resolved, "target_name") == "nearest_quest"
+                or profile.get("strategy") == "nearest_to_quest_circle"):
+            return False
+        return self._track_map_badge(run, "pre_region_quest_layer_badge")
+
+    def _track_map_badge(self, run, stage):
+        """Re-scan after each click. An unchanged badge on a different map is a new target."""
+        if self._pin_editor_open(run):
+            self._dismiss_pin_editor(run)
+        centered = False
+        seen = []
+        run.quest_map_ready = False
+        while self.detectors["is_map_open"](run.frame).get("open"):
+            badge = self._quest_layer_badge_xy(run)
+            circle = _xy(self.detectors["detect_quest_circle"](run.frame), normalized=True)
+            if badge is None and circle is None:
+                badge = _xy(self.detectors["detect_offscreen_quest_badge"](run.frame), normalized=True)
+            if badge is None and circle is not None:
+                run.quest_map_ready = True
+                run.trace.append({"stage": "tracked_quest_visible_before_region",
+                                  "quest_xy": list(circle), "selected": True})
+                break
+            if badge is None:
+                arrow = None if centered else _xy(self.detectors["detect_map_player_arrow"](run.frame), normalized=True)
+                run.trace.append({"stage": "quest_badge_missing", "phase": stage, "found": False})
+                if arrow is None:
+                    break
+                centered = True
+                run.click(arrow)
+                run.trace.append({"stage": "quest_player_recenter", "arrow_xy": list(arrow)})
+            else:
+                # Track the map background too: a perimeter indicator can stay fixed across jumps.
+                import numpy as np
+                thumb = np.asarray(run.frame.convert("L").resize((16, 9)), dtype=np.float32)
+                repeated = any(_distance(badge, old_xy) <= 0.01
+                               and float(np.abs(thumb - old_thumb).mean()) < 2.5
+                               for old_xy, old_thumb in seen)
+                if repeated:
+                    run.trace.append({"stage": "quest_map_repeated", "badge_xy": list(badge)})
+                    break
+                seen.append((tuple(badge), thumb))
+                run.click(badge)
+            run.sleep(1.15)
+            run.capture(f"{stage}-jump-{len(seen)}" if badge else f"{stage}-center")
+            if self._pin_editor_open(run):
+                self._dismiss_pin_editor(run)
+                run.trace.append({"stage": stage, "selected": False, "reason": "pin_editor_opened"})
+                break
+            if not self.detectors["is_map_open"](run.frame).get("open"):
+                run.trace.append({"stage": stage, "selected": False, "reason": "map_closed"})
+                return False
+            self._wait_map_settled(run)
+            state = self.detectors["is_map_open"](run.frame)
+            if badge is not None:
+                run.trace.append({"stage": stage, "found": True, "selected": True,
+                                  "badge_xy": list(badge), "detail_opened": bool(state.get("has_sidebar"))})
+            if state.get("has_sidebar"):
+                run.trace.append({"stage": "quest_detail_opened", "phase": stage,
+                                  "badge_xy": list(badge) if badge else None})
+                if not self._clear_quest_sidebar(run, stage, state):
+                    run.quest_map_ready = False
+                    return False
+                # Clicking a badge inside the ring can open its details, not
+                # move the map. Re-read the actual map before another click.
+                circle = _xy(self.detectors["detect_quest_circle"](run.frame), normalized=True)
+                fresh_badge = self._quest_layer_badge_xy(run)
+                run.trace.append({"stage": "quest_detail_rescan", "quest_xy": circle,
+                                  "badge_xy": fresh_badge})
+                if circle and (not fresh_badge or _distance(fresh_badge, circle) < .025):
+                    run.quest_map_ready = True
+                    break
+                if badge and fresh_badge and _distance(fresh_badge, badge) <= .01:
+                    run.quest_map_ready = True
+                    break
+            if badge is not None:
+                run.quest_map_ready = True
+        return run.quest_map_ready
+
     def _try_switch_to_quest_region_drawer(self, run) -> bool:
         """Open the bottom-right region drawer and click whichever region button bears Genshin's blue quest diamond."""
-        run.click(REGION_SWITCH_BTN_XY)
-        run.sleep(0.55)
-        run.capture("04-quest-region-drawer")
-        drawer = self._vision_detector("detect_region_drawer_open", run.frame)
+        drawer = self._open_region_drawer(run, "04-quest-region-drawer")
         if not drawer.get("open"):
-            run.trace.append({"stage": "quest_region_drawer", "open": False})
+            run.trace.append({"stage": "quest_region_drawer", **drawer})
             return False
         hit = self._vision_detector("find_quest_region_in_drawer", run.frame)
         click_xy = _xy(hit.get("click_xy"), normalized=True)
@@ -402,56 +533,15 @@ class CoordinateTeleportNavigator:
         # A stray map click can open the 标记 pin editor; close it before judging the map.
         if self._pin_editor_open(run):
             self._dismiss_pin_editor(run)
-        # Genshin ONLY draws the perimeter quest-compass badge when the tracked quest is OFF-SCREEN!
-        # Check it FIRST so false yellow-terrain patches in other nations never block jumping to the quest!
-        is_quest_mode = (target_name == "nearest_quest" or profile.get("strategy") == "nearest_to_quest_circle")
-        if is_quest_mode and not run.quest_layer_clicked:
-            # Tracked quest on another map layer: the top-right dark circle with a blue
-            # double-diamond + gold arrow jumps straight to the quest's layer/page.
-            quest_now = _xy(self.detectors["detect_quest_circle"](run.frame), normalized=True)
-            layer_fn = self.detectors.get("detect_quest_layer_badge")
-            layer_xy = _xy(layer_fn(run.frame), normalized=True) if callable(layer_fn) else None
-            badges_fn = self.detectors.get("detect_quest_badges")
-            if callable(badges_fn):
-                try:
-                    hits = badges_fn(run.frame) or []
-                except Exception:
-                    hits = []
-                run.trace.append({"stage": "quest_badge_scan",
-                                  "hits": [(h.get("x"), h.get("y"), h.get("variant"), h.get("score"))
-                                           for h in hits[:4]]})
-                layer_hits = [h for h in hits
-                              if h.get("variant") == "layers" and float(h.get("score") or 0.0) >= 0.65]
-                if layer_hits:
-                    layer_xy = _xy((layer_hits[0]["x"], layer_hits[0]["y"]), normalized=True)
-            if quest_now is None and layer_xy is not None:
-                run.click(layer_xy)
-                run.sleep(1.15)
-                run.capture("04-quest-layer-jump")
-                if self._pin_editor_open(run):
-                    self._dismiss_pin_editor(run)
-                self._wait_map_settled(run)
-                run.quest_layer_clicked = True
-                run.trace.append({"stage": "quest_layer_badge_jump", "badge_xy": list(layer_xy)})
-                pool, quest = self._rank_visual_candidates(run.frame, target_name, kind, profile)
-                run.trace.append({"stage": "visual_after_layer_jump",
-                                  "quest_xy": list(quest) if quest else None, "candidates": pool[:5]})
-                if pool:
-                    return _Navigation(True, "visual", candidates=pool)
-
-        if is_quest_mode:
-            quest_visible = _xy(self.detectors["detect_quest_circle"](run.frame), normalized=True) is not None
-            badge_fn = self.detectors.get("detect_offscreen_quest_badge")
-            badge_xy = None if quest_visible else (
-                _xy(badge_fn(run.frame), normalized=True) if callable(badge_fn) else None)
-            if badge_xy is not None:
-                run.click(badge_xy)
-                run.sleep(0.95)
-                run.capture("04-quest-badge-jump")
-                if self._pin_editor_open(run):
-                    self._dismiss_pin_editor(run)
-                self._wait_map_settled(run)
-                run.trace.append({"stage": "offscreen_quest_badge_jump", "badge_xy": list(badge_xy)})
+        is_quest_mode = (target_name == "nearest_quest" or profile.get("follow_quest")
+                         or profile.get("strategy") == "nearest_to_quest_circle")
+        if is_quest_mode and not run.quest_map_ready:
+            self._track_map_badge(run, "quest_layer_badge_jump")
+            state = self.detectors["is_map_open"](run.frame)
+            if not state.get("open"):
+                return _Navigation(False, "visual", reason="map_closed_during_quest_layer_jump")
+            if state.get("has_sidebar"):
+                return _Navigation(False, "visual", reason="quest_sidebar_failed_to_close")
 
         pool, quest = self._rank_visual_candidates(run.frame, target_name, kind, profile)
         run.trace.append({"stage": "visual_pan_fallback", "quest_xy": list(quest) if quest else None,
@@ -459,56 +549,42 @@ class CoordinateTeleportNavigator:
         if pool:
             return _Navigation(True, "visual", candidates=pool)
 
-        # When the quest circle IS visible on screen yet no waypoint passed the tight 0.065 radius,
-        # check whether the player's own bright-cyan arrow sits right next to the quest circle
-        # (occluding the anchor's white teardrop body, e.g. NodKraiUnderground!). If so, click
-        # +0.012 to the RIGHT of the player arrow to avoid the arrow and open the exact anchor!
-        if is_quest_mode and quest is not None:
-            arrow_xy = None
-            try:
-                arrow_fn = self.detectors.get("detect_map_player_arrow")
-                if arrow_fn is None:
-                    tt = self._module("teleport_tool")
-                    arrow_fn = getattr(tt, "detect_map_player_arrow", None) if tt is not None else None
-                if arrow_fn is not None:
-                    arrow_xy = _xy(arrow_fn(run.frame), normalized=True)
-            except Exception:
-                arrow_xy = None
+        if is_quest_mode and quest is not None and not profile.get("quest_offset_xy"):
+            arrow_xy = _xy(self.detectors["detect_map_player_arrow"](run.frame), normalized=True)
             if arrow_xy is not None and _distance(arrow_xy, quest) <= 0.065:
-                wider, _ = self._rank_visual_candidates(run.frame, target_name, kind, profile, proximity_radius=0.095)
-                offset_probe = {
-                    "x": round(min(0.73, arrow_xy[0] + 0.012), 4),
-                    "y": round(arrow_xy[1], 4),
-                    "kind": kind,
-                    "score": 0.9,
-                    "source": "arrow_right_offset",
-                }
-                merged = [offset_probe, *wider[:2]]
-                run.trace.append({"stage": "quest_arrow_overlap_offset", "quest_xy": list(quest),
-                                  "arrow_xy": list(arrow_xy), "candidates": merged[:3]})
-                return _Navigation(True, "visual", candidates=merged)
+                wider, _ = self._rank_visual_candidates(
+                    run.frame, target_name, kind, profile, proximity_radius=0.095)
+                verified = [{**hit, "source": "quest_circle_overlap"} for hit in wider[:2]]
+                run.trace.append({"stage": "quest_arrow_overlap_check", "quest_xy": list(quest),
+                                  "arrow_xy": list(arrow_xy), "candidates": verified})
+                if verified:
+                    return _Navigation(True, "visual", candidates=verified)
 
         # If targeting nearest_quest and quest is still not visible on screen, check the region drawer
         # for the nation/sub-map marked with Genshin's glowing tracked-quest diamond!
         if is_quest_mode and quest is None and self._try_switch_to_quest_region_drawer(run):
-            badge_fn = self.detectors.get("detect_offscreen_quest_badge")
-            badge_xy = _xy(badge_fn(run.frame), normalized=True) if callable(badge_fn) else None
-            if badge_xy is not None:
-                run.click(badge_xy)
-                run.sleep(0.95)
-                run.capture("04-quest-badge-jump-post-drawer")
-                run.trace.append({"stage": "offscreen_quest_badge_jump", "badge_xy": list(badge_xy)})
+            self._track_map_badge(run, "offscreen_quest_badge_jump")
+            state = self.detectors["is_map_open"](run.frame)
+            if not state.get("open"):
+                return _Navigation(False, "visual", reason="map_closed_during_quest_layer_jump")
+            if state.get("has_sidebar"):
+                return _Navigation(False, "visual", reason="quest_sidebar_failed_to_close")
             pool, quest = self._rank_visual_candidates(run.frame, target_name, kind, profile)
             run.trace.append({"stage": "visual_after_quest_region", "quest_xy": list(quest) if quest else None,
                               "candidates": pool[:5]})
             if pool:
                 return _Navigation(True, "visual", candidates=pool)
-        # A bounded four-direction sweep; each drag has normalized span 0.30.
+        # Sweep the eight positions around the current map viewport in a bounded grid.
         directions = (("right", (0.35, 0.5), (0.65, 0.5)),
                       ("down", (0.5, 0.35), (0.5, 0.65)),
                       ("left", (0.65, 0.5), (0.35, 0.5)),
-                      ("up", (0.5, 0.65), (0.5, 0.35)))
-        for direction, start, end in directions[:min(max_pan_steps, 4)]:
+                      ("left", (0.65, 0.5), (0.35, 0.5)),
+                      ("up", (0.5, 0.65), (0.5, 0.35)),
+                      ("up", (0.5, 0.65), (0.5, 0.35)),
+                      ("right", (0.35, 0.5), (0.65, 0.5)),
+                      ("right", (0.35, 0.5), (0.65, 0.5)))
+        pan_budget = min(max(0, int(max_pan_steps)), MAX_VISUAL_PAN_STEPS)
+        for direction, start, end in directions[:pan_budget]:
             run.drag(start, end)
             run.capture(f"04-spiral-{direction}")
             self._wait_map_settled(run)
@@ -629,8 +705,8 @@ class CoordinateTeleportNavigator:
         else:
             candidates, _ = self._rank_visual_candidates(run.frame, target_name, kind, profile)
             if not candidates:
-                # The player arrow can occlude an icon; only retain a verified arrow probe.
-                candidates = [c for c in navigation.candidates if c.get("source") == "arrow_right_offset"]
+                candidates = [c for c in navigation.candidates
+                              if c.get("source") == "quest_circle_overlap"]
             selection = "visual"
         if not candidates:
             return False
@@ -733,7 +809,7 @@ class CoordinateTeleportNavigator:
     def execute(self, actuator, capture_fn, *, target_name="nearest_quest", x=None, y=None,
                 region=None, map_name=None, kind=None, preferred_screen_xy=None, expected_area=None,
                 out_dir=None, step_prefix="", max_pan_steps=8, arrival_timeout_s=15.0,
-                close_map_on_fail=True) -> dict[str, Any]:
+                close_map_on_fail=True, follow_quest=False) -> dict[str, Any]:
         """Run the six stages and return a JSON-friendly trace, including failures.
 
         Actuator/capture exceptions intentionally propagate so foreground guards
@@ -744,6 +820,7 @@ class CoordinateTeleportNavigator:
         mode = "coordinate" if x is not None or y is not None else "profile"
         result_region = region
         map_was_opened = False
+        profile = {}
 
         def finish(ok=False, reason=None):
             if (not ok) and close_map_on_fail and map_was_opened and run.frame is not None:
@@ -767,6 +844,9 @@ class CoordinateTeleportNavigator:
                       "trace": run.trace}
             if reason:
                 result["reason"] = reason
+            if profile.get("follow_quest"):
+                result["landing_direction"] = self.detectors["quest_direction"](run.frame) if ok else None
+                result["destination_verified"] = False
             return result
 
         try:
@@ -792,6 +872,9 @@ class CoordinateTeleportNavigator:
             run.trace.append({"stage": "resolve_target", "ok": False, "error": str(exc)})
             return finish(reason="target_resolution_failed")
         profile = dict(_value(resolved, "profile", {}) or {})
+        point_id = _value(_value(resolved, "point"), "id")
+        if follow_quest or profile.get("strategy") == "nearest_to_quest_circle":
+            profile["follow_quest"] = True
         if preferred_screen_xy is not None:
             profile["preferred_screen_xy"] = list(preferred_screen_xy)
         if expected_area:
@@ -808,6 +891,16 @@ class CoordinateTeleportNavigator:
         if not self._ensure_map_open(run):
             return finish(reason="map_failed_to_open")
         map_was_opened = True
+        self._jump_to_quest_layer_before_region(run, resolved, profile)
+        if profile.get("follow_quest"):
+            run.trace.append({"stage": "guide_anchor", "target": target_name, "point_id": point_id,
+                              "region": result_region, "layer": _value(resolved, "layer") or profile.get("layer"),
+                              "expected_area": profile.get("expected_area"), "prefer_direction": profile.get("prefer_direction")})
+        state = self.detectors["is_map_open"](run.frame)
+        if not state.get("open"):
+            return finish(reason="map_closed_during_quest_layer_jump")
+        if state.get("has_sidebar"):
+            return finish(reason="quest_sidebar_failed_to_close")
         if not self._switch_region_and_layer(run, resolved, profile):
             return finish(reason="region_drawer_failed_to_close")
         zoom = self._normalize_zoom(run, resolved, profile)

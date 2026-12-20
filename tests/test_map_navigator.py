@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -10,6 +11,7 @@ from PIL import Image, ImageDraw
 
 from uga.map_navigator import (
     CoordinateTeleportNavigator,
+    MAX_VISUAL_PAN_STEPS,
     REGION_SWITCH_BTN_XY,
     SURFACE_LAYER_BTN_XY,
     _Run,
@@ -292,6 +294,179 @@ class NavigatorTests(unittest.TestCase):
     def run_nav(self, fixture, **kwargs):
         return fixture.nav.execute(fixture.actuator, fixture.game.capture, **kwargs)
 
+    def test_registry_profile_and_point_id_follow_fresh_badges_then_select_right_anchor(self):
+        from uga.map_coords import WaypointRegistry
+
+        for name in ('ruins_upper_bridge', 'nodkrai_ruins_upper_bridge', 'new_kijie_city'):
+            with self.subTest(name=name):
+                f = self.build(atlas=False)
+                f.nav.registry = WaypointRegistry.load(WaypointRegistry.DEFAULT_WAYPOINTS_PATH)
+                f.game.sidebar = False
+                f.game.popup_required = False
+                f.game.custom_hits = [{'x': .496, 'y': .5}, {'x': .55, 'y': .5}]
+                f.game.quest_xy = None
+                steps = [(0.46, .48), (.91, .15), (.71, .23)]
+                clicks = []
+                def capture():
+                    im = f.game.capture()
+                    im.info['step'] = len(clicks)
+                    return im
+
+                def act(action):
+                    if action['kind'] == 'click_client':
+                        clicks.append((action['x'], action['y']))
+                        if len(clicks) <= len(steps):
+                            if len(clicks) == len(steps):
+                                f.game.quest_xy = (.5, .5)
+                            return
+                    f.game.execute(action)
+
+                f.actuator.execute = act
+                f.nav.detectors.update(detect_quest_badges=lambda im: [],
+                    detect_map_player_arrow=lambda im: steps[0],
+                    detect_offscreen_quest_badge=lambda im: None,
+                    detect_quest_layer_badge=lambda im: steps[im.info['step']] if im.info['step'] in (1, 2) else None,
+                    quest_direction=lambda im: {'world_frame': im.info['state']['world']})
+                result = f.nav.execute(f.actuator, capture, target_name=name)
+                self.assertTrue(result['ok'], result)
+                self.assertEqual(clicks[:3], steps)
+                self.assertEqual(result['clicked_xy'], [.496 if name == 'new_kijie_city' else .55, .5])
+                self.assertEqual(result['landing_direction'], {'world_frame': True})
+                self.assertFalse(result['destination_verified'])
+                self.assertEqual(f.ocr.calls, [])
+
+    def test_quest_detail_dismisses_once_rescans_then_picks_anchor(self):
+        from uga.map_coords import WaypointRegistry
+
+        f = self.build(atlas=False)
+        f.nav.registry = WaypointRegistry.load()
+        f.game.sidebar = False
+        f.game.popup_required = False
+        f.game.quest_xy = (.467, .506)
+        f.game.custom_hits = [{"x": .562, "y": .495}, {"x": .496, "y": .495}]
+        f.zoom_clicks.return_value = 0
+        badge = (.468, .507)
+        f.nav.detectors.update(detect_quest_layer_badge=lambda im: badge,
+            detect_quest_badges=lambda im: [], quest_direction=lambda im: {"area": False})
+        def act(action):
+            f.actuator.actions.append(action)
+            if (action.get('x'), action.get('y')) == badge:
+                f.game.sidebar = True
+            else:
+                f.game.execute(action)
+        f.actuator.execute = act
+        result = self.run_nav(f, target_name="nodkrai_ruins_upper_bridge")
+        self.assertTrue(result["ok"], result)
+        f.zoom_clicks.assert_called_once_with(2.2, 4.0)
+        self.assertEqual(result["clicked_xy"], [.496, .495])
+        self.assertEqual(len(self.clicks(f, badge)), 1)
+        self.assertEqual(len(self.clicks(f, CLOSE_SIDEBAR_XY)), 1)
+        self.assertFalse(self.clicks(f, REGION_SWITCH_BTN_XY))
+        rescan = next(r for r in result["trace"] if r["stage"] == "quest_detail_rescan")
+        self.assertEqual(rescan["quest_xy"], f.game.quest_xy)
+
+    def test_persistent_quest_detail_is_not_a_region_control(self):
+        f = self.build(atlas=False)
+        f.game.map_open = True
+        f.game.quest_xy = None
+        run = _Run(f.actuator, f.game.capture, frame=f.game.capture())
+        self.assertFalse(f.nav._try_switch_to_quest_region_drawer(run))
+        self.assertFalse(f.nav._switch_region_and_layer(run, f.registry.target, {}))
+        self.assertFalse(f.actuator.actions)
+        self.assertTrue(all(not row.get('open') or row['has_sidebar'] for row in run.trace))
+
+    def test_named_guide_overlap_does_not_select_farther_east_hall(self):
+        from uga.map_coords import WaypointRegistry
+
+        f = self.build(atlas=False)
+        f.game.quest_xy = (.47, .505)
+        f.game.custom_hits = [{"x": .547, "y": .496}]
+        f.nav.detectors['detect_map_player_arrow'] = lambda im: (.5, .5)
+        profile = WaypointRegistry.load().profiles['ruins_upper_bridge']
+        run = _Run(f.actuator, f.game.capture, frame=f.game.capture(), quest_map_ready=True)
+        result = f.nav._visual_pan(run, 'ruins_upper_bridge', 'waypoint', profile, 0)
+        self.assertFalse(result.ok)
+        self.assertFalse(f.actuator.actions)
+
+    def test_saved_map_before_and_after_tracking_loss(self):
+        from uga.map_coords import WaypointRegistry
+
+        folder = Path(__file__).resolve().parents[1] / 'artifacts/lumine2-live/api-uqjx93mr'
+        if not folder.is_dir():
+            self.skipTest('local map replay unavailable')
+        nav = CoordinateTeleportNavigator()
+        profile = WaypointRegistry.load().profiles['ruins_upper_bridge']
+        def load(tag):
+            with Image.open(folder / f'1-tp-{tag}.jpg') as im:
+                return im.convert('RGB')
+        before = load('01-map-opened')
+        side = load('pre_region_quest_layer_badge-jump-1')
+        self.assertTrue(nav.detectors['is_map_open'](side)['has_sidebar'])
+        self.assertFalse(nav.detectors['detect_transfer_button'](side)['visible'])
+        states = iter([side, side, before])
+        f = self.build()
+        run = _Run(f.actuator, lambda: next(states), frame=before)
+        self.assertTrue(nav._track_map_badge(run, 'replay'))
+        self.assertEqual(len(f.actuator.actions), 2)
+        self.assertTrue(self.clicks(f, CLOSE_SIDEBAR_XY))
+        pool, circle = nav._rank_visual_candidates(run.frame, 'ruins_upper_bridge', 'waypoint', profile)
+        self.assertAlmostEqual(circle[0], .467, delta=.006)
+        self.assertEqual([hit['source'] for hit in pool], ['waypoint_rim_by_arrow'])
+        self.assertAlmostEqual(pool[0]['x'], .49, delta=.005)
+        zoomed = load('03-zoom-normalized')
+        self.assertAlmostEqual(nav.detectors['detect_quest_circle'](zoomed)[0], .475, delta=.004)
+        self.assertIsNone(nav.detectors['detect_quest_circle'](load('04-quest-region-drawer')))
+
+    def test_arrow_covers_middle_of_waypoint_after_turn(self):
+        from uga.map_coords import WaypointRegistry
+
+        folder = Path(__file__).resolve().parents[1] / 'artifacts/lumine2-live/api-sb8if21b'
+        if not folder.is_dir():
+            self.skipTest('second live arrow heading unavailable')
+        nav = CoordinateTeleportNavigator()
+        target = WaypointRegistry.load().resolve_target('nodkrai_ruins_upper_bridge')
+        for tag in ('2-tp-03-zoom-normalized', '4-tp-pre_region_quest_layer_badge-sidebar-closed',
+                    '6-tp-pre_region_quest_layer_badge-sidebar-closed'):
+            with self.subTest(tag=tag), Image.open(folder / (tag + '.jpg')) as im:
+                pool, _ = nav._rank_visual_candidates(im, target.target_name, target.kind, target.profile)
+                self.assertEqual([hit['source'] for hit in pool], ['waypoint_rim_by_arrow'])
+                self.assertAlmostEqual(pool[0]['x'], .49, delta=.006)
+
+    def test_same_badge_tracks_changed_map_then_reports_repeated_frame(self):
+        f = self.build()
+        f.game.map_open = True
+        f.nav.detectors.update(detect_quest_badges=lambda im: [], detect_quest_layer_badge=lambda im: (.85, .1),
+                               detect_map_player_arrow=Mock(side_effect=AssertionError))
+        run = _Run(f.actuator, lambda: Image.new('RGB', (120, 90), 'white'))
+        run.frame = Image.new('RGB', (120, 90), 'black')
+        for im in (run.frame,):
+            im.info['state'] = f.game.capture().info['state']
+        f.nav.detectors.update(is_map_open=lambda im: {'open': True}, detect_quest_circle=lambda im: None,
+                               detect_transfer_button=lambda im: {})
+        self.assertTrue(f.nav._track_map_badge(run, 'scan'))
+        self.assertEqual(len(f.actuator.actions), 2)
+        self.assertEqual(run.trace[-1]['stage'], 'quest_map_repeated')
+
+    def test_missing_badge_recenters_player_then_reads_fresh_badge(self):
+        f = self.build()
+        f.game.map_open = True
+        run = _Run(f.actuator, f.game.capture)
+        run.frame = f.game.capture()
+        player = (.49, .51)
+        f.nav.detectors.update(detect_quest_badges=lambda im: [], detect_quest_layer_badge=lambda im: None,
+            detect_quest_circle=lambda im: None, detect_offscreen_quest_badge=lambda im: None,
+            detect_map_player_arrow=lambda im: player,
+            is_map_open=lambda im: {'open': True},
+            detect_transfer_button=lambda im: {})
+        badge = (.73, .19)
+        scans = iter([None, badge, badge])
+        f.nav._quest_layer_badge_xy = lambda r: next(scans)
+        self.assertTrue(f.nav._track_map_badge(run, 'scan'))
+        self.assertEqual([tuple(action[k] for k in ('x', 'y')) for action in f.actuator.actions],
+                         [player, badge])
+        self.assertEqual(run.trace[0]['stage'], 'quest_badge_missing')
+        self.assertEqual(run.trace[1]['stage'], 'quest_player_recenter')
+
     def test_plain_and_low_score_badges_are_not_clicked_as_layer_jumps(self):
         for hit in (
             {"x": 0.48, "y": 0.5, "variant": "plain", "score": 0.99},
@@ -313,6 +488,143 @@ class NavigatorTests(unittest.TestCase):
                 self.assertNotIn(hit["x"], [a.get("x") for a in f.actuator.actions
                                              if a["kind"] == "click_client"])
                 self.assertNotIn("quest_layer_badge_jump", [t.get("stage") for t in run.trace])
+
+    def test_mid_score_layers_arrow_badge_jumps_to_the_tracked_quest_layer(self):
+        f = self.build(Target(mode="visual", target_name="nearest_quest", x=None, y=None,
+                              region=None, profile={"strategy": "nearest_to_quest_circle"}))
+        f.game.map_open = True
+        f.game.quest_xy = None
+        badge = {"x": 0.30, "y": 0.1111, "variant": "layers_arrow",
+                 "score": 0.534, "arrow_above": True}
+        f.nav.detectors["detect_quest_circle"] = lambda _im: None
+        f.nav.detectors["detect_quest_badges"] = lambda _im: [badge]
+        f.nav.detectors["detect_quest_layer_badge"] = lambda _im: None
+        f.nav.detectors["detect_offscreen_quest_badge"] = lambda _im: None
+        f.nav._rank_visual_candidates = Mock(return_value=([{"x": 0.5, "y": 0.5}], (0.5, 0.5)))
+        run = _Run(f.actuator, f.game.capture)
+        run.frame = f.game.capture()
+
+        result = f.nav._visual_pan(run, "nearest_quest", "waypoint",
+                                   f.registry.target.profile, 0)
+
+        self.assertTrue(result.ok)
+        self.assertEqual(result.candidates, [{"x": 0.5, "y": 0.5}])
+        self.assertEqual(f.actuator.actions[0], {
+            "kind": "click_client", "x": badge["x"], "y": badge["y"], "button": "left"})
+        self.assertIn("quest_layer_badge_jump", [row["stage"] for row in run.trace])
+
+    def test_underground_profile_jumps_to_quest_layer_before_region_switch(self):
+        target = Target(mode="coordinate", target_name="ruins_upper_bridge", x=100.0, y=200.0,
+                        region="至冬", map_name="NodKraiUnderground", layer="underground",
+                        target_zoom=4.0,
+                        profile={"strategy": "nearest_to_quest_circle", "region": "至冬",
+                                 "layer": "underground"})
+        f = self.build(target)
+        f.game.map_open = True
+        f.game.quest_xy = None
+        f.nav.detectors["detect_quest_layer_badge"] = lambda _im: (0.30, 0.11)
+        run = _Run(f.actuator, f.game.capture)
+        run.frame = f.game.capture()
+
+        self.assertTrue(f.nav._jump_to_quest_layer_before_region(run, target, target.profile))
+        self.assertTrue(run.quest_map_ready)
+        self.assertTrue(f.nav._switch_region_and_layer(run, target, target.profile))
+
+        self.assertEqual(f.actuator.actions[0], {
+            "kind": "click_client", "x": 0.30, "y": 0.11, "button": "left"})
+        self.assertFalse(self.clicks(f, REGION_SWITCH_BTN_XY))
+        self.assertEqual(f.ocr.calls, [])
+        self.assertIn("region_switch_skipped", [row["stage"] for row in run.trace])
+
+    def test_underground_layer_badge_takes_precedence_over_visible_quest_circle(self):
+        target = Target(mode="coordinate", target_name="ruins_upper_bridge", x=100.0, y=200.0,
+                        region="至冬", map_name="NodKraiUnderground", layer="underground",
+                        target_zoom=4.0,
+                        profile={"strategy": "nearest_to_quest_circle", "region": "至冬",
+                                 "layer": "underground"})
+        f = self.build(target)
+        f.game.map_open = True
+        f.game.quest_xy = (0.4734, 0.4556)
+        f.nav.detectors["detect_quest_layer_badge"] = lambda _im: (0.2957, 0.1132)
+        f.nav.detectors["detect_quest_badges"] = lambda _im: []
+        run = _Run(f.actuator, f.game.capture)
+        run.frame = f.game.capture()
+
+        self.assertTrue(f.nav._jump_to_quest_layer_before_region(run, target, target.profile))
+        self.assertTrue(run.quest_map_ready)
+        self.assertTrue(f.nav._switch_region_and_layer(run, target, target.profile))
+
+        self.assertEqual(f.actuator.actions[0], {
+            "kind": "click_client", "x": 0.2957, "y": 0.1132, "button": "left"})
+        self.assertFalse(self.clicks(f, REGION_SWITCH_BTN_XY))
+        self.assertIn("pre_region_quest_layer_badge", [row["stage"] for row in run.trace])
+
+    def test_visible_underground_quest_circle_avoids_layer_and_region_clicks(self):
+        target = Target(mode="coordinate", target_name="ruins_upper_bridge", x=100.0, y=200.0,
+                        region="至冬", map_name="NodKraiUnderground", layer="underground",
+                        target_zoom=4.0,
+                        profile={"strategy": "nearest_to_quest_circle", "region": "至冬",
+                                 "layer": "underground",
+                                 "search_region": [0.35, 0.30, 0.72, 0.75]})
+        f = self.build(target, atlas=False)
+        f.game.map_open = True
+        f.game.quest_xy = (0.5, 0.5007)
+        f.game.custom_hits = [{"x": 0.5316, "y": 0.4948, "kind": "waypoint", "score": 0.824}]
+        f.nav.detectors["detect_quest_layer_badge"] = lambda _im: None
+        f.nav.detectors["detect_quest_badges"] = lambda _im: []
+        f.nav.detectors["detect_offscreen_quest_badge"] = lambda _im: (0.9633, 0.1576)
+        run = _Run(f.actuator, f.game.capture)
+        run.frame = f.game.capture()
+
+        self.assertTrue(f.nav._jump_to_quest_layer_before_region(run, target, target.profile))
+        self.assertTrue(f.nav._switch_region_and_layer(run, target, target.profile))
+        navigation = f.nav._visual_pan(run, "ruins_upper_bridge", "waypoint", target.profile, 0)
+
+        self.assertTrue(navigation.ok)
+        self.assertEqual(navigation.candidates[0]["x"], 0.5316)
+        self.assertTrue(run.quest_map_ready)
+        self.assertFalse(any(action["kind"] == "click_client" for action in f.actuator.actions))
+        self.assertIn("tracked_quest_visible_before_region", [row["stage"] for row in run.trace])
+
+    def test_arrow_overlap_clicks_only_a_detected_nearby_waypoint(self):
+        f = self.build(Target(mode="visual", target_name="nearest_quest", x=None, y=None,
+                              region=None, profile={"strategy": "nearest_to_quest_circle",
+                                                    "search_region": [0.35, 0.30, 0.72, 0.75]}),
+                       atlas=False)
+        f.game.map_open = True
+        f.game.sidebar = False
+        f.game.quest_xy = (0.4754, 0.4542)
+        f.game.custom_hits = [{"x": 0.5316, "y": 0.4948, "kind": "waypoint", "score": 0.824}]
+        f.nav.detectors["detect_map_player_arrow"] = lambda _im: (0.498, 0.5035)
+        run = _Run(f.actuator, f.game.capture)
+        run.frame = f.game.capture()
+        navigation = f.nav._visual_pan(run, "nearest_quest", "waypoint",
+                                       f.registry.target.profile, 0)
+
+        self.assertTrue(navigation.ok)
+        self.assertEqual(navigation.candidates[0]["source"], "quest_circle_overlap")
+        self.assertTrue(f.nav._select_and_confirm_transfer(
+            run, navigation, "nearest_quest", "waypoint", f.registry.target.profile))
+        self.assertEqual(f.actuator.actions[0], {
+            "kind": "click_client", "x": 0.5316, "y": 0.4948, "button": "left"})
+
+    def test_arrow_overlap_without_detected_waypoint_fails_closed(self):
+        f = self.build(Target(mode="visual", target_name="nearest_quest", x=None, y=None,
+                              region=None, profile={"strategy": "nearest_to_quest_circle"}),
+                       atlas=False)
+        f.game.map_open = True
+        f.game.sidebar = False
+        f.game.quest_xy = (0.4754, 0.4542)
+        f.game.custom_hits = []
+        f.nav.detectors["detect_map_player_arrow"] = lambda _im: (0.498, 0.5035)
+        run = _Run(f.actuator, f.game.capture)
+        run.frame = f.game.capture()
+        navigation = f.nav._visual_pan(run, "nearest_quest", "waypoint",
+                                       f.registry.target.profile, 0)
+
+        self.assertFalse(navigation.ok)
+        self.assertEqual(navigation.reason, "no_matching_nearby_waypoint")
+        self.assertFalse(any(action["kind"] == "click_client" for action in f.actuator.actions))
 
     def clicks(self, fixture, xy):
         return [action for action in fixture.actuator.actions if action["kind"] == "click_client"
@@ -474,7 +786,7 @@ class NavigatorTests(unittest.TestCase):
                 f.game.quest_xy = quest
                 result = self.run_nav(f, max_pan_steps=99)
                 self.assertFalse(result["ok"])
-                self.assertEqual(result["pan_steps"], 4)
+                self.assertEqual(result["pan_steps"], MAX_VISUAL_PAN_STEPS)
                 self.assertIsNone(result["clicked_xy"])
                 self.assertFalse(self.clicks(f, TRANSFER_BTN_XY))
 

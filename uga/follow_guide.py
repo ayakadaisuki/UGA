@@ -109,6 +109,14 @@ def load_follow_guide(path: str | Path, *, metadata_path: str | Path | None = No
         if not isinstance(refs, list) or any(not isinstance(r, dict) or 'image' not in r for r in refs):
             raise FollowGuideError(f'{block_id}: references must be image objects')
         for ref in refs:
+            if 'path_hint' in ref:
+                hint = ref['path_hint']
+                if (ref.get('role') not in {'navigation-reference', 'arrival'} or
+                        not isinstance(hint, str) or not hint.strip() or len(hint) > 120):
+                    raise FollowGuideError(f'{block_id}: invalid path_hint')
+            if 'path_bearing' in ref and ('path_hint' not in ref or type(ref['path_bearing']) is not int or
+                                           not 0 <= ref['path_bearing'] < 360):
+                raise FollowGuideError(f'{block_id}: invalid path_bearing')
             roi = ref.get('roi_norm')
             if roi is not None and (not isinstance(roi, list) or len(roi) != 4 or
                                     any(type(v) not in (int, float) or not 0 <= v <= 1 for v in roi) or

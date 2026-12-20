@@ -96,8 +96,17 @@ def _drop_conflicts(group: tuple[str, ...]) -> list[str]:
     return kept
 
 
+def _split_evenly(total: int, count: int) -> tuple[int, ...]:
+    """Match Lumine2's signed remainder-first split for per-slice mouse motion."""
+    if count <= 0:
+        return ()
+    base, remainder = divmod(abs(total), count)
+    direction = 1 if total >= 0 else -1
+    return tuple(direction * (base + (index < remainder)) for index in range(count))
+
+
 def build_plan(chunk, *, look_scale: float = 1.0, max_look: int = LOOK_LIMIT,
-               held_before: tuple[str, ...] = ()) -> Plan:
+               held_before: tuple[str, ...] = (), native_keys: bool = False) -> Plan:
     """Expand a parsed chunk; unknown or OS-level tokens are dropped and reported.
 
     ``held_before`` is what is still physically down from the previous chunk, so
@@ -110,7 +119,9 @@ def build_plan(chunk, *, look_scale: float = 1.0, max_look: int = LOOK_LIMIT,
         k for k in held_before if k in _BUTTONS or trail_name(k) is not None)
     for group in chunk.steps:
         kept: list[str] = []
-        for token in _drop_conflicts(tuple(group)):
+        # The original six-slot policy may press opposite directions together.
+        # Dropping only one would turn a cancellation into a movement.
+        for token in (dict.fromkeys(group) if native_keys else _drop_conflicts(tuple(group))):
             if token in _OS_KEYS or (trail_name(token) is None and token not in _BUTTONS):
                 blocked.append(token)
                 continue
@@ -127,7 +138,10 @@ def build_plan(chunk, *, look_scale: float = 1.0, max_look: int = LOOK_LIMIT,
 class NativeInput:
     """Foreground-only keyboard/mouse dispatch for one explicitly targeted window."""
 
-    def __init__(self, target: WindowRef, desktop: WindowState) -> None:
+    def __init__(self, target: WindowRef, desktop: WindowState, *,
+                 native_lumine_timing: bool = False) -> None:
+        if type(native_lumine_timing) is not bool:
+            raise TypeError("native_lumine_timing must be a bool")
         import pydirectinput
 
         self.target = target
@@ -136,11 +150,25 @@ class NativeInput:
         self._release = getattr(pydirectinput.keyUp, "__wrapped__", pydirectinput.keyUp)
         self._held: set[str] = set()
         self._buttons: set[str] = set()
+        # Opt-in for the Lumine2 protocol's six 33 ms mouse-turn slices. The
+        # public attribute can also be set by the MCP-side driver setup.
+        self.native_lumine_timing = native_lumine_timing
         # Every physical transition, with a monotonic stamp. `held_ms` in a
         # receipt measures one call; this measures the keyboard. The two differ
         # by every carried key across an inference gap, which is exactly the
         # number a walk test has to report.
         self.journal: list[dict] = []
+
+    @property
+    def native_lumine_timing(self) -> bool:
+        """Whether camera motion follows Lumine2's six action slices."""
+        return self._native_lumine_timing
+
+    @native_lumine_timing.setter
+    def native_lumine_timing(self, enabled: bool) -> None:
+        if type(enabled) is not bool:
+            raise TypeError("native_lumine_timing must be a bool")
+        self._native_lumine_timing = enabled
 
     def _note(self, token: str, op: str) -> None:
         self.journal.append({'t': monotonic(), 'wall': time(), 'op': op, 'key': token})
@@ -197,7 +225,11 @@ class NativeInput:
         if name is None or token not in self._held:
             return
         # Releasing a possibly-held key must not depend on cursor position.
-        self._release(name, _pause=False)
+        if self._release(name, _pause=False) is False:
+            # pydirectinput may report a rejected SendInput without raising.
+            # Retain ownership so release_all(), receipts, and callers do not
+            # incorrectly forget a key that may still be physically down.
+            raise RuntimeError(f"Windows did not accept key-up for {token!r}.")
         self._held.discard(token)
         self._note(token, 'up')
 
@@ -259,6 +291,9 @@ class NativeInput:
         """
         if not 10 <= slot_ms <= 500:
             raise ValueError("slot_ms must be in [10, 500]")
+        if self.native_lumine_timing:
+            return self._execute_native_lumine(plan, slot_ms=slot_ms,
+                                               cancel_check=cancel_check, carry=carry)
         self._check()
         started = monotonic()
         if plan.wheel:
@@ -283,6 +318,53 @@ class NativeInput:
         return {"slots": len(plan.segments), "held_ms": round((monotonic() - started) * 1000, 1),
                 "keys": list(plan.keys), "buttons": list(plan.buttons),
                 "blocked": list(plan.blocked), "carried": list(self.held) if carry else []}
+
+    def _execute_native_lumine(self, plan: Plan, *, slot_ms: int,
+                               cancel_check=None, carry: bool = False) -> dict:
+        """Dispatch camera deltas alongside the six Lumine2 key-time slices.
+
+        Upstream ``action_protocol.split_evenly`` sends every X/Y unit exactly
+        once, with signed remainders assigned to the earliest slices. Wheel
+        dispatch deliberately remains the legacy whole-batch operation: this
+        driver receives a padded six-group Chunk and cannot recover the source
+        reply's original keyboard-slice count used by the upstream wheel rule.
+        """
+        count = len(plan.segments)
+        mouse_x = _split_evenly(plan.look[0], count)
+        mouse_y = _split_evenly(plan.look[1], count)
+        try:
+            self._check()
+            if cancel_check is not None:
+                cancel_check()
+            started = monotonic()
+            if plan.wheel:
+                self.apply_wheel(plan.wheel)
+            for index, segment in enumerate(plan.segments):
+                self._check()
+                for token in segment.up:
+                    self.release(token)
+                for token in segment.down:
+                    self.press(token)
+                dx, dy = mouse_x[index], mouse_y[index]
+                if dx or dy:
+                    self._check()
+                    self._send_mouse(_MOUSEEVENTF_MOVE, dx, dy)
+                target_at = started + (index + 1) * slot_ms / 1000
+                while (remaining := target_at - monotonic()) > 0:
+                    sleep(min(remaining, 0.004))
+                # Recheck emergency-stop/focus at every boundary, including
+                # the last one, before an optional cancellation callback.
+                self._check()
+                if cancel_check is not None:
+                    cancel_check()
+        except BaseException:
+            self.release_all()
+            raise
+        if not carry:
+            self.release_all()
+        return {"slots": len(plan.segments), "held_ms": round((monotonic() - started) * 1000, 1),
+                "keys": list(plan.keys), "buttons": list(plan.buttons),
+                "blocked": list(plan.blocked), "carried": list(self.held)}
 
 
 @contextmanager

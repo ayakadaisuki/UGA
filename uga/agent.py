@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 from contextlib import nullcontext
+from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 from time import monotonic, sleep, time
@@ -18,15 +19,19 @@ from typing import Callable
 
 from .abilities import MAX_STEPS as MAX_MACRO_STEPS, MAX_TOTAL_MS, MacroError, parse_step
 from .executor import Executor, ToolResult
-from .gs_protocol import KEY_VOCAB
+from .gs_protocol import Chunk, KEY_VOCAB
 from .model_adapter import ModelAdapterError, OpenAICompatibleAdapter, ToolCall
 from .movement import InputRefused, MoveStatus
-from .session import _compare, new_run, read_frame
+from .observation import inspect_quest_marker, marker_direction, quest_marker_hint
+from .path_progress import PathProgress
+from .session import MinimapTranslationTracker, _compare, minimap_displacement, new_run, read_frame
 from .windows import WindowRef, WindowsDesktop
 
 MAX_NOOP_STREAK = 5
 MAX_MOVEMENT_IDLE_STREAK = 1
 MAX_CONSECUTIVE_TOOL_ERRORS = 3
+DIRECTIONAL_STALL_WARNING_ACTIONS = 2
+MAX_UNTRANSLATED_DIRECTIONAL_ACTIONS = 4
 
 _BLOCKED_TOKENS = frozenset(("Alt", "Tab", "Caps", "Pause", "Win"))
 _AGENT_KEYS = frozenset(KEY_VOCAB - _BLOCKED_TOKENS)
@@ -112,14 +117,158 @@ def _inspect_spatial(frame) -> dict:
     return {"quest_marker": None, "minimap_compass": None, "in_quest_area": False}
 
 
-def _validate_macro(raw_steps) -> list[dict]:
+def _directional_keys(decision: ToolCall) -> set[str]:
+    """Inspect all slices, including direction changes and mixed camera moves."""
+    arguments = decision.arguments
+    if decision.name == "uga_walk":
+        keys = arguments.get("keys") if isinstance(arguments, dict) else None
+        return set(keys) & set('WASD') if isinstance(keys, (list, tuple)) else set()
+    if decision.name != "uga_macro":
+        return set()
+    steps = arguments.get("steps") if isinstance(arguments, dict) else None
+    if not isinstance(steps, list):
+        return set()
+    keys = set()
+    try:
+        for raw in _normalize_macro_steps(steps):
+            step = parse_step(raw)
+            groups = ([step.keys] if step.op in {"tap", "hold"} else
+                      step.chunk.steps if step.op == "chunk" else [])
+            keys.update(*groups)
+    except ValueError:
+        pass  # The full macro validator rejects malformed steps before dispatch.
+    return keys & set('WASD')
+
+
+def _has_directional_input(decision: ToolCall) -> bool:
+    return bool(_directional_keys(decision))
+
+
+def _ground_vetoes(ground: dict, keys) -> dict[str, str]:
+    # A requested retreat is also unconfirmed: the camera has no rear strip.
+    strips = ground.get('near_ground')
+    strips = strips if isinstance(strips, dict) else {}
+    blocked = {}
+    for key, side in (('W', 'front'), ('A', 'left'), ('D', 'right'), ('S', None)):
+        state = strips.get(side) if side else None
+        if key in keys and state != 'clear':
+            blocked[key] = 'gap' if state == 'gap' else 'unknown'
+    return blocked
+
+
+def _pure_direction_decision(decision: ToolCall) -> str | None:
+    steps = decision.arguments.get("steps") if decision.name == "uga_macro" else None
+    if not isinstance(steps, list):
+        return None
+    keys = set()
+    try:
+        for raw in _normalize_macro_steps(steps):
+            step = parse_step(raw)
+            if step.op == "wait":
+                continue
+            if step.op in {"tap", "hold"}:
+                keys.update(step.keys)
+            elif step.op == "chunk" and not any(step.chunk.mouse):
+                keys.update(*step.chunk.steps)
+            else:
+                return None
+    except ValueError:
+        return None
+    return keys.pop() if len(keys) == 1 and keys <= {"W", "A", "S", "D"} else None
+
+
+def _bounded_camera_proposal(decision: ToolCall, limit: int) -> ToolCall:
+    if decision.source not in {'lumine2_movement_action', 'lumine2_native_movement_action'} or decision.name != 'uga_macro':
+        return decision
+    steps = decision.arguments.get('steps')
+    if set(decision.arguments) != {'steps'} or not isinstance(steps, list) or len(steps) != 1:
+        return decision
+    try:
+        chunk = parse_step(steps[0]).chunk
+    except ValueError:
+        return decision
+    if not chunk or chunk.dz or any(chunk.steps):
+        return decision
+    span = max(abs(chunk.dx), abs(chunk.dy))
+    if span <= limit:
+        return decision
+    bounded = Chunk(round(chunk.dx * limit / span), round(chunk.dy * limit / span), 0, chunk.steps)
+    return replace(decision, arguments={'steps': [{'op': 'chunk', 'action': bounded.history_text}]})
+
+
+def _shorten_native_walk(decision: ToolCall, executor: Executor) -> ToolCall:
+    """Opt-in only. Remove the tail of a uniform six-slot hold, never add input."""
+    limit = getattr(executor, 'max_walk_slices', None)
+    if (decision.source != 'lumine2_native_movement_action' or decision.name != 'uga_macro'
+            or getattr(executor, 'trim_walk', False) is not True or not executor.exact_walk
+            or executor.max_camera_delta != 0 or not executor.walk_keys
+            or type(limit) is not int or not 1 <= limit < 6):
+        return decision
+    steps = decision.arguments.get('steps')
+    if set(decision.arguments) != {'steps'} or type(steps) is not list or len(steps) != 1:
+        return decision
+    try:
+        chunk = parse_step(steps[0]).chunk
+    except ValueError:
+        return decision
+    if not chunk or any(chunk.mouse) or any(set(group) != executor.walk_keys for group in chunk.steps):
+        return decision
+    bounded = Chunk(0, 0, 0, chunk.steps[:limit] + ((),) * (6 - limit))
+    return replace(decision, arguments={'steps': [{'op': 'chunk', 'action': bounded.history_text}]})
+
+
+def _with_motion_context(goal: str, context: str) -> str:
+    """Keep the command intact, dropping low-priority evidence first."""
+    command = '【本轮唯一局部目标】\n' + goal.strip()
+    if len(command) > 2048:
+        return goal
+    lines = []
+    room = 2048 - len(command)
+    for line in reversed(context.strip().splitlines()):
+        if line and len(line) + 1 <= room:
+            lines.append(line)
+            room -= len(line) + 1
+    return '\n'.join([*reversed(lines), command])
+
+
+def _validate_macro(raw_steps, *, max_camera_delta: int | None = None,
+                    walk_keys: frozenset[str] | None = None,
+                    max_walk_slices: int | None = None, exact_walk: bool = False) -> list[dict]:
     """Validate a model-selected macro against the installed game grammar."""
     if type(raw_steps) is not list or not 1 <= len(raw_steps) <= MAX_MACRO_STEPS:
         raise MacroError(f"agent macro must contain 1-{MAX_MACRO_STEPS} steps")
+    if max_camera_delta is not None and (type(max_camera_delta) is not int or max_camera_delta < 0):
+        raise ValueError("max_camera_delta must be a nonnegative integer")
+    if exact_walk and not walk_keys:
+        raise ValueError('exact_walk requires non-empty walk_keys')
+    if max_walk_slices is not None:
+        if type(max_walk_slices) is not int or not 1 <= max_walk_slices <= 6:
+            raise ValueError("max_walk_slices must be an integer from 1 to 6")
+        if not walk_keys:
+            raise ValueError("max_walk_slices requires non-empty walk_keys")
     checked = []
     total_ms = 0
     for raw in raw_steps:
         step = parse_step(raw)
+        if walk_keys is not None:
+            if len(raw_steps) != 1 or step.op != "chunk" or step.chunk.dz:
+                raise MacroError("walk_keys requires a single motion chunk with zero wheel")
+            denied = set().union(*step.chunk.steps) - walk_keys
+            if denied:
+                raise MacroError(f"keys outside walk_keys: {', '.join(sorted(denied))}")
+            for group in step.chunk.steps:
+                if {'W', 'S'} <= set(group) or {'A', 'D'} <= set(group):
+                    raise MacroError('opposing directions in one walk slot')
+                if exact_walk and group and set(group) != walk_keys:
+                    raise MacroError('exact_walk: 每个非空组必须同时按 ' + ' '.join(sorted(walk_keys)))
+            if max_walk_slices is not None:
+                walk_slots = sum(bool(set(group) & {"W", "A", "S", "D"})
+                                 for group in step.chunk.steps)
+                if walk_slots > max_walk_slices:
+                    raise MacroError(f"walking action exceeds max_walk_slices ({max_walk_slices})")
+        if (max_camera_delta is not None and step.op == "chunk" and
+                (abs(step.chunk.dx) > max_camera_delta or abs(step.chunk.dy) > max_camera_delta)):
+            raise MacroError(f"camera delta exceeds the {max_camera_delta} px delegation limit")
         groups = ([step.keys] if step.op in {"hold", "tap"} else
                   list(step.chunk.steps) if step.op == "chunk" else [])
         for group in groups:
@@ -146,7 +295,13 @@ def dispatch_tool(executor: Executor, call: ToolCall, *, preview: bool) -> ToolR
     if type(call) is not ToolCall or type(call.arguments) is not dict:
         return _tool_error("uga_tool", "invalid_tool_call")
     name, args = call.name, call.arguments
+    walk_keys = getattr(executor, "walk_keys", None)
+    if walk_keys is not None and name not in {"uga_macro", "uga_observe", "uga_done", "uga_kb_search"}:
+        return _tool_error(name, "walk_keys accepts only a motion chunk or observation")
     try:
+        if name == 'uga_kb_search':
+            from .knowledge_hub import search_tool
+            return ToolResult(True, 'kb_search', search_tool(args))
         if name == "uga_zoom":
             if set(args) - {"at", "scale", "enhance", "label"} or "at" not in args:
                 return _tool_error(name, "zoom requires at and accepts scale, enhance and label")
@@ -281,7 +436,10 @@ def dispatch_tool(executor: Executor, call: ToolCall, *, preview: bool) -> ToolR
                         type(step.get("keys")) is list and blocked.intersection(step["keys"])
                         for step in normalized):
                     return ToolResult(False, "macro", error='menu/function key blocked in world_gameplay (Esc opens Paimon menu; "Four" is F4 Battle Pass — use lowercase "four" or "4" for party character 4)')
-            checked = _validate_macro(normalized)
+            checked = _validate_macro(
+                normalized, max_camera_delta=getattr(executor, "max_camera_delta", None),
+                walk_keys=walk_keys, max_walk_slices=getattr(executor, "max_walk_slices", None),
+                exact_walk=getattr(executor, 'exact_walk', False))
             return _game_action(executor, preview=preview,
                                 action=lambda: executor.macro(checked, preview=preview))
         if name == "uga_teleport":
@@ -308,7 +466,7 @@ def dispatch_tool(executor: Executor, call: ToolCall, *, preview: bool) -> ToolR
         return _tool_error(name, f"{type(exc).__name__}: {str(exc)[:240]}")
     except MacroError as exc:
         message = str(exc)
-        if name == "uga_macro":
+        if name == "uga_macro" and walk_keys is None:
             message += '; valid step examples: {"op":"tap","keys":["four"]}, {"op":"tap","keys":["E"]}, {"op":"hold","keys":["LB"],"ms":600}, {"op":"wait","ms":500}'
         return _tool_error(name, message[:600])
     except (ValueError, TypeError) as exc:
@@ -358,6 +516,10 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
         raise ValueError("goal must contain 1-2048 characters")
     if not 0 <= settle_s <= 2:
         raise ValueError("settle_s must be in [0, 2]")
+    native_direct = getattr(adapter, 'native_direct', False) is True
+    if native_direct and (adapter.protocol != 'lumine2_native_movement' or
+                          getattr(executor, 'walk_keys', None) is not None):
+        raise ValueError('native_direct requires the native protocol and walk_keys=None')
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     started = monotonic()
@@ -369,7 +531,7 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
     events: list[dict] = []
     report = {"target": str(target), "model": adapter.model, "protocol": adapter.protocol,
               "endpoint": adapter.endpoint.api_url, "goal": goal, "mode": "live" if execute else "preview",
-              "max_steps": max_steps, "budget_s": seconds, "model_calls": 0,
+              "max_steps": max_steps, "budget_s": seconds, "model_calls": 0, "native_direct": native_direct,
               "max_movement_idle_actions": max_movement_idle_actions,
               "fallback_attempts": 0, "fallback_calls": 0,
               "actions_sent": 0, "actions_uncertain": 0, "actions_previewed": 0, "tool_errors": 0,
@@ -401,14 +563,74 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
     last_delegation_no_move = False
     last_was_planning_trigger = True
     survey_noop_streak = 0
+    local_movement = adapter.protocol in {"lumine2_movement", "lumine2_native_movement"}
+    guided_movement = local_movement and not native_direct
+    local_movement_idle_sources = {'lumine2_movement_idle', 'lumine2_native_movement_idle'}
+    knowledge = None
+    if guided_movement and getattr(executor, 'walk_keys', None) is None:
+        from .knowledge_hub import model_search
+        stage = getattr(executor, 'knowledge_stage', '')
+        stage = stage if isinstance(stage, str) else ''
+        knowledge = model_search(goal.strip()[:1200], route_hint=stage, limit=1, token_budget=80)
+    directional_translation = MinimapTranslationTracker()
+    directional_no_motion_streak = 0
+    last_direction = None
+    last_direction_step = 0
+    last_movement_unverified = False
+    unverified_walks = 0
+    walk_origin = None
+    walk_observed = False
+    movement_rejection = ""
+    camera_streak = 0
+    motion_leg = local_movement and getattr(executor, 'walk_keys', None) is not None
+    walking_leg = motion_leg and bool(executor.walk_keys)
+    exact_leg = walking_leg and getattr(executor, 'exact_walk', False)
+    path_anchors = getattr(executor, 'path_anchors', None) if walking_leg or native_direct else None
+    path_progress = PathProgress()
+    no_pending_frame = object()
+    pending_anchor = no_pending_frame
+    configured_walk_limit = getattr(executor, 'max_walk_slices', None)
+    hp_baseline = None
 
-    def record(kind: str, **fields) -> dict:
+    def record(event_name: str, **fields) -> dict:
         event = {"step": report["model_calls"], "elapsed_s": round(monotonic() - started, 3),
-                 "event": kind, **fields}
+                 "event": event_name, **fields}
         events.append(event)
         if on_event:
             on_event(event)
         return event
+
+    def handoff(kind, reason, **details):
+        report.update(handoff=True, stop_reason=kind)
+        record(kind, reason=reason, objective_verified=False, **details)
+
+    def locate_path(image, snapshot, *, forward, step, evidence):
+        if not path_anchors or not snapshot.get('minimap_present') or snapshot.get('ui_mode') != 'world_gameplay':
+            return None
+        try:
+            from .guide_tracker import extract_minimap_features
+            from .guide_trajectory import match_path_anchor
+            match = match_path_anchor(extract_minimap_features(image), path_anchors, forward_fresh=forward)
+        except (ImportError, OSError, RuntimeError, ValueError, TypeError, KeyError) as exc:
+            if not native_direct:
+                raise
+            # Reference matching is optional telemetry for the external director.
+            record('path_anchor_unavailable', step=step, frame_file=evidence['file'], error_type=type(exc).__name__)
+            return None
+        if match:
+            record('path_anchor', step=step, frame_file=evidence['file'], phase=evidence['phase'], **match)
+        return match
+
+    def check_health(snapshot):
+        nonlocal hp_baseline
+        if snapshot.get("ui_mode") != "world_gameplay":
+            return False
+        from .qwen4_agent import _evaluate_hp_stop_gate
+        reason, hp_baseline, details = _evaluate_hp_stop_gate(snapshot, baseline_hp=hp_baseline)
+        if reason:
+            handoff("movement_safety_handoff", reason, **details)
+            return True
+        return False
 
     def save_observation(image, filename: str, phase: str, *, step: int | None = None,
                          captured_unix_s: float | None = None, **fields) -> dict:
@@ -443,7 +665,7 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
     base_guard = getattr(executor, "guard", None)
 
     def active_guard() -> None:
-        if not execute or executor.driver is None:
+        if not (execute or native_direct) or executor.driver is None:
             return
         if monotonic() >= deadline:
             raise InputRefused(MoveStatus.CANCELLED)
@@ -467,7 +689,8 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                 break
             active_guard()
             try:
-                if frame is None:
+                new_capture = frame is None
+                if new_capture:
                     frame = capture(target)
                     frame_captured_at = monotonic()
                     frame_captured_unix = time()
@@ -486,7 +709,43 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                 if origin_frame is None:
                     origin_frame = frame
                 hud = _inspect_hud(frame)
-                spatial = _inspect_spatial(frame)
+                if native_direct and new_capture:
+                    locate_path(frame, hud, forward=False, step=index, evidence=frame_evidence)
+                ground_assessment = None
+                walking_risk_note = ''
+                no_walk_reason = None
+                camera_limit = getattr(executor, 'max_camera_delta', None)
+                if walking_leg:
+                    executor.max_walk_slices = configured_walk_limit
+                    if hud.get('ui_mode') != 'world_gameplay':
+                        reason = 'menu_or_overlay' if hud.get('ui_mode') == 'menu_or_overlay' else 'world_hud_unconfirmed'
+                        handoff('movement_safety_handoff', reason, step=index, phase='before_model',
+                                ui_mode=hud.get('ui_mode'), frame_file=frame_evidence['file'])
+                        break
+                    from .teleport_tool import assess_path_safety
+                    ground_assessment = assess_path_safety(frame)
+                    blocked = _ground_vetoes(ground_assessment, executor.walk_keys)
+                    if ground_assessment['risk_level'] == 'danger':
+                        no_walk_reason = 'ledge_ahead'
+                    elif blocked and (getattr(executor, 'exact_walk', False) or set(blocked) == executor.walk_keys):
+                        no_walk_reason = 'near_ground_unconfirmed'
+                    record('ground_check', step=index, frame_file=frame_evidence['file'],
+                           risk_level=ground_assessment['risk_level'], hazard=ground_assessment.get('hazard'),
+                           near_ground=ground_assessment.get('near_ground'), blocked=blocked,
+                           foot_band=ground_assessment.get('foot_band'),
+                           ground_occlusion_ratio=ground_assessment.get('ground_occlusion_ratio', 0.0),
+                           walk_blocked=bool(no_walk_reason))
+                    if ground_assessment.get('hazard') == 'stair_glare':
+                        executor.max_walk_slices = min(configured_walk_limit if configured_walk_limit is not None else 6, 2)
+                        walking_risk_note = f'台阶有光效遮挡，本批上限收紧到{executor.max_walk_slices}片，其余留空。'
+                        record('walk_limit', step=index, reason='stair_glare', max_walk_slices=executor.max_walk_slices)
+                    elif ground_assessment.get('risk_level') == 'danger':
+                        walking_risk_note = '前方疑似断崖，本批禁止步行。'
+                    if blocked and ground_assessment.get('risk_level') != 'danger':
+                        walking_risk_note += '近处落脚面不明，禁用' + '、'.join(blocked) + '。'
+                        if no_walk_reason:
+                            walking_risk_note += '本批按键全部留空。'
+                spatial = {} if local_movement else _inspect_spatial(frame)
                 menu_allowed = any(w in goal.lower() for w in (
                     "地图", "map", "菜单", "menu", "背包", "inventory", "纪行", "角色界面"))
                 executor.block_world_menu_keys = (
@@ -508,11 +767,12 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                     "camera_warning": "oscillation_detected: avoid large back-and-forth dx; use |dx|<=300 or walk/delegate"
                 } if oscillating else {})}
                 executor.capture = lambda captured=frame: captured
-                observed = executor.observe_now(frame=frame)
-                if not observed.ok:
-                    record("observe_failed", error=observed.error)
-                    report["stop_reason"] = "observe_failed"
-                    break
+                if not local_movement or executor.observe or executor.labels or executor.locate:
+                    observed = executor.observe_now(frame=frame)
+                    if not observed.ok:
+                        record("observe_failed", error=observed.error)
+                        report["stop_reason"] = "observe_failed"
+                        break
             except (OSError, RuntimeError, ValueError) as exc:
                 record("capture_failed", error=f"{type(exc).__name__}: {str(exc)[:200]}")
                 report["stop_reason"] = "capture_error"
@@ -523,23 +783,105 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
             if timeout < 0.1:
                 report["stop_reason"] = "time_budget"
                 break
-            report["model_calls"] = index
             try:
                 planning_step = bool(index == 1 or (two_stage_navigation and active_survey is None)
                                      or last_was_planning_trigger)
-                if getattr(adapter, "accepts_extended_vision", False):
+                decision_goal = '' if motion_leg else goal
+                if guided_movement:
+                    if hud.get('ui_mode') == 'world_gameplay':
+                        marker = inspect_quest_marker(frame)
+                        hint = quest_marker_hint(marker, camera_only=motion_leg and not walking_leg)
+                        if motion_leg and getattr(executor, 'max_camera_delta', None) == 0 and not walking_leg:
+                            hint = '仅观察，所有输入留空。'
+                        elif walking_leg and marker and marker.get('visible'):
+                            hint = marker_direction(marker) + '，仅作方位参考，不能据此改变局部路线。'
+                        record('quest_marker', step=index, marker=marker, hint=hint, frame_file=frame_evidence['file'])
+                        if not exact_leg:
+                            decision_goal += '\n' + hint
+                    if walking_leg and hud.get('ui_mode') == 'world_gameplay':
+                        if pending_anchor is no_pending_frame:
+                            path_progress.observe(None, walked=False, forward=False)
+                            anchor = locate_path(frame, hud, forward=False, step=index, evidence=frame_evidence)
+                        else:
+                            anchor, pending_anchor = pending_anchor, no_pending_frame
+                        # Retain both location and marker evidence even when the
+                        # current contract leaves no legal non-idle action.
+                        if no_walk_reason and camera_limit == 0:
+                            handoff('movement_safety_handoff', no_walk_reason, step=index, phase='before_model',
+                                    blocked=blocked, ground=ground_assessment, frame_file=frame_evidence['file'],
+                                    camera_locked=True, exact_walk=getattr(executor, 'exact_walk', False))
+                            break
+                        if anchor and exact_leg and anchor.get('arrival_candidate'):
+                            decision_goal += '\n可能接近终点。核对实景，看到目标就停步。'
+                        if anchor and not exact_leg:
+                            if anchor.get('arrival_candidate'):
+                                decision_goal += '\n小地图接近本段终点。核对实景，看到目标就停步。'
+                            else:
+                                decision_goal += '\n攻略参考（仅辨认地标，左右属于参考图）：' + anchor['hint'][:180]
+                            video_marker = anchor.get('video_marker')
+                            if marker and video_marker:
+                                if marker_direction(marker) == marker_direction(video_marker):
+                                    decision_goal += '攻略画面也显示' + marker_direction(marker) + '。'
+                                else:
+                                    decision_goal += '攻略与实景的徽标方向不同，按当前视角核对地标。'
+                            turn = anchor.get('turn_error_deg')
+                            if turn is not None and 8 <= abs(turn):
+                                side = '右' if turn > 0 else '左'
+                                decision_goal += (
+                                    f'上次直行后参考路线偏{side}约{abs(turn):.0f}度。'
+                                    '只可在本批授权的按键和镜头范围内核对；不能安全执行就停步。')
+                        if movement_idle_streak and not no_walk_reason:
+                            decision_goal += '\n上一批没有输入。按新画面判断，安全且未到目标时才短步移动。'
+                            if getattr(executor, 'max_camera_delta', None) != 0:
+                                decision_goal += '允许时可原地转镜。'
+                    if movement_rejection:
+                        decision_goal += (
+                            f"\n上一批被拦截，未发送输入。原因是 {movement_rejection}。"
+                            "遵守本批限制，无法判断时留空。")
+                    elif directional_no_motion_streak >= DIRECTIONAL_STALL_WARNING_ACTIONS:
+                        decision_goal += (
+                            f"\n最近连续 {directional_no_motion_streak} 批同方向纯移动后，没有检测到可靠的小地图地形位移。"
+                            "不要原样重复。没有合规的安全通路就留空。"
+                        )
+                    elif last_movement_unverified:
+                        decision_goal += (
+                            "\n上一批已发送移动键，位移未确认。仅在实景有连续落脚面时短步尝试。"
+                        )
+                if motion_leg and adapter.protocol == 'lumine2_native_movement' and not execute:
+                    decision_goal += '\n本轮是预览，不会发送输入。按当前画面提议动作。'
+                if motion_leg:
+                    command = goal
+                    if exact_leg:
+                        allowed = ' '.join(key for key in 'WASD' if key in executor.walk_keys)
+                        decision_goal += f'\n本批只授权按 {allowed} 移动。无法安全执行就将六组按键全部留空。'
+                    if no_walk_reason:
+                        walking_risk_note += '仅在目标允许时可原地转镜核对脚边与前方的衔接，否则留空。'
+                    if walking_risk_note:
+                        command += '\n' + walking_risk_note
+                    decision_goal = _with_motion_context(command, decision_goal)
+                if local_movement and len(decision_goal) > 2048:
+                    decision_goal = goal
+                if knowledge and knowledge['hits'] and len(decision_goal) + len(knowledge['context']) + 2 <= 2048:
+                    decision_goal += '\n\n' + knowledge['context']
+                    report['knowledge_hit_ids'] = knowledge['hit_ids']
+                report['model_calls'] = index
+                if native_direct:
+                    # SASH owns its own history. Only the current landmark and
+                    # the fresh frame belong in the native user turn.
+                    decision = adapter.choose(goal, frame, history=[], timeout_s=timeout)
+                elif getattr(adapter, "accepts_extended_vision", False):
                     decision = adapter.choose(
-                        goal, frame, history=history, timeout_s=timeout,
+                        decision_goal, frame, history=history, timeout_s=timeout,
                         previous_frame=prior_action_frame, screen_state=screen_state,
                         zoom_views=list(pending_zoom_views),
                         origin_frame=(origin_frame if dist_from_start >= 5.0 else None),
                         planning_step=planning_step)
                 elif getattr(adapter, "accepts_visual_context", False):
                     decision = adapter.choose(
-                        goal, frame, history=history, timeout_s=timeout,
+                        decision_goal, frame, history=history, timeout_s=timeout,
                         previous_frame=prior_action_frame, screen_state=screen_state)
                 else:
-                    decision = adapter.choose(goal, frame, history=history, timeout_s=timeout)
+                    decision = adapter.choose(decision_goal, frame, history=history, timeout_s=timeout)
                 pending_zoom_views.clear()
                 last_was_planning_trigger = False
             except (ModelAdapterError, OSError, RuntimeError, ValueError) as exc:
@@ -555,14 +897,22 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
             report["fallback_calls"] = int(getattr(adapter, "fallback_calls", 0))
             route = getattr(adapter, "last_route", "primary")
             age = monotonic() - (frame_captured_at or request_started)
+            if decision.native_request is not None:
+                record('native_request', **decision.native_request, frame_file=frame_evidence['file'])
+            if decision.native_proposal is not None:
+                record('native_proposal', **decision.native_proposal, frame_file=frame_evidence['file'],
+                       observation_age_s=round(age, 3))
+            preview_only = False
             if (max_observation_age_s is not None and decision.name != "uga_done"
                     and age > max_observation_age_s):
-                record("stale_decision_discarded", tool=decision.name,
+                preview_only = not execute and adapter.protocol == 'lumine2_native_movement'
+                record('stale_preview' if preview_only else 'stale_decision_discarded', tool=decision.name,
                        observation_age_s=round(age, 3), limit_s=max_observation_age_s,
                        latency_s=round(latency, 3))
-                report["stop_reason"] = "stale_model_response"
-                break
-            if execute:
+                if not preview_only:
+                    report["stop_reason"] = "stale_model_response"
+                    break
+            if execute or native_direct:
                 try:
                     active_guard()
                 except InputRefused as exc:
@@ -572,6 +922,17 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                                               "target_inactive")
                     break
 
+            if walking_leg and hud.get('ui_mode') == 'world_gameplay':
+                bounded = _shorten_native_walk(decision, executor)
+                if bounded is not decision:
+                    record('walk_shortened', proposed=decision.arguments, bounded=bounded.arguments,
+                           max_walk_slices=executor.max_walk_slices)
+                    decision = bounded
+            if motion_leg and camera_limit and hud.get('ui_mode') == 'world_gameplay':
+                bounded = _bounded_camera_proposal(decision, camera_limit)
+                if bounded is not decision:
+                    record('camera_rescaled', proposed=decision.arguments, bounded=bounded.arguments)
+                    decision = bounded
             next_call_id += 1
             call_id = decision.call_id or f"uga_{next_call_id}"
             call_row = {"name": decision.name, "arguments": decision.arguments,
@@ -620,7 +981,9 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                 if hud.get("f_prompt_visible") is True:
                     precheck_reason = "precheck_at_interactable: F prompt is already visible next to character; stop or use uga_zoom to verify instead of delegating movement"
                 elif last_delegation_no_move:
-                    precheck_reason = "precheck_stalled_retry: previous delegation produced zero displacement; use uga_walk(medium/long) or uga_look before re-delegating"
+                    precheck_reason = ("precheck_stalled_retry: previous delegation produced no independently "
+                                       "verified displacement; inspect the current view and choose a visible route "
+                                       "before attempting movement again")
                 elif (active_survey is None or not active_survey.get("chosen_target") or
                       active_survey.get("target_at") is None):
                     precheck_reason = "precheck_stage1_required: call uga_survey first to name visible landmarks, their [x,y] coordinates, and est_distance_m before uga_lumine2_move"
@@ -643,10 +1006,59 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                         record("stopped_no_progress", streak=noop_streak)
                         break
                     continue
+            if local_movement and (execute or walking_leg):
+                directions = _directional_keys(decision)
+                walking = bool(directions)
+                camera_only = False
+                if decision.name == "uga_macro" and not walking:
+                    try:
+                        chunks = [parse_step(raw).chunk for raw in decision.arguments["steps"]]
+                        camera_only = bool(chunks) and all(
+                            chunk and any(chunk.mouse) and not any(chunk.steps) for chunk in chunks)
+                    except ValueError:
+                        pass
+                if guided_movement and execute and check_health(hud):
+                    break
+                if guided_movement and walking and hud.get("ui_mode") == "world_gameplay":
+                    if walking_leg and (unauthorized := directions - set(executor.walk_keys)):
+                        record('movement_proposal_rejected', step=index, reason='walk_keys_mismatch',
+                               proposed=sorted(directions), authorized=sorted(executor.walk_keys),
+                               rejected=sorted(unauthorized), frame_file=frame_evidence['file'])
+                        handoff('movement_safety_handoff', 'walk_keys_mismatch', step=index,
+                                phase='after_model', proposed=sorted(directions),
+                                authorized=sorted(executor.walk_keys), rejected=sorted(unauthorized),
+                                frame_file=frame_evidence['file'])
+                        break
+                    ground = ground_assessment
+                    if ground is None:
+                        from .teleport_tool import assess_path_safety
+                        ground = assess_path_safety(frame)
+                    if ground["risk_level"] == "danger" or (not walking_leg and ground.get('hazard') == 'stair_glare'):
+                        handoff("movement_safety_handoff", "ledge_ahead", ground=ground)
+                        break
+                    if walking_leg and (blocked_move := _ground_vetoes(ground, directions)):
+                        handoff('movement_safety_handoff', 'near_ground_unconfirmed',
+                                blocked=blocked_move, ground=ground, frame_file=frame_evidence['file'])
+                        break
+                elif guided_movement and walking and hud.get("ui_mode") == "menu_or_overlay":
+                    handoff("movement_safety_handoff", "menu_or_overlay")
+                    break
+                elif walking and walking_leg:
+                    handoff('movement_safety_handoff', 'world_hud_unconfirmed', ui_mode=hud.get('ui_mode'))
+                    break
             current_tool = decision.name
-            result = dispatch_tool(executor, decision, preview=not execute)
+            if (local_movement and decision.source in local_movement_idle_sources and
+                    decision.name == 'uga_observe' and not decision.arguments):
+                result = ToolResult(True, 'observe', {'frame_size': list(frame.size), 'hud': hud})
+            else:
+                result = dispatch_tool(executor, decision, preview=not execute)
             current_tool = None
             result_row = _safe_result(result)
+            if local_movement and decision.name != 'uga_observe':
+                record('action_result', step=index, tool=decision.name, ok=result.ok, preview=not execute)
+            if local_movement and result.ok:
+                movement_rejection = ""
+                consecutive_tool_errors = 0
             reuse_current_frame = False
             is_zoom = decision.name == "uga_zoom"
             is_survey = decision.name == "uga_survey"
@@ -672,7 +1084,8 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                 consecutive_zooms = 0
                 survey_noop_streak += 1
                 active_survey = dict(result.data, step=index, zoom_confirmed=False)
-                if spatial.get("quest_marker") and result.data.get("target_at"):
+                if (spatial.get("quest_marker") and not spatial["quest_marker"].get("direction_only")
+                        and result.data.get("target_at")):
                     tx, ty = result.data["target_at"]
                     qx, qy = spatial["quest_marker"]["at"]
                     result_row["quest_marker_at"] = spatial["quest_marker"]["at"]
@@ -695,13 +1108,12 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                 if survey_noop_streak >= 2:
                     noop_streak += 1
                 reuse_current_frame = True
-            if (decision.source == "lumine2_movement_idle" and decision.name == "uga_observe"
+            if (decision.source in local_movement_idle_sources and decision.name == "uga_observe"
                     and result.ok):
                 movement_idle_streak += 1
-                # A valid all-zero batch is an observation pause, not a protocol
-                # completion signal. Direct control can tolerate a few fresh-frame
-                # pauses; delegation keeps the default immediate handoff.
-                if movement_idle_streak >= max_movement_idle_actions:
+                # Direct SASH may pause for a scene change. Give it a fresh
+                # frame until the external director's batch or time budget ends.
+                if not native_direct and movement_idle_streak >= max_movement_idle_actions:
                     report["handoff"] = True
                     report["stop_reason"] = "movement_idle_handoff"
                     record("movement_idle_handoff", reason="empty_movement_chunk",
@@ -732,7 +1144,16 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                     report["stop_reason"] = "repeated_delegation_model_errors"
                     append_history_once()
                     break
-            if is_lumine and not result.ok:
+            rejected_handoff = (is_lumine and not result.ok and result.data.get('handoff') is True
+                                and result.data.get('stop_reason') == 'movement_rejected_handoff'
+                                and result.data.get('inputs_released') is True
+                                and result.data.get('actions_uncertain') == 0)
+            if rejected_handoff:
+                record('delegation_rejected_handoff', result=result_row)
+                last_delegation_no_move = not result.data.get('player_translated')
+                active_survey = None
+                last_was_planning_trigger = True
+            if is_lumine and not result.ok and not rejected_handoff:
                 report["tool_errors"] += 1
                 report["actions_uncertain"] += int(bool(result.data.get("actions_uncertain", 0)))
                 record("delegation_failed", result=result_row)
@@ -754,6 +1175,9 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
             if decision.name == "uga_observe" and result.ok:
                 noop_streak += 1
                 record("observation_tool", result=result_row)
+            elif decision.name == 'uga_kb_search' and result.ok:
+                consecutive_tool_errors = 0
+                record('knowledge_search', result=result_row)
             elif decision.name in {"uga_zoom", "uga_survey"} and result.ok:
                 consecutive_tool_errors = 0
                 record("visual_inspection_tool", result=result_row)
@@ -776,13 +1200,20 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                     report["stop_reason"] = "input_error"
                     append_history_once()
                     break
+                if local_movement:
+                    movement_rejection = result.error.split(";")[0][:180]
+                    if consecutive_tool_errors >= 2 or index == max_steps:
+                        handoff("movement_rejected_handoff", "rejected_action", error=movement_rejection,
+                                streak=consecutive_tool_errors)
+                        append_history_once()
+                        break
                 noop_streak += 1
             else:
                 if not recoverable_lumine_stop:
                     consecutive_tool_errors = 0
                 if execute and decision.name not in {"uga_observe"} and not is_lumine:
                     report["actions_sent"] += 1
-                elif not execute and decision.name not in {"uga_observe", "uga_lumine2_move"}:
+                elif not execute and not preview_only and decision.name not in {"uga_observe", "uga_lumine2_move"}:
                     report["actions_previewed"] += 1
                 if decision.name == "uga_observe" or decision.name == "uga_teleport":
                     noop_streak += 1
@@ -795,7 +1226,7 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                 append_history_once()
                 break
 
-            if result.ok and execute and decision.name not in {"uga_observe", "uga_teleport", "uga_zoom", "uga_survey"}:
+            if result.ok and execute and decision.name not in {"uga_observe", "uga_teleport", "uga_zoom", "uga_survey", "uga_kb_search"}:
                 if settle_s:
                     sleep(min(settle_s, max(0.0, deadline - monotonic())))
                 try:
@@ -808,6 +1239,43 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                     quality_after = describe_frame(frame)["quality"]
                     delta = _compare(before, frame) if quality_after == "usable" else {
                         "visual_delta": "unusable_after_frame", "effect": "unknown"}
+                    if local_movement:
+                        direction = _pure_direction_decision(decision)
+                        if not direction or direction != last_direction or last_direction_step != index - 1:
+                            directional_translation.clear()
+                            directional_no_motion_streak = 0
+                        last_direction, last_direction_step = direction, index
+                        if not walking:
+                            delta["player_translated"] = False
+                            delta["minimap_shift_px"] = [0.0, 0.0]
+                        if direction:
+                            evidence = directional_translation.observe(delta)
+                            if evidence is not None:
+                                if direction != "W" and evidence["mode"] == "accumulated_forward_minimap_match":
+                                    evidence = {**evidence, "mode": "accumulated_directional_minimap_match",
+                                                "direction": direction}
+                                delta.update(player_translated=True, minimap_shift_px=evidence["shift_px"],
+                                             translation_evidence=evidence)
+                            directional_no_motion_streak = (directional_no_motion_streak + 1
+                                if directional_translation.last_confident_zero else 0)
+                        if walking and quality_after == 'usable':
+                            if walk_origin is None:
+                                walk_origin = before
+                            if not delta.get('player_translated') and unverified_walks >= 3:
+                                window = minimap_displacement(walk_origin, frame, previous=before)
+                                if window and window.get('ncc', window.get('min_ncc', 0)) >= 0.8:
+                                    delta.update(player_translated=True, minimap_shift_px=window['shift_px'],
+                                                 translation_evidence={**window, 'walk_batches': unverified_walks + 1})
+                                    directional_translation.clear()
+                                    directional_no_motion_streak = 0
+                            if delta.get('player_translated'):
+                                walk_origin = None
+                            walk_observed = True
+                            unverified_walks = 0 if delta.get('player_translated') else unverified_walks + 1
+                        last_movement_unverified = walking and not delta.get("player_translated")
+                        camera_streak = camera_streak + 1 if camera_only else 0
+                        delta.update(walk_direction=direction, unverified_walks=unverified_walks,
+                                     stationary_streak=directional_no_motion_streak, camera_streak=camera_streak)
                     after_hud = _inspect_hud(frame)
                     result_row["post_action"] = {
                         "visual_delta": delta.get("visual_delta"),
@@ -837,9 +1305,10 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                         seg = math.hypot(sx, sy)
                         total_path_px += seg
                         breadcrumbs.append(f"step {index} ({decision.name}): delta [{-sx:+.1f},{-sy:+.1f}] -> pos [{pos_px[0]:+.1f},{pos_px[1]:+.1f}]")
+                    player_translated = (delta.get("player_translated") is True or
+                                         (is_lumine and result.data.get("player_translated") is True))
                     if decision.name == "uga_lumine2_move":
-                        last_delegation_no_move = bool(not delta.get("player_translated") and
-                            result.data.get("net_walk_batches", 0) == 0)
+                        last_delegation_no_move = not player_translated
                         active_survey = None
                         last_was_planning_trigger = True
                     elif decision.name in {"uga_walk", "uga_look"} and result.ok:
@@ -847,10 +1316,7 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                         if decision.name == "uga_look" and abs(int(decision.arguments.get("dx", 0))) >= 280:
                             active_survey = None
                             last_was_planning_trigger = True
-                    if (delta.get("player_translated") is True or
-                            (is_lumine and result.data.get("net_walk_batches", 0) > 0) or
-                            (decision.name == "uga_walk" and after_hud.get("ui_mode") == "unknown"
-                             and delta.get("visual_delta") == "changed")):
+                    if player_translated:
                         translated_steps += 1
                     action_evidence = save_observation(
                         frame, f"action-{index:03}.jpg", "after_action", step=index,
@@ -870,6 +1336,34 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
                         report["stop_reason"] = "unusable_after_action"
                         append_history_once()
                         break
+                    if native_direct:
+                        locate_path(frame, after_hud, forward=direction == 'W', step=index, evidence=action_evidence)
+                    elif guided_movement:
+                        if check_health(after_hud):
+                            append_history_once()
+                            break
+                        if hud.get("ui_mode") == "world_gameplay" and after_hud.get("ui_mode") != "world_gameplay":
+                            handoff("movement_safety_handoff", "world_hud_lost", ui_mode=after_hud.get("ui_mode"))
+                        elif walking and after_hud.get("f_prompt_visible") and not hud.get("f_prompt_visible"):
+                            handoff("movement_landmark_handoff", "new_interaction_prompt",
+                                    prompt=after_hud.get("f_prompt_text"))
+                        elif directional_no_motion_streak >= MAX_UNTRANSLATED_DIRECTIONAL_ACTIONS:
+                            handoff("movement_stall_handoff", "repeated_direction_without_minimap_motion",
+                                    streak=directional_no_motion_streak, limit=MAX_UNTRANSLATED_DIRECTIONAL_ACTIONS)
+                        elif unverified_walks >= 6:
+                            handoff("movement_stall_handoff", "displacement_unverified", streak=unverified_walks)
+                        elif camera_streak >= 4 and not (motion_leg and not walking_leg):
+                            handoff("movement_camera_handoff", "repeated_camera_only", streak=camera_streak)
+                        elif walking_leg and walking and path_anchors:
+                            anchor = locate_path(frame, after_hud, forward=direction == 'W', step=index,
+                                                 evidence=action_evidence)
+                            pending_anchor = anchor  # The next decision uses this same frame, even on a miss.
+                            review = path_progress.observe(anchor, walked=True, forward=direction == 'W')
+                            if review:
+                                handoff('movement_path_handoff', review, anchor=anchor, frame_file=action_evidence['file'])
+                        if report.get("handoff"):
+                            append_history_once()
+                            break
                 except (OSError, RuntimeError, ValueError) as exc:
                     record("post_action_capture_failed", error=f"{type(exc).__name__}: {str(exc)[:200]}")
                     report["stop_reason"] = "post_action_capture_error"
@@ -883,6 +1377,29 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
             append_history_once()
         else:
             report["stop_reason"] = "step_budget"
+        if walk_observed and report["stop_reason"] in {
+                "step_budget", "movement_idle_handoff", "movement_stall_handoff",
+                "movement_rejected_handoff", "movement_camera_handoff", "movement_landmark_handoff",
+                "movement_path_handoff"}:
+            active_guard()
+            try:
+                settled = capture(target)
+                captured_unix = time()
+                settled_quality = describe_frame(settled)["quality"]
+                evidence = (minimap_displacement(origin_frame, settled, previous=last_frame)
+                            if settled_quality == "usable" else None)
+                record("settled_observation", quality=settled_quality, translation_evidence=evidence)
+                if settled_quality == "usable":
+                    last_frame, last_frame_captured_unix = settled, captured_unix
+                    settled_hud = _inspect_hud(settled)
+                    if guided_movement and not check_health(settled_hud) and not report.get("handoff"):
+                        if hud.get("ui_mode") == "world_gameplay" and settled_hud.get("ui_mode") != "world_gameplay":
+                            handoff("movement_safety_handoff", "world_hud_lost", ui_mode=settled_hud.get("ui_mode"))
+                        elif settled_hud.get("f_prompt_visible") and not hud.get("f_prompt_visible"):
+                            handoff("movement_landmark_handoff", "new_interaction_prompt",
+                                    prompt=settled_hud.get("f_prompt_text"))
+            except (OSError, RuntimeError, ValueError) as exc:
+                record("settled_capture_failed", error=f"{type(exc).__name__}: {str(exc)[:200]}")
     except InputRefused as exc:
         report["stop_reason"] = ("time_budget" if monotonic() >= deadline else
                                   "f8" if exc.status == MoveStatus.CANCELLED else
@@ -896,6 +1413,8 @@ def run_agent(target: WindowRef, run_dir: Path, *, executor: Executor,
     except KeyboardInterrupt:
         report["stop_reason"] = "interrupted"
     finally:
+        if walking_leg:
+            executor.max_walk_slices = configured_walk_limit
         driver = executor.driver
         release = getattr(driver, "release_all", None) if driver is not None else None
         if callable(release):

@@ -78,7 +78,7 @@ class VerbTests(TestCase):
 
     def test_tool_schema_is_wellformed(self):
         schemas = tool_schemas()
-        self.assertEqual(len(schemas), 10)
+        self.assertEqual(len(schemas), 11)
         for entry in schemas:
             self.assertEqual(entry['type'], 'function')
             self.assertIn('name', entry['function'])
@@ -210,7 +210,9 @@ class VisualContextAndSchemaTests(TestCase):
         self.assertIn('spatial', out.data)
         self.assertEqual(set(out.data['hud']), {
             'ui_mode', 'minimap_present', 'hp_bar_present', 'hp_ratio',
-            'low_hp', 'f_prompt_visible'})
+            'low_hp', 'f_prompt_visible', 'f_prompt_text'})
+        self.assertFalse(out.data['hud']['f_prompt_visible'])
+        self.assertIsNone(out.data['hud']['f_prompt_text'])
 
         mock_frame = SimpleNamespace(size=(640, 360))
         mock_out = executor().observe_now(frame=mock_frame)
@@ -220,9 +222,9 @@ class VisualContextAndSchemaTests(TestCase):
     def test_tool_names_stay_fixed_and_visual_movement_schema_is_current(self):
         schemas = {item['function']['name']: item['function']
                    for item in tool_schemas()}
-        self.assertEqual(len(schemas), 10)
+        self.assertEqual(len(schemas), 11)
         self.assertEqual(set(schemas), {
-            'uga_observe', 'uga_zoom', 'uga_walk', 'uga_lumine2_move', 'uga_look',
+            'uga_kb_search', 'uga_observe', 'uga_zoom', 'uga_walk', 'uga_lumine2_move', 'uga_look',
             'uga_interact', 'uga_macro', 'uga_teleport', 'uga_survey', 'uga_done'})
         zoom = schemas['uga_zoom']['parameters']
         self.assertEqual(zoom['required'], ['at'])

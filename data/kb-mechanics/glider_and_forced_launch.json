@@ -1,0 +1,20 @@
+{
+  "id": "mech-glider-forced-launch",
+  "title": "风之翼滑翔、意外坠落与原地起飞机关处理",
+  "tier": "mechanics",
+  "evidence_level": "verified_mechanics",
+  "tags": ["glider", "风之翼", "滑翔", "跳崖", "起飞机关", "风场", "gliding_forced", "下落攻击", "体力"],
+  "triggers": ["gliding", "gliding_forced", "falling", "airborne_rising", "跳崖", "高台", "风场", "起飞"],
+  "steps": [
+    "主动跨崖滑翔优先使用闭环 jump_glide：确认离地后再展翼，展翼后由 15Hz 快环监控着陆并立即刹车松键。",
+    "意外踏空下坠时快环会在连续 falling 后短按 Space(55ms) 自动开伞，模型在收到滑翔态画面后只需使用 glide_steer 控制朝向与落点。",
+    "接触地图原地起飞/风场机关进入 gliding_forced 后，切勿按地面安全逻辑乱转，立即使用 glide_steer 对准目标平台或最近安全平面。",
+    "需要主动降落或误触起飞机关欲返回原平台时，使用 glide_cancel_land：低空用 fold_reopen 控速降落，中高空或低体力临界用 plunge(LMB) 下落攻击减伤着陆。"
+  ],
+  "avoid": [
+    "禁止在已确认 gliding 状态下连续发送 Space，避免误收伞坠亡。",
+    "禁止在空中套用地面 ground_safety 绕障转向逻辑。",
+    "禁止滑翔落地后继续盲按 W 导致惯性冲出窄台。"
+  ],
+  "verification": "展翼成功以右下角 flight_hud(Space 收伞提示且无攀爬 X) 连续帧为准；着陆以脱离 gliding 并连续 2 帧稳定 on_ground 且无坠落掉血为准。"
+}

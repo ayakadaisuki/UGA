@@ -18,7 +18,7 @@
   【高层工具】
   {"k":"teleport_waypoint","target":"nearest_quest|<锚点ID/名称>","region":"<可选>"}
   {"k":"teleport_statue_heal","target":"<神像ID>"}
-  {"k":"kb_search","q":"关键词"}
+  {"k":"kb_search","q":"关键词","scope":"all|guide|mechanics|pitfalls"}  # 只读。新目标、交互被拦或持续卡住时优先查库；攻略参考图不是当前朝向证据。
   {"k":"combat_round"}
   {"k":"done","sum":"完成依据(<=15字)"}
   【底层键鼠】
@@ -28,6 +28,8 @@
   {"k":"walk","keys":["w","a","s","d"],"mode":"tap|short|long"}  # tap=60ms(≈0.15m) | short=300ms(≈1.4m) | long=1000ms(≈4.3m)
   {"k":"jump_glide","fwd":180..450,"ms":400..10000,"dx":-300..300}
   {"k":"glide_steer","keys":["w"],"ms":300..2500,"dx":-300..300}
+  {"k":"glide_cancel_land","mode":"fold_reopen|plunge","fall_ms":150..1800}
+  {"k":"climb_control","mode":"climb|drop","keys":["w"],"ms":100..3000}
   {"k":"key_tap","key":"f|t|space|esc|m|v|e|q|x|1|2|3|4","ms":50..1200}
   {"k":"mouse_click","btn":"left|right","ms":50..200}
   {"k":"click_client","x":0..1,"y":0..1,"btn":"left"}
@@ -39,4 +41,6 @@
 3. 移动前必须确认最新画面前方安全；靠近门框、台阶、窄边、机关或触发偏离预警时改用 short/tap 小步，不朝看不清落点的下层直冲。
 4. 仅在画面明确出现匹配的 [F] 提示（且 f_prompt_visible=true）时才按 F。
 5. 机关瞄准视角（右下仅 Space 返回键帽、无 HP 条）只能用小幅 look(dx/dy) 调节光束，严禁 WASD；对照图3确认光束已命中晶石并折射连通后输出 beam_ok:true 再长按 key_tap(key="space",ms=1000) 退出。
-6. 攀爬状态（右下 X+Space）先 key_tap(key="x",ms=80) 松手再 look 环顾；遇敌用 combat_round；需要跨城区交任务时用 teleport_waypoint；禁止原地连续转圈。
+6. 攀爬状态（右下 X+Space）用 climb_control(mode="drop")短按 X 脱攀；需上攀时用 climb_control(mode="climb")，落回地面即停。
+7. 空中 Space 只能短按开伞/收伞；机关瞄准退出仍按原约定长按 Space。gliding_forced 表示环境强制起飞，快环先抢占并释放地面移动，再用最新画面接管；允许 glide_steer / glide_cancel_land，不要输出地面 walk。fold_reopen 用短按 Space 收伞速降并受监控重开，plunge 用短按 LMB；强制起飞未展翼时让快环在顶点转下坠时处理。
+8. 攀爬与机关长按 Space 契约不适用于空中；地面导航仍必须遵守地面安全评估。遇敌用 combat_round；跨城区用 teleport_waypoint；禁止原地连续转圈。

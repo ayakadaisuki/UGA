@@ -49,6 +49,38 @@ class Qwen4AgentTests(unittest.TestCase):
         ctx = query_kb_context("第二复制镜 滑翔", limit=2)
         self.assertIn("第二复制", ctx)
 
+    def test_main_loop_scoped_search_is_read_only_and_survives_quest_refresh(self):
+        import tempfile
+        from pathlib import Path
+        from contextlib import nullcontext
+        image = Image.new("RGB", (64, 36))
+        brain = Mock(route_controller=None)
+        brain.config.public.return_value = {}
+        search = validate_action({"k": "kb_search", "q": "滑翔", "scope": "mechanics"})
+        brain.decide.side_effect = [({"action": search}, 1),
+                                    ({"action": {"kind": "wait", "ms": 250}, "quest_text": "新目标"}, 1),
+                                    ({"action": {"kind": "done"}}, 1)]
+        actuator = Mock()
+        actuator.execute.return_value = {"ok": True}
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch("uga.qwen4_agent.ProviderConfig.from_settings"), \
+             patch("uga.qwen4_agent.Qwen4Brain", return_value=brain), \
+             patch("uga.qwen4_agent.GameActuator", return_value=actuator), \
+             patch("uga.qwen4_agent.ControllerLease", return_value=nullcontext()), \
+             patch("uga.qwen4_agent.read_quest_tracker", return_value={"visible": False}) as ocr, \
+             patch("uga.qwen4_agent.capture_window", return_value=image), \
+             patch("uga.qwen4_agent.inspect_hud", return_value={"ui_mode": "world_gameplay"}):
+            rep = run_qwen4_loop(object(), "路线", max_steps=3, settle_s=0, async_overlap=False, output_dir=Path(tmp))
+        actuator.execute.assert_called_once()
+        self.assertEqual(actuator.execute.call_args.args[0]["kind"], "wait")
+        ocr.assert_called_once()
+        self.assertTrue(rep["steps"][0]["exec_result"]["hit_ids"])
+        for call in brain.decide.call_args_list[1:]:
+            self.assertIn("主动查库结果", call.kwargs["kb_context"])
+        self.assertIn("新目标", brain.decide.call_args.kwargs["kb_context"])
+        self.assertEqual(rep["kb_metrics"]["manual_kb_calls"], 1)
+        self.assertEqual(rep["kb_metrics"]["active_kb_ttl"], 4)
+
     def test_async_pipeline_overlaps_execution_and_inference(self):
         shared_hud = {"hp_bar_present": True}
 
@@ -352,6 +384,21 @@ class Qwen4AgentTests(unittest.TestCase):
         self.assertEqual(decision["action"]["kind"], "look")
         self.assertFalse(decision["beam_ok"])
 
+    def test_manual_reference_fills_empty_figure_three_only_when_encoded(self):
+        brain = Qwen4Brain.__new__(Qwen4Brain)
+        brain.config = SimpleNamespace(model="m", base_url="http://localhost", timeout_s=1, enable_thinking=None)
+        brain.max_tokens, brain.route_controller, brain.guide_tracker = 160, None, None
+        for encoded in ("aW1n", None):
+            with patch("uga.qwen4_agent.detect_player_state", return_value={"state": "unknown"}), \
+                 patch.object(brain, "_encode_ref_frame_b64", return_value=encoded), \
+                 patch("uga.qwen4_agent.urllib.request.urlopen") as urlopen:
+                urlopen.return_value.__enter__.return_value.read.return_value = json.dumps(
+                    {"choices": [{"message": {"content": '{"s":"world","a":{"k":"wait"}}'}}]}).encode()
+                decision, _ = brain.decide(Image.new("RGB", (640, 360)), objective="任务", history=[], hud={}, kb_ref_frame="kb.jpg")
+                content = json.loads(urlopen.call_args.args[0].data)["messages"][1]["content"]
+                self.assertEqual(sum(c["type"] == "image_url" for c in content), 3 if encoded else 2)
+                self.assertEqual(decision["kb_ref_frame_injected"], bool(encoded))
+
     def test_decide_attaches_fig3_reference_frame_from_route_controller(self):
         from pathlib import Path
         from uga.route_controller import VideoGuideRouteController
@@ -520,6 +567,59 @@ class Qwen4AgentTests(unittest.TestCase):
         self.assertEqual(act["duration_ms"], 180)
         fwd = validate_action({"kind": "walk", "mode": "short", "keys": ["w"], "duration_ms": 180})
         self.assertEqual(fwd["duration_ms"], 300)
+
+    def test_focus_once_activates_window_before_first_input_guard(self):
+        class FakeClock:
+            now = 10.0
+            def monotonic(self):
+                return self.now
+            def sleep(self, seconds):
+                self.now += seconds
+
+        clock = FakeClock()
+        desktop = Mock()
+        desktop.is_active.side_effect = [False, True] + [True] * 32
+        desktop.activate.return_value = True
+        reflex = SimpleNamespace(tick=lambda: None, stop_background_monitor=lambda: None)
+        actuator = GameActuator(object(), desktop=desktop, ledge_guard=False, reflex_guard=reflex)
+        try:
+            with patch("uga.qwen4_agent.time", SimpleNamespace(monotonic=clock.monotonic, sleep=clock.sleep)), \
+                 patch("uga.qwen4_agent.async_key_held", return_value=False):
+                self.assertTrue(actuator.ensure_foreground())
+                result = actuator.execute({"k": "wait", "ms": 40})
+            self.assertTrue(result["ok"])
+            desktop.activate.assert_called_once_with(actuator.target)
+            self.assertGreaterEqual(desktop.is_active.call_count, 3)
+        finally:
+            actuator.close()
+
+    def test_without_focus_once_a_blurred_window_fails_closed(self):
+        desktop = Mock()
+        desktop.is_active.return_value = False
+        actuator = GameActuator(object(), desktop=desktop, ledge_guard=False)
+        try:
+            with patch("uga.qwen4_agent.async_key_held", return_value=False):
+                with self.assertRaisesRegex(RuntimeError, "target_not_foreground"):
+                    actuator.execute({"k": "wait", "ms": 40})
+            self.assertTrue(actuator.input_coordinator.cancel_event.is_set())
+        finally:
+            actuator.close()
+
+    def test_action_timer_respects_injected_clock_and_sleep(self):
+        from uga.timing import ActionTimer
+        class FakeClock:
+            now = 2.0
+            def monotonic(self):
+                return self.now
+            def sleep(self, seconds):
+                self.now += seconds
+        clock = FakeClock()
+        timer = ActionTimer()
+        try:
+            self.assertFalse(timer.wait(.055, clock=clock.monotonic, sleep=clock.sleep))
+            self.assertAlmostEqual(clock.now, 2.055)
+        finally:
+            timer.close()
 
     def test_decide_sets_heading_fresh_only_after_pure_forward_walk(self):
         brain = Qwen4Brain.__new__(Qwen4Brain)

@@ -28,6 +28,8 @@ STACKED_POPUP_BG_CONFLICT = Path(r"F:\UGA\artifacts\qwen4-quest-runs\qwen4-909ho
 STEP39_OPENED_MAP = Path(r"F:\UGA\artifacts\qwen4-quest-runs\qwen4-909hoifs\039-tp-02-opened.jpg")
 TP03_ZOOM_NORMALIZED = Path(r"F:\UGA\artifacts\tp_debug\dbg-tp-03-zoom-normalized.jpg")
 TP04_QUEST_LAYER_JUMP = Path(r"F:\UGA\artifacts\tp_debug\dbg-tp-04-quest-layer-jump.jpg")
+STAIR_GLOW = Path(__file__).parent / 'fixtures/stair_safety/stone_stairs_glowing_player.png'
+ROUTE_SAFETY = Path(__file__).parent / 'fixtures/route_safety'
 
 
 class TeleportToolTests(unittest.TestCase):
@@ -112,6 +114,18 @@ class TeleportToolTests(unittest.TestCase):
         draw.ellipse((690, 405, 766, 481), fill="#c6a232")
         self.assertIsNone(detect_quest_circle(image))
 
+    def test_offscreen_quest_badge_rejects_right_rail_ui(self):
+        from PIL import ImageDraw
+        from uga.teleport_tool import detect_offscreen_quest_badge
+
+        image = Image.new("RGB", (1280, 720), "#141419")
+        draw = ImageDraw.Draw(image)
+        draw.ellipse((1184, 80, 1264, 160), fill="#141419")
+        draw.polygon([(1200, 98), (1226, 110), (1200, 122)], fill="#ffd700")
+        draw.polygon([(1232, 106), (1248, 122), (1232, 138), (1216, 122)], fill="#5096f5")
+
+        self.assertIsNone(detect_offscreen_quest_badge(image))
+
     def test_path_safety_detects_target_cliff_frame(self):
         from uga.teleport_tool import assess_path_safety
         target = Path(r"F:\UGA\artifacts\qwen4-quest-runs\qwen4-ffwazqx4\001-before.jpg")
@@ -158,6 +172,180 @@ class TeleportToolTests(unittest.TestCase):
             self.assertLess(result["right_sim"], 0.45, result)
             self.assertGreater(result["left_sim"], 0.55, result)
 
+    def test_ledge_views_do_not_prefer_broken_side_or_long_steps(self):
+        from PIL import ImageEnhance
+        from uga.teleport_tool import assess_path_safety
+
+        for name in ('ledge_spawn_79m', 'ledge_spawn_pfy', 'ledge_reference_041'):
+            with Image.open(ROUTE_SAFETY / f'{name}.jpg') as source:
+                for size, factor in ((source.size, 1.), ((864, 486), .95), ((1280, 720), 1.05)):
+                    with self.subTest(frame=name, size=size, brightness=factor):
+                        frame = ImageEnhance.Brightness(source.resize(size)).enhance(factor)
+                        result = assess_path_safety(frame)
+                        self.assertIn(result['near_ground']['front'], ('unknown', 'gap'), result)
+                        self.assertIn(result['near_ground']['right'], ('unknown', 'gap'), result)
+                        self.assertNotEqual(result['safe_side'], 'right', result)
+                        self.assertFalse(result['safe_for_long'], result)
+
+    def test_uncertain_downward_ledge_view_does_not_recommend_marginal_side(self):
+        from PIL import ImageEnhance
+        from uga.teleport_tool import assess_path_safety
+
+        for name in ('ledge_qoder_v4_look', 'ledge_qoder_v5_glow', 'ledge_qoder_v5_still'):
+            with Image.open(ROUTE_SAFETY / f'{name}.jpg') as source:
+                for size, factor in ((source.size, 1.), ((864, 486), .95), ((1280, 720), 1.05)):
+                    with self.subTest(frame=name, size=size, brightness=factor):
+                        result = assess_path_safety(ImageEnhance.Brightness(source.resize(size)).enhance(factor))
+                        self.assertEqual(result['near_ground']['front'], 'unknown', result)
+                        if name.endswith('glow'):
+                            self.assertEqual(result['hazard'], 'ground_occluded', result)
+                            self.assertEqual(result['safe_side'], 'none', result)
+                        self.assertEqual(result['risk_level'], 'caution', result)
+                        self.assertLess(result['right_sim'], .60, result)
+                        self.assertEqual(result['near_ground']['right'], 'unknown', result)
+                        self.assertNotEqual(result['safe_side'], 'right', result)
+                        self.assertFalse(result['safe_for_long'], result)
+
+    def test_bridge_gap_veto_is_independent_of_unchanged_minimap_anchor(self):
+        from PIL import ImageDraw
+        from uga.guide_tracker import extract_minimap_features
+        from uga.guide_trajectory import match_path_anchor
+        from uga.teleport_tool import assess_path_safety
+
+        with Image.open(ROUTE_SAFETY / 'main_bridge_068.jpg') as bridge:
+            w, h = bridge.size
+            baseline = assess_path_safety(bridge)
+            self.assertEqual(baseline['near_ground'], dict(front='clear', left='clear', right='clear'))
+            self.assertTrue(baseline['safe_for_long'], baseline)
+            anchors = [(8, {'path_hint': 'bridge'}, extract_minimap_features(bridge))]
+            for color in ((5, 5, 5), (160, 170, 180)):
+                with self.subTest(band=color):
+                    frame = bridge.copy()
+                    ImageDraw.Draw(frame).rectangle((int(.35*w), int(.66*h), int(.65*w), int(.715*h)),
+                                                    fill=color)
+                    match = match_path_anchor(extract_minimap_features(frame), anchors)
+                    self.assertEqual(match['reference_index'], 8)
+                    self.assertGreater(match['ncc'], .99)
+                    result = assess_path_safety(frame)
+                    self.assertEqual(result['near_ground']['front'], 'gap', result)
+                    self.assertEqual(result['risk_level'], 'danger', result)
+                    self.assertFalse(result['walkable'], result)
+                    self.assertFalse(result['safe_for_long'], result)
+
+    def test_local_bands_flag_only_the_affected_side(self):
+        from PIL import ImageDraw
+        from uga.teleport_tool import assess_path_safety
+
+        for w, h in ((480, 270), (1280, 720)):
+            for side, other, x0, x1 in (('left', 'right', .18, .32), ('right', 'left', .68, .82)):
+                for value, expected in ((5, 'gap'), (180, 'gap'), (115, 'unknown')):
+                    with self.subTest(side=side, band=value, size=(w, h)):
+                        frame = Image.new('RGB', (w, h), (80,) * 3)
+                        ImageDraw.Draw(frame).rectangle((int(w*x0), int(h*.62), int(w*x1), int(h*.67)),
+                                                        fill=(value,) * 3)
+                        result = assess_path_safety(frame)
+                        self.assertEqual(result['near_ground'], {side: expected, other: 'clear', 'front': 'clear'})
+                        self.assertNotEqual(result['safe_side'], side)
+                        self.assertFalse(result['safe_for_long'])
+
+    def test_small_input_and_one_obscured_flank_are_inconclusive(self):
+        from PIL import ImageDraw
+        from uga.teleport_tool import assess_path_safety
+
+        tiny = assess_path_safety(Image.new('RGB', (128, 72), (80,) * 3))
+        self.assertEqual(tiny['near_ground'], dict(front='unknown', left='unknown', right='unknown'))
+        self.assertFalse(tiny['safe_for_long'])
+        frame = Image.new('RGB', (800, 450), (80,) * 3)
+        ImageDraw.Draw(frame).rectangle((272, 280, 336, 300), fill=(5,) * 3)
+        result = assess_path_safety(frame)
+        self.assertEqual(result['near_ground']['front'], 'unknown', result)
+        self.assertFalse(result['safe_for_long'])
+
+    def test_far_material_seam_vs_near_occlusion_and_extreme_band(self):
+        from PIL import ImageDraw
+        from uga.teleport_tool import assess_path_safety
+
+        # A one-sided patch of vegetation can border a continuous stone road.
+        # Retain the veto when the same patch reaches the feet, or is a void.
+        for y, color, expected in ((.56, (28, 102, 55), 'clear'),
+                                   (.67, (28, 102, 55), 'unknown'),
+                                   (.56, (5, 5, 5), 'unknown')):
+            with self.subTest(y=y, color=color):
+                frame = Image.new('RGB', (800, 450), (80, 80, 80))
+                ImageDraw.Draw(frame).rectangle((272, int(450*y), 336, int(450*(y+.055))), fill=color)
+                result = assess_path_safety(frame)
+                self.assertEqual(result['near_ground']['front'], expected, result)
+
+    def test_bright_avatar_over_grass_stone_seam_allows_only_short_steps(self):
+        from uga.teleport_tool import assess_path_safety
+
+        root = Path(__file__).resolve().parents[1] / 'artifacts/qwen4-quest-runs/mcp'
+        samples = [root / 'stdio-17ysr2qh/11-observe_game.jpg',
+                   root / 'stdio-15yo7hqh/11-observe_game.jpg',
+                   root / 'session-0w4hzkzz/lumine2-delegations/movement-bs2v0cqk/action-001.jpg']
+        if not all(path.is_file() for path in samples):
+            self.skipTest('local bridge captures not present')
+        for path in samples:
+            with self.subTest(image=path.name), Image.open(path) as frame:
+                result = assess_path_safety(frame)
+                self.assertEqual(result['risk_level'], 'caution', result)
+                self.assertFalse(result['safe_for_long'])
+
+    def test_glowing_avatar_at_textured_stairs_allows_only_short_steps(self):
+        from PIL import ImageEnhance
+        from uga.teleport_tool import assess_path_safety
+
+        # This redacted frame previously triggered cliff_drop before any input.
+        with Image.open(STAIR_GLOW) as source:
+            for size in (source.size, (864, 486), (1280, 720), (1728, 972)):
+                frame = source.resize(size, Image.Resampling.BILINEAR)
+                for factor in (.95, 1.0, 1.05):
+                    with self.subTest(size=size, brightness=factor):
+                        result = assess_path_safety(ImageEnhance.Brightness(frame).enhance(factor))
+                        self.assertEqual(result['near_ground']['front'], 'clear', result)
+                        self.assertEqual(result['risk_level'], 'caution', result)
+                        self.assertTrue(result['walkable'], result)
+                        self.assertFalse(result['safe_for_long'], result)
+
+    def test_distant_stairs_cannot_clear_a_near_drop(self):
+        from PIL import ImageDraw
+        from uga.teleport_tool import assess_path_safety
+
+        with Image.open(STAIR_GLOW) as source:
+            w, h = source.size
+            for kind, top, bottom, value in [('dark gap', .59, .63, 10),
+                                              ('bright lip', .59, .60, 180),
+                                              ('haze', .55, .78, 180),
+                                              ('void', .55, .78, 5)]:
+                with self.subTest(kind=kind):
+                    frame = source.copy()
+                    ImageDraw.Draw(frame).rectangle((0, int(h*top), w-1, int(h*bottom)-1),
+                                                    fill=(value,) * 3)
+                    result = assess_path_safety(frame)
+                    self.assertEqual(result['risk_level'], 'danger', result)
+                    self.assertEqual(result['hazard'], 'cliff_drop', result)
+                    self.assertFalse(result['walkable'], result)
+
+    def test_repeated_lines_without_tread_texture_do_not_clear_a_lip(self):
+        from PIL import ImageDraw
+        from uga.teleport_tool import assess_path_safety
+
+        # Preserve the same foreground, avatar and single strongest lip. A distant
+        # smooth wall with horizontal stripes supplies no evidence of solid treads.
+        with Image.open(STAIR_GLOW) as source:
+            w, h = source.size
+            for stripe_count in (0, 7):
+                with self.subTest(stripes=stripe_count):
+                    frame = source.copy()
+                    draw = ImageDraw.Draw(frame)
+                    draw.rectangle((0, int(h*.20), w-1, int(h*.45)-1), fill=(50,) * 3)
+                    for i in range(stripe_count):
+                        y = int(h * (.22 + .03*i))
+                        draw.rectangle((0, y, w-1, y+1), fill=(160,) * 3)
+                    result = assess_path_safety(frame)
+                    self.assertEqual(result['risk_level'], 'danger', result)
+                    self.assertFalse(result['walkable'], result)
+
     def test_path_safety_synthetic_void_haze_and_material_seam(self):
         import numpy as np
         from uga.teleport_tool import assess_path_safety
@@ -166,6 +354,7 @@ class TeleportToolTests(unittest.TestCase):
         rgb = np.full((432, 768, 3), (80, 65, 45), dtype=np.uint8)
         rgb[:int(432 * .70)] = (45, 80, 45)
         result = assess_path_safety(Image.fromarray(rgb))
+        self.assertEqual(result['near_ground']['front'], 'clear', result)
         self.assertTrue(result["walkable"], result)
         for color in ((5, 5, 5), (160, 170, 180), (40, 40, 40)):
             with self.subTest(ahead_color=color):

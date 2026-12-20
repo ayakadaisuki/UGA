@@ -109,6 +109,7 @@ def extract_minimap_features(image: Image.Image, *, source: str = "live", rgb: n
     patch = _crop_minimap_rgb(image, geom, rgb)
     valid = has_minimap_player_arrow(patch)
     heading: float | None = None
+    heading_confidence = 0.0
     if source == "live" and valid:
         try:
             full_rgb = rgb if rgb is not None else np.asarray(image.convert("RGB"))
@@ -117,6 +118,7 @@ def extract_minimap_features(image: Image.Image, *, source: str = "live", rgb: n
                 av = measure_avatar(full_rgb)
                 if av.get("deg") is not None and float(av.get("confidence") or 0.0) >= 0.55:
                     heading = float(av["deg"])
+                    heading_confidence = float(av["confidence"])
         except Exception:
             heading = None
     if heading is None:
@@ -174,6 +176,7 @@ def extract_minimap_features(image: Image.Image, *, source: str = "live", rgb: n
     return {
         "valid": bool(valid),
         "heading_deg": round(heading, 1) if heading is not None else None,
+        "heading_confidence": heading_confidence,
         "gray72": gray_clean,
         "edge72": edge_clean,
         "bright72": bright_mask,
@@ -204,6 +207,24 @@ def _bright_layer_iou(live_b: np.ndarray, ref_b: np.ndarray) -> float:
     if union < 20.0:
         return 0.5
     return inter / union
+
+
+def locate_route_stage(tracker, stages, snapshot, image, hud):
+    """Match a fresh minimap against the selected route, ignoring retrieval rank."""
+    step_map = {}
+    for stage in stages:
+        for sid in stage.video_step_ids:
+            step_map[sid] = stage if sid not in step_map else None
+    if not step_map:
+        return None
+    loc = tracker.localize(image, quest_text=snapshot.get('objective'), distance_m=snapshot.get('distance_m'),
+                           hud=hud, allowed_step_ids=tuple(step_map), heading_fresh=False)
+    stage = step_map.get(loc.get('step_id'))
+    if (not loc.get('ok') or loc.get('off_track') is not False or stage is None
+            or not float(loc.get('confidence', 0)) >= .62):
+        return None
+    return {'stage_id': stage.stage_id, 'step_id': loc['step_id'], 'score': loc['confidence'],
+            'timestamp': loc.get('timestamp'), 'source': 'hud_minimap'}
 
 
 class GuideTracker:

@@ -1,0 +1,20 @@
+{
+  "id": "mech-optical-mirror-aiming",
+  "title": "折光镜与光束机关交互、瞄准与独立光学验收",
+  "tier": "mechanics",
+  "evidence_level": "verified_mechanics",
+  "tags": ["mirror", "折光镜", "光束", "device_aim", "光学验收", "F使用", "Space退出"],
+  "triggers": ["device_aim", "折光镜", "光束", "折射", "晶石", "台座", "使用"],
+  "steps": [
+    "靠近机关前区分 [F 使用] 与 [F 调查]；仅在确认 [F 使用] 且为当前目标机关时按 F 进入 device_aim 态。",
+    "在 device_aim 态仅使用相机旋转（look dx/dy）调整镜面朝向，严禁在机关内发送 WASD 移动。",
+    "对齐目标参考方向或晶石后保持短暂静止（hold-to-confirm），等待独立 OpticalRefractionVerifier 连续多帧确认真实折射光束命中。",
+    "仅在光学验收返回 PASS 后长按 Space 退出机关，退出后立即远离已解机关，切勿原地反复重进。"
+  ],
+  "avoid": [
+    "禁止把模型自报“已对准”当作机关通过，必须以独立光学折射检测 PASS 为准。",
+    "禁止在普通大世界状态下长按 Space >= 400ms。",
+    "禁止对准窗下立柱等错误静态参照物，或跳过中间接收晶石直接盲瞄中央台座。"
+  ],
+  "verification": "进入机关以 device_aim 退出提示出现为准；机关完成以 OpticalRefractionVerifier 连续多帧 PASS 及自动退出后状态切换为准。"
+}

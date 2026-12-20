@@ -1,13 +1,87 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+import tempfile
 import unittest
 
-from uga.route_controller import VideoGuideRouteController
+from uga.route_controller import DEFAULT_ROUTE_PATH, VideoGuideRouteController
 
 
 class RouteControllerTests(unittest.TestCase):
     def setUp(self):
         self.route = VideoGuideRouteController(steps_path="missing-steps.jsonl")
+
+    def test_no_default_route_uses_safe_fallback_for_missing_or_empty_routes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            empty = root / "empty.json"
+            empty.write_text('{"version": 1, "stages": []}', encoding="utf-8")
+            for route_path in (None, root / "missing.json", empty):
+                with self.subTest(route_path=route_path):
+                    ctrl = VideoGuideRouteController(route_path=route_path, use_default_route=False)
+                    self.assertTrue(ctrl.fallback_mode)
+                    self.assertFalse(ctrl.data_driven)
+                    self.assertEqual(ctrl.active_step_window(), ())
+                    self.assertEqual(ctrl.get_reference_frame(), (None, ""))
+                    ctrl.update_state(decision={}, pstate={}, quest_text="返回新基捷城")
+                    self.assertEqual(ctrl.stage.stage_id, "FALLBACK_SAFE_NAV")
+                    self.assertFalse(ctrl.confirm_green_banner(True))
+
+    def test_green_banner_requires_independent_verification_at_final_gate(self):
+        ctrl = VideoGuideRouteController(route_path=DEFAULT_ROUTE_PATH, use_default_route=False)
+        self.assertTrue(ctrl.data_driven)
+        self.assertFalse(ctrl.fallback_mode)
+        self.assertFalse(ctrl.confirm_green_banner(True))
+        ctrl.set_stage("S13_RETURN_CITY_FINISH")
+        ctrl.update_state(decision={"kind": "done", "verified": True}, pstate={},
+                          quest_text="任务完成", hud={"green_banner": True})
+        for unverified in (False, None, 1, "true"):
+            with self.subTest(unverified=unverified):
+                self.assertFalse(ctrl.confirm_green_banner(unverified))
+        self.assertTrue(ctrl.confirm_green_banner(verified=True))
+        self.assertFalse(ctrl.confirm_green_banner(False))
+        self.assertEqual(ctrl.stage.stage_id, "S13_RETURN_CITY_FINISH")
+
+    def test_green_banner_rejects_nonterminal_gate_and_wrong_final_gate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "route.json"
+            path.write_text(json.dumps({"version": 1, "stages": [
+                {"id": "early", "exit_gate": {"type": "green_banner"}},
+                {"id": "end", "exit_gate": {"type": "quest_text"}},
+            ]}), encoding="utf-8")
+            ctrl = VideoGuideRouteController(route_path=path)
+            self.assertFalse(ctrl.confirm_green_banner(True))
+            self.assertEqual(ctrl.stage.stage_id, "early")
+            ctrl.set_stage("end")
+            self.assertFalse(ctrl.confirm_green_banner(True))
+
+    def test_model_done_is_only_an_unverified_proposal(self):
+        route = VideoGuideRouteController(route_path=DEFAULT_ROUTE_PATH)
+        route.set_stage("S13_RETURN_CITY_FINISH")
+        proposal = {"kind": "done", "verified": True}
+        for ctrl in (self.route, route, VideoGuideRouteController.fallback()):
+            with self.subTest(stage=ctrl.stage.stage_id):
+                action, reason = ctrl.enforce_decision(
+                    proposal, pstate={}, ground_safety=None, hud={"green_banner": True},
+                    decision_meta={"verified": True, "green_banner": True},
+                )
+                self.assertEqual(action["kind"], "wait")
+                self.assertIn("独立横幅验收", reason)
+                self.assertEqual(proposal["kind"], "done")
+
+    def test_v2_reviewed_stage_preserves_acceptance_contract(self):
+        from tests.test_guide_pack_v2 import fixture
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "pack.json"
+            pack = fixture(path.parent)
+            path.write_text(json.dumps(pack), encoding="utf-8")
+            ctrl = VideoGuideRouteController(route_path=path, use_default_route=False)
+            self.assertEqual(ctrl.bound_pack_id, pack["video"]["id"])
+            self.assertEqual(ctrl.stage.verification_contract, pack["nodes"][0]["acceptance"])
+            self.assertEqual(ctrl.stage.exit_gate, {"type": "beam_reflected"})
+            self.assertFalse(ctrl.confirm_green_banner(True))
 
     def test_bearing_guidance_and_anti_spin_override(self):
         guide_loc = {"heading_deg": 135.0}
@@ -33,6 +107,24 @@ class RouteControllerTests(unittest.TestCase):
         self.assertFalse(self.route._camera_aligned_after_turn)
         self.assertEqual(self.route._consecutive_turns, 0)
         self.assertIn("建议转向=", self.route.build_stage_directive(guide_loc=guide_loc))
+
+    def test_opening_bearing_probe_does_not_guess_from_lookahead(self):
+        route = VideoGuideRouteController(route_path="guides/routes/inexhaustible-rivers.route.json")
+        args = dict(pstate={"state": "on_ground"},
+                    ground_safety={"walkable": True, "risk_level": "caution", "hazard": "uneven_floor"},
+                    guide_loc={"heading_deg": None, "target_heading_deg": 243.4})
+        first, _ = route.enforce_decision({"kind": "turn", "deg": 90}, **args)
+        self.assertEqual((first["kind"], first["keys"], first["duration_ms"]), ("walk", ["w"], 60))
+        args["guide_loc"]["heading_deg"] = 316.5
+        second, _ = route.enforce_decision({"kind": "turn", "deg": -90}, **args)
+        self.assertEqual(second, {"kind": "turn", "deg": -90})
+        args["guide_loc"]["heading_deg"] = None
+        for extra in ({"decision_meta": {"safe": False}}, {"ground_safety": {"walkable": False, "risk_level": "danger"}}):
+            escape, _ = route.enforce_decision({"kind": "turn", "deg": 90}, **(args | extra))
+            self.assertEqual(escape["kind"], "turn")
+        query = {"kind": "kb_search", "query": "未知机关"}
+        for state in ("device_aim", "climbing", "dialog_or_confirm", "gliding_forced"):
+            self.assertEqual(route.enforce_decision(query, pstate={"state": state}, ground_safety=None), (query, None))
 
     def test_anti_spin_steps_to_refresh_stale_heading(self):
         for _ in range(2):
@@ -616,7 +708,7 @@ class RouteControllerTests(unittest.TestCase):
         self.assertEqual(ctrl._pocket_stuck_walks, 0)
 
         # 2. Auto-escape immediately resets counters + activates 5-step grace (no per-step override spam)
-        ctrl._pocket_stuck_walks = 6
+        ctrl._pocket_stuck_walks = 12
         ctrl._post_teleport_grace_steps = 0
         esc1, _ = ctrl.enforce_decision(
             {"kind": "turn", "deg": 45.0},
@@ -661,6 +753,8 @@ class RouteControllerTests(unittest.TestCase):
         ctrl.update_state(decision={}, pstate={"state": "on_ground"}, distance_m=79.0)
         self.assertEqual(ctrl._effective_target_heading({"target_heading_deg": 243.4, "off_track": False}), 215.0)
         ctrl.update_state(decision={}, pstate={"state": "on_ground"}, distance_m=68.0)
+        self.assertEqual(ctrl._effective_target_heading({"target_heading_deg": 243.4, "off_track": False}), 215.0)
+        ctrl.update_state(decision={}, pstate={"state": "on_ground"}, distance_m=50.0)
         self.assertEqual(ctrl._effective_target_heading({"target_heading_deg": 243.4, "off_track": False}), 243.4)
 
         # 5. Persistent layer-cue (>=6 steps) escalates to layer_mismatch even when 2D minimap says off_track=False
@@ -680,9 +774,9 @@ class RouteControllerTests(unittest.TestCase):
         self.assertGreaterEqual(fresh_ctrl._layer_mismatch_steps, 3)
         self.assertTrue(fresh_ctrl._recovery_teleport_unlocked())
 
-        # 6. Navigate stage timeout (>=35 steps) unlocks recovery teleport and resets after teleport
+        # 6. Navigate stage timeout (>=60 steps) unlocks recovery teleport and resets after teleport
         timeout_ctrl = VideoGuideRouteController(route_path=route_file)
-        timeout_ctrl._step_counter = 35
+        timeout_ctrl._step_counter = 60
         self.assertTrue(timeout_ctrl._recovery_teleport_unlocked())
         self.assertIn("阶段超时告警", timeout_ctrl.build_stage_directive())
         timeout_ctrl.record_exec_result({"ok": True, "action": {"kind": "teleport_waypoint"}}, pstate={"state": "on_ground"})

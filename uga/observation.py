@@ -206,7 +206,7 @@ def describe_frame(image: Image) -> dict[str, str | int | float | None]:
     return result
 
 
-def inspect_hud(image: Image) -> dict:
+def inspect_hud(image: Image, *, fast_mode: bool = False) -> dict:
     """Inspect a supported 16:9 frame for a small set of Genshin HUD cues.
 
     This is an offline, CPU-only image heuristic. It never changes ``image`` and
@@ -313,7 +313,7 @@ def inspect_hud(image: Image) -> dict:
 
     f_box = _find_f_prompt_box(rgb)
     f_prompt_visible = f_box is not None
-    f_prompt_text = read_f_prompt_text(image, rgb=rgb, f_box=f_box) if f_prompt_visible else None
+    f_prompt_text = read_f_prompt_text(image, rgb=rgb, f_box=f_box) if f_prompt_visible and not fast_mode else None
     if hp_bar_present and minimap_present:
         ui_mode = "world_gameplay"
     elif not hp_bar_present and not minimap_present:
@@ -613,124 +613,120 @@ def crop_zoom(
     }
 
 
-def _spatial_integral(mask):
+def _marker_arrow(rgb, x: int, y: int):
+    import cv2
     import numpy as np
 
-    return np.pad(mask.astype(np.int32).cumsum(axis=0).cumsum(axis=1), ((1, 0), (1, 0)))
+    patch = rgb[y-34:y+35, x-34:x+35]
+    minimum = patch.min(axis=2)
+    white = (minimum >= 185) & (np.ptp(patch, axis=2) <= 60)
+    # A metre label spans both sides below the badge. One digit can look like an arrow.
+    text = white[52:65, 16:53]
+    columns = np.flatnonzero(text.any(axis=0))
+    if (len(columns) >= 8 and columns[0] <= 12 and columns[-1] >= 23
+            and np.count_nonzero(text.sum(axis=1) >= 2) >= 4 and text.sum(axis=1).max() < 25):
+        return None, True
+    # An arrow can merge with a sunlit window at the usual white threshold.
+    for mask in (white, white & (minimum >= 220)):
+        _, _, stats, centers = cv2.connectedComponentsWithStats(mask.astype('uint8'))
+        for (_, _, w, h, area), (cx, cy) in zip(stats[1:], centers[1:]):
+            dx, dy = cx - 34, cy - 34
+            if (14 <= area <= 65 and 4 <= w <= 15 and 4 <= h <= 15
+                    and 18 <= np.hypot(dx, dy) <= 29 and (abs(dx) >= 5 or abs(dy) >= 22)):
+                return [round(float(dx)), round(float(dy))], False
+    return None, False
 
 
-def _small_component(mask, x: int, y: int, limit: int) -> int:
-    """Return a core component size, stopping once it is too large to be a glyph."""
-    height, width = mask.shape
-    pending = [(x, y)]
-    seen = {(x, y)}
-    while pending and len(seen) <= limit:
-        px, py = pending.pop()
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                nx, ny = px + dx, py + dy
-                if ((dx or dy) and 0 <= nx < width and 0 <= ny < height
-                        and mask[ny, nx] and (nx, ny) not in seen):
-                    seen.add((nx, ny))
-                    pending.append((nx, ny))
-    return len(seen)
-
-
-def _marker_candidates(rgb, allowed, scale: float):
-    """Find compact blue/gold cores with a bright diagonal rim and dark surround."""
+def _rimmed_marker(rgb):
+    import cv2
     import numpy as np
 
-    pixels = rgb.astype(np.int16)
-    red, green, blue = (pixels[..., i] for i in range(3))
-    blue_core = ((blue >= 145) & (blue - red >= 35) & (red >= 35) & (red <= 165)
-                 & (green >= 55) & (green <= 185) & allowed)
-    gold_core = ((red >= 195) & (green >= 130) & (blue <= 65) & (red - blue >= 130) & allowed)
-    luma = 0.299 * red + 0.587 * green + 0.114 * blue
-    white = (pixels.min(axis=2) >= 185) & (pixels.max(axis=2) - pixels.min(axis=2) <= 50)
-    blue_rim = ((pixels.min(axis=2) >= 120) & (pixels.max(axis=2) - pixels.min(axis=2) <= 145)
-                & (blue - red >= 20) & (blue > green))
-    gold_rim = ((pixels.min(axis=2) >= 120) & (pixels.max(axis=2) - pixels.min(axis=2) <= 145)
-                & (red - blue >= 35) & (green >= blue))
-    dark = luma <= 115
-    height, width = pixels.shape[:2]
-    radius = max(2, int(round(6 * scale)))
-    expected = max(4, int(round(70 * scale * scale)))
-    minimum = max(4, int(round(14 * scale * scale)))
-    maximum = max(18, int(round(120 * scale * scale)))
-    ring_inner, ring_outer = max(2, int(round(4 * scale))), max(3, int(round(9 * scale)))
-    dark_inner, dark_outer = max(3, int(round(10 * scale))), max(4, int(round(15 * scale)))
-    best = None
+    yy, xx = np.mgrid[-16:17, -16:17]
+    distance = abs(xx) + abs(yy)
+    rim = (distance >= 8) & (distance <= 10)
+    surround = (distance >= 13) & (distance <= 16)
+    matches = []
+    for kind, low, high in [('main', (195, 130, 0), (255, 255, 65)),
+                            ('world', (35, 55, 145), (165, 185, 255))]:
+        mask = cv2.inRange(rgb, low, high)
+        _, _, stats, centers = cv2.connectedComponentsWithStats(mask)
+        for (_, _, w, h, area), (cx, cy) in zip(stats[1:], centers[1:]):
+            if not (7 <= w <= 17 and 7 <= h <= 17 and abs(w-h) <= 3 and 32 <= area <= 145):
+                continue
+            x, y = round(cx), round(cy)
+            if not (0.16 < x/1536 < 0.84 and 0.11 < y/864 < 0.84):
+                continue
+            patch = rgb[y-16:y+17, x-16:x+17]
+            red, _, blue = map(int, rgb[y, x])
+            if kind == 'world' and blue - red < 35:
+                continue
+            white = (patch.min(axis=2) >= 180) & (np.ptp(patch, axis=2) <= 65)
+            if white[rim].mean() >= .65 and (patch[surround].mean(axis=1) < 115).mean() >= .65:
+                matches.append((x, y, kind, *_marker_arrow(rgb, x, y), None))
+    return matches[0] if len(matches) == 1 else None
 
-    for kind, core, rim in (("world", blue_core, blue_rim), ("main", gold_core, gold_rim)):
-        ys, xs = np.where(core)
-        if not len(xs):
-            continue
-        table = _spatial_integral(core)
-        y0, y1 = np.maximum(0, ys - radius), np.minimum(height, ys + radius + 1)
-        x0, x1 = np.maximum(0, xs - radius), np.minimum(width, xs + radius + 1)
-        local = table[y1, x1] - table[y0, x1] - table[y1, x0] + table[y0, x0]
-        valid = (local >= minimum) & (local <= maximum)
-        ys, xs, local = ys[valid], xs[valid], local[valid]
-        if not len(xs):
-            continue
-        # Prefer compact glyph-sized windows over high-count scene regions; the
-        # latter are commonly large blue crystals and can consume the candidate cap.
-        order = np.argsort(np.abs(local - expected))
-        centers = []
-        separation = max(2, int(round(3 * scale)))
-        for index in order:
-            cx, cy = int(xs[index]), int(ys[index])
-            if any((cx - px) ** 2 + (cy - py) ** 2 < separation ** 2 for px, py in centers):
-                continue
-            centers.append((cx, cy))
-            if len(centers) >= 900:
-                break
 
-        for cx, cy in centers:
-            local_x0, local_x1 = max(0, cx - radius), min(width, cx + radius + 1)
-            local_y0, local_y1 = max(0, cy - radius), min(height, cy + radius + 1)
-            component_size = int(table[local_y1, local_x1] - table[local_y0, local_x1]
-                                 - table[local_y1, local_x0] + table[local_y0, local_x0])
-            if component_size < minimum or component_size > maximum:
-                continue
-            white_hits = [0, 0, 0, 0]
-            rim_hits = [0, 0, 0, 0]
-            dark_hits = [0, 0, 0, 0]
-            for dy in range(-ring_outer, ring_outer + 1):
-                for dx in range(-ring_outer, ring_outer + 1):
-                    distance = abs(dx) + abs(dy)
-                    if not ring_inner <= distance <= ring_outer or dx == 0 or dy == 0:
-                        continue
-                    direction = (0 if dx > 0 and dy < 0 else 1 if dx > 0 else
-                                 2 if dy > 0 else 3)
-                    px, py = cx + dx, cy + dy
-                    if 0 <= px < width and 0 <= py < height:
-                        white_hits[direction] += int(white[py, px])
-                        rim_hits[direction] += int(rim[py, px])
-            for dy in range(-dark_outer, dark_outer + 1):
-                for dx in range(-dark_outer, dark_outer + 1):
-                    distance = abs(dx) + abs(dy)
-                    if not dark_inner <= distance <= dark_outer or dx == 0 or dy == 0:
-                        continue
-                    direction = (0 if dx > 0 and dy < 0 else 1 if dx > 0 else
-                                 2 if dy > 0 else 3)
-                    px, py = cx + dx, cy + dy
-                    if 0 <= px < width and 0 <= py < height:
-                        dark_hits[direction] += int(dark[py, px])
-            strict_rim = all(count > 0 for count in white_hits)
-            # JPEG may tint every white edge blue when a glyph overlaps a crystal.
-            # Accept that case only when its compact bright contour spans all quadrants.
-            compressed_rim = all(count >= 3 for count in rim_hits)
-            if not strict_rim and not compressed_rim:
-                continue
-            if sum(count > 0 for count in dark_hits) < 4:
-                continue
-            score = (180 if strict_rim else 0) + 2 * sum(white_hits) + sum(rim_hits)
-            score += 0.65 * sum(dark_hits) - 0.12 * abs(component_size - expected)
-            candidate = (score, cx, cy, kind)
-            if best is None or candidate[0] > best[0]:
-                best = candidate
-    return best
+def _arrowed_cyan_markers(rgb):
+    """Recover arrowed diamonds whose enlarged or compressed blue ring is open."""
+    import cv2
+    import numpy as np
+
+    core = cv2.inRange(rgb, (115, 200, 235), (209, 255, 255))
+    _, _, stats, centers = cv2.connectedComponentsWithStats(core)
+    yy, xx = np.mgrid[-15:16, -15:16]
+    radius = abs(xx) + abs(yy)
+    # At 1536x864 both HUD sizes have a blue rim outside a darker diamond.
+    rings = [((radius == r) | (radius == r+1), (radius == r+3) | (radius == r+4))
+             for r in (7, 10)]
+    candidates = []
+    for (_, _, w, h, area), (cx, cy) in zip(stats[1:], centers[1:]):
+        if not (5 <= w <= 11 and 5 <= h <= 11 and abs(w-h) <= 2 and 17 <= area <= 62):
+            continue
+        x, y = round(cx), round(cy)
+        if not (0.16 < x/1536 < 0.84 and 0.11 < y/864 < 0.84):
+            continue
+        red, green, blue = rgb[y-15:y+16, x-15:x+16].transpose(2, 0, 1)
+        if not any(green[rim].mean() - green[inner].mean() >= 30
+                   and blue[rim].mean() - red[rim].mean() >= 40 for inner, rim in rings):
+            continue
+        arrow, label = _marker_arrow(rgb, x, y)
+        if arrow is not None:
+            candidates.append((x, y, 'world', arrow, label, None))
+    return candidates
+
+
+def _world_marker(image):
+    import numpy as np
+    from .teleport_tool import detect_quest_badges
+
+    # Both the ring template and arrow offsets are measured in HUD pixels.
+    view = image.convert('RGB').resize((1536, 864))
+    rgb = np.asarray(view)
+    matches = []
+    for badge in detect_quest_badges(view, screen='world'):
+        if not 8 <= badge['size_px'] <= 21:
+            continue
+        x, y = round(badge['x'] * view.width), round(badge['y'] * view.height)
+        red, green, blue = rgb[y-4:y+2, x-4:x+2].mean(axis=(0, 1))
+        if blue < 200 or green < 155 or blue - red < 35:
+            continue
+        arrow, label = _marker_arrow(rgb, x, y)
+        if badge['score'] >= .55 or arrow or label:
+            matches.append((x, y, 'world', arrow, label, badge['score']))
+    # The ring detector also finds blue light flecks near the beam. Require
+    # a unique diamond with a separate white arrow to resolve such ties.
+    recovered = _arrowed_cyan_markers(rgb)
+    if len(recovered) > 1 or sum(bool(m[3] or m[4]) for m in matches) > 1:
+        return None
+    if recovered:
+        x, y = recovered[0][:2]
+        for match in matches:
+            if match[3] or match[4]:
+                return match if abs(match[0]-x) <= 5 and abs(match[1]-y) <= 5 else None
+        return recovered[0]
+    if matches:
+        return matches[0] if len(matches) == 1 else None
+    return _rimmed_marker(rgb)
 
 
 def _elevation(rgb, x: int, y: int, scale: float) -> str:
@@ -781,7 +777,53 @@ def _minimap_fallback(rgb, scale: float):
             "minimap_dist_px": round(float(np.hypot(x - cx, y - cy)), 1)}
 
 
-def inspect_spatial(image: Image) -> dict:
+def inspect_quest_marker(image: Image) -> dict | None:
+    width, height = image.size
+    if width < 480 or height < 270 or abs(width / height - 16 / 9) > 0.08:
+        return None
+    candidate = _world_marker(image)
+    if candidate is None:
+        return None
+    mx, my, kind, arrow, label, score = candidate
+    x, y = mx / 1536, my / 864
+    elevation = 'unknown'
+    if not arrow and not label:
+        import numpy as np
+        patch = image.crop((round(x * width) - 32, round(y * height) - 64,
+                            round(x * width) + 32, round(y * height) + 64))
+        elevation = _elevation(np.asarray(patch.convert('RGB')), 32, 64, width / 1152.0)
+    return {'visible': True, 'kind': kind, 'at': [round(x, 3), round(y, 3)],
+            'template_score': score, 'direction_only': arrow is not None,
+            'arrow_dx_dy': arrow, 'distance_label': label,
+            'aim_dx_px': None if arrow else round((x - 0.5) * 1152),
+            'screen_bearing': 'center' if abs(x - 0.5) <= .12 else 'front_left' if x < .5 else 'front_right',
+            'elevation': elevation}
+
+
+def marker_direction(marker: dict) -> str:
+    if marker.get('direction_only'):
+        dx, dy = marker['arrow_dx_dy']
+        side = ('左' if dx < 0 else '右') if abs(dx) >= 5 else ''
+        side += ('上' if dy < 0 else '下') if abs(dy) >= 8 else ''
+        return f'任务箭头偏{side}'
+    side = {'front_left': '偏左', 'center': '居中', 'front_right': '偏右'}[marker['screen_bearing']]
+    return f'任务徽标{side}'
+
+
+def quest_marker_hint(marker: dict | None, *, camera_only: bool = False) -> str:
+    if not marker or not marker.get('visible'):
+        return '本帧未定位到唯一任务徽标，忽略旧方向，按本批目标判断。'
+    direction = marker_direction(marker)
+    if marker.get('direction_only'):
+        action = '按本批目标原地转镜，不移动。' if camera_only else '优先沿通向该方向的实地绕行，看不清路时原地转镜，勿直冲。'
+        return f'{direction}，仅指屏外。{action}'
+    distance = marker.get('distance_m')
+    label = f'，约{distance}米' if distance is not None else ''
+    action = '只按本批目标转镜，不移动。' if camera_only else '符合本批目标时优先沿连续实地向徽标靠近，遇障绕行。'
+    return f'{direction}{label}。{action}'
+
+
+def inspect_spatial(image: Image, *, hud=None, include_compass=True) -> dict:
     """Inspect world-space quest markers and minimap quest context offline."""
     width, height = image.size
     empty = {"quest_marker": None, "minimap_compass": None, "in_quest_area": False}
@@ -791,25 +833,9 @@ def inspect_spatial(image: Image) -> dict:
 
     rgb = np.asarray(image.convert("RGB"), dtype=np.uint8)
     scale = width / 1152.0
-    yy, xx = np.mgrid[:height, :width]
-    normalized_x, normalized_y = xx / width, yy / height
-    allowed = ~(((normalized_x < 0.16) & (normalized_y < 0.28))
-                | ((normalized_x > 0.66) & (normalized_y < 0.11))
-                | ((normalized_x > 0.80) & (normalized_y > 0.20) & (normalized_y < 0.62))
-                | ((normalized_x > 0.84) & (normalized_y > 0.68))
-                | (normalized_y > 0.86))
-    candidate = _marker_candidates(rgb, allowed, scale)
-    marker = None
-    if candidate is not None:
-        _score, mx, my, kind = candidate
-        x_norm, y_norm = mx / width, my / height
-        marker = {"visible": True, "kind": kind, "at": [round(x_norm, 3), round(y_norm, 3)],
-                  "aim_dx_px": int(round((x_norm - 0.5) * 1152)),
-                  "screen_bearing": ("center" if abs(x_norm - 0.5) <= 0.12
-                                     else "front_left" if x_norm < 0.5 else "front_right"),
-                  "elevation": _elevation(rgb, mx, my, scale)}
-
-    hud = inspect_hud(image)
+    marker = inspect_quest_marker(image)
+    if hud is None:
+        hud = inspect_hud(image, fast_mode=True)
     minimap_compass = None
     in_quest_area = False
     if hud["minimap_present"]:
@@ -818,16 +844,17 @@ def inspect_spatial(image: Image) -> dict:
         warm = ((mini_pixels[..., 0] >= 150) & (mini_pixels[..., 0] - mini_pixels[..., 2] >= 35)
                 & (mini_pixels[..., 1] >= 95))
         in_quest_area = int(warm.sum()) >= max(12, int(mini.size * 0.008))
-        try:
-            from .quest_compass import read_compass
-            compass = read_compass(image)
-        except Exception:
-            compass = None
-        if compass:
-            minimap_compass = {"camera_heading_deg": round(compass["heading_deg"], 1),
-                               "target_deg": round(compass["target_deg"], 1),
-                               "turn_error_deg": round(compass["error_deg"], 1)}
-        else:
-            minimap_compass = _minimap_fallback(rgb, scale)
+        if include_compass:
+            try:
+                from .quest_compass import read_compass
+                compass = read_compass(image)
+            except Exception:
+                compass = None
+            if compass:
+                minimap_compass = {"camera_heading_deg": round(compass["heading_deg"], 1),
+                                   "target_deg": round(compass["target_deg"], 1),
+                                   "turn_error_deg": round(compass["error_deg"], 1)}
+            else:
+                minimap_compass = _minimap_fallback(rgb, scale)
     return {"quest_marker": marker, "minimap_compass": minimap_compass,
             "in_quest_area": bool(in_quest_area)}

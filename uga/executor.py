@@ -27,6 +27,7 @@ from .abilities import MAX_STEPS, MacroError, Step, parse_step, run
 from .guide import Block, Guide, GuideError, brief
 from .guide import plan as guide_plan
 from .movement import InputRefused
+from .knowledge_hub import SEARCH_SCHEMA
 
 SLOT_MS = 200
 WALK_RANGE = (20, 3_000)
@@ -474,6 +475,9 @@ class Executor:
 # -- the tool surface a model sees ------------------------------------------
 
 TOOLS = (
+    {'name': 'uga_kb_search',
+     'description': 'Read local guide, mechanics and pitfall references without game input. Compare with current HUD.',
+     'parameters': SEARCH_SCHEMA},
     {'name': 'uga_observe',
      'description': 'The autonomous loop already attaches the latest screenshot and HUD state '
                     'to every turn. Do not call uga_observe routinely before acting; use it only '

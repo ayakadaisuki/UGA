@@ -309,6 +309,112 @@ class HudInspectionTests(TestCase):
             with self.assertRaises(ValueError):
                 crop_zoom(dark, (0.5, 0.5), scale=bad_scale)
 
+    def test_marker_with_white_arrow_has_no_aim_point(self):
+        from pathlib import Path
+        from PIL import ImageOps
+
+        with Image.open(Path(__file__).resolve().parents[1] / 'uga/assets/badges/sample_plain.png') as sample:
+            badge = sample.convert('RGB').resize((93, 77))
+        frame = self._world_frame(background=(15, 24, 33)).resize((1536, 864))
+        frame.paste(badge, (255, 320))
+        for scene, side, sign in [(frame, 'front_left', -1), (ImageOps.mirror(frame), 'front_right', 1)]:
+            with self.subTest(side=side):
+                marker = inspect_spatial(scene)['quest_marker']
+                self.assertEqual(marker['screen_bearing'], side)
+                self.assertTrue(marker['direction_only'])
+                self.assertGreater(marker['arrow_dx_dy'][0] * sign, 0)
+                self.assertIsNone(marker['aim_dx_px'])
+                self.assertEqual(marker['elevation'], 'unknown')
+        frame.paste(badge, (965, 320))
+        self.assertIsNone(inspect_spatial(frame)['quest_marker'])
+
+    def test_replay_enlarged_and_backlit_arrows_and_clothing(self):
+        from pathlib import Path
+
+        # HUD-only patches from api-209lgf6a frames 152, 85 and 189.
+        root = Path(__file__).parent / 'fixtures/quest_navigation'
+        for name, x, y, downward in [('arrow_over_blue_water', 381, 503, True),
+                                     ('arrow_against_bright_window', 243, 330, False),
+                                     ('lookalike_clothing_noise', 723, 551, None)]:
+            frame = Image.new('RGB', (1280, 720), (15, 24, 33))
+            with Image.open(root / (name + '.png')) as crop:
+                frame.paste(crop, (x-48, y-48))
+                for width in (1152, 1280, 1920):
+                    with self.subTest(name=name, width=width):
+                        marker = observation.inspect_quest_marker(frame.resize((width, width*9//16)))
+                        if downward is None:
+                            self.assertIsNone(marker)
+                            continue
+                        self.assertTrue(marker['direction_only'])
+                        self.assertIsNone(marker['aim_dx_px'])
+                        self.assertLess(marker['arrow_dx_dy'][0], -10)
+                        self.assertEqual(marker['arrow_dx_dy'][1] > 10, downward)
+                        self.assertAlmostEqual(marker['at'][0], x/1280, delta=.005)
+                        self.assertAlmostEqual(marker['at'][1], y/720, delta=.005)
+                frame.paste(crop, (900, 400))
+                self.assertIsNone(observation.inspect_quest_marker(frame), name)
+
+    def test_beam_crossing_below_marker_does_not_hide_arrow(self):
+        import numpy as np
+        from uga.observation import _marker_arrow
+
+        patch = np.zeros((69, 69, 3), dtype=np.uint8)
+        patch[31:37, 8:13] = 235
+        patch[53:58, :] = 215
+        arrow, label = _marker_arrow(patch, 34, 34)
+        self.assertLess(arrow[0], -20)
+        self.assertFalse(label)
+
+    def test_hint_uses_arrow_vector_instead_of_badge_position(self):
+        from uga.observation import quest_marker_hint
+        marker = {'visible': True, 'direction_only': True, 'screen_bearing': 'front_right'}
+        for vector, side in [([-23, -10], '左上'), ([1, 25], '下'), ([19, 3], '右')]:
+            hint = quest_marker_hint(dict(marker, arrow_dx_dy=vector), camera_only=True)
+            self.assertIn('任务箭头偏' + side, hint)
+            self.assertIn('不移动', hint)
+            self.assertNotIn('靠近', hint)
+        marker.update(direction_only=False, distance_m=7, kind='main')
+        self.assertIn('任务徽标偏右，约7米', quest_marker_hint(marker))
+        self.assertIn('不移动', quest_marker_hint(marker, camera_only=True))
+        self.assertIn('忽略旧方向', quest_marker_hint(None))
+
+    def test_metres_under_the_diamond_are_not_an_arrow(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1] / 'artifacts/qwen4-quest-runs/mcp/stdio-3r2pqoh4'
+        if not root.is_dir():
+            self.skipTest('local distance replay unavailable')
+        for name in ['09-execute_uga_action', '11-execute_uga_action', '12-observe_game']:
+            with self.subTest(name=name), Image.open(root / (name + '.jpg')) as image:
+                marker = inspect_spatial(image)['quest_marker']
+                self.assertFalse(marker['direction_only'])
+                self.assertTrue(marker['distance_label'])
+                self.assertIsNotNone(marker['aim_dx_px'])
+                self.assertNotEqual(marker['elevation'], 'below')
+
+    def test_bridge_marker_without_distance_and_character_only(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1] / 'artifacts/qwen4-quest-runs/mcp'
+        cases = [('8gm8yobc', 13, .313, .219), ('hukm7kif', 13, .333, .206),
+                 ('jqicedy3', 13, .194, .424), ('vn_rv2v1', 11, .193, .501),
+                 ('08r8g6ie', 11, .211, .576), ('s7sthotg', 7, .202, .383)]
+        for run, step, x, y in cases:
+            path = root / f'stdio-{run}/{step:02}-observe_game.jpg'
+            if not path.is_file():
+                self.skipTest('local bridge replay unavailable')
+            with Image.open(path) as frame:
+                for w in (1152, 1280, 1920, 2560):
+                    with self.subTest(run=run, width=w):
+                        marker = inspect_spatial(frame.resize((w, w*9//16)))['quest_marker']
+                        self.assertTrue(marker['direction_only'])
+                        self.assertEqual(marker['screen_bearing'], 'front_left')
+                        self.assertAlmostEqual(marker['at'][0], x, delta=.005)
+                        self.assertAlmostEqual(marker['at'][1], y, delta=.005)
+                cx, cy = round(x*frame.width), round(y*frame.height)
+                frame.paste((15, 24, 33), (cx-30, cy-30, cx+30, cy+30))
+                self.assertIsNone(inspect_spatial(frame)['quest_marker'], run)
+
     def test_inspect_spatial_detects_world_diamond_and_ignores_large_crystal(self):
         from pathlib import Path
         from PIL import ImageDraw

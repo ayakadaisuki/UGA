@@ -357,6 +357,12 @@ class RegistryTests(unittest.TestCase):
                          ("coordinate", "NodKraiUnderground", "至冬", "underground"))
         self.assertEqual(ruins.target_zoom, 4.0)
         self.assertEqual(ruins.profile["prefer_direction"], "right")
+        for alias in ('nodkrai_ruins_upper_bridge', '遗迹高台锚点'):
+            target = self.registry.resolve_target(alias)
+            self.assertEqual(target.profile, ruins.profile)
+            self.assertEqual(target.target_zoom, ruins.target_zoom)
+        direct = self.registry.resolve_target(x=ruins.x, y=ruins.y, map_name=ruins.map_name)
+        self.assertNotIn('quest_offset_xy', direct.profile)
         # Dynamic/unregistered region string is preserved when allow_unregistered_region=True
         dyn = self.registry.resolve_target("nearest_quest", region="未知新地图", allow_unregistered_region=True)
         self.assertEqual((dyn.mode, dyn.region), ("profile", "未知新地图"))
